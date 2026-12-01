@@ -14,6 +14,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -126,6 +127,11 @@ public class ProjectService {
                 s.getGithubUrl(),
                 s.getStartDate(),
                 s.getCompletionDate(),
+                null,
+                null,
+                null,
+                null,
+                null,
                 s.isFeatured(),
                 s.getStatus().name(),
                 Set.copyOf(techByProject.getOrDefault(s.getId(), Set.of())),
@@ -243,6 +249,14 @@ public class ProjectService {
             request.technologies()
         );
 
+        project.updateCaseStudy(
+            resolveOptionalText(request.clientName(), project.getClientName()),
+            resolveOptionalText(request.roleSummary(), project.getRoleSummary()),
+            resolveOptionalText(request.problemStatement(), project.getProblemStatement()),
+            resolveOptionalText(request.solutionSummary(), project.getSolutionSummary()),
+            resolveOptionalText(request.outcomeMetrics(), project.getOutcomeMetrics())
+        );
+
         if (request.images() != null) {
             project.replaceImages(
                 request.images().stream()
@@ -254,6 +268,18 @@ public class ProjectService {
                     .toList()
             );
         }
+    }
+
+    // Preserves existingValue when field is omitted (null Optional),
+    // clears to null when explicitly null/blank, or trims and updates when present.
+    private String resolveOptionalText(Optional<String> incoming, String existingValue) {
+        if (incoming == null) {
+            return existingValue;
+        }
+        return incoming
+            .map(String::trim)
+            .filter(value -> !value.isEmpty())
+            .orElse(null);
     }
 
     // Internal: Normalize project slug

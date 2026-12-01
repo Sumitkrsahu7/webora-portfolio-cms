@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { BRAND } from '../config/brand'
 
 interface RouteSeoMeta {
   title: string
@@ -10,73 +11,142 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   {
     match: (p) => p === '/',
     meta: {
-      title: 'WEBORA — Software Development & Digital Solutions',
-      description:
-        'WEBORA designs and builds responsive business websites, e-commerce platforms, custom web applications, and ongoing software maintenance.',
+      title: `${BRAND.name} — ${BRAND.tagline}`,
+      description: BRAND.description,
     },
   },
   {
     match: (p) => p === '/about',
     meta: {
-      title: 'About Us — WEBORA',
-      description:
-        'Meet the engineering team behind WEBORA and learn how we deliver maintainable websites, custom software, and dependable client support.',
+      title: `About Our Team — ${BRAND.name}`,
+      description: `Meet the ${BRAND.name} team and learn how we collaborate to deliver maintainable websites, custom software, and dependable client support.`,
     },
   },
   {
     match: (p) => p.startsWith('/services'),
     meta: {
-      title: 'Services — WEBORA',
-      description:
-        'Explore WEBORA services including business websites, e-commerce development, custom web applications, UI/UX design, and maintenance.',
+      title: `Our Services — ${BRAND.name}`,
+      description: `Explore ${BRAND.name} services including business websites, e-commerce development, custom web applications, UI/UX design, and maintenance.`,
     },
   },
   {
     match: (p) => p === '/our-work' || p.startsWith('/projects'),
     meta: {
-      title: 'Our Work & Client Results — WEBORA',
-      description:
-        'Browse real client websites, web application case studies, written reviews, and client video testimonials built by WEBORA.',
+      title: `Our Work & Client Results — ${BRAND.name}`,
+      description: `Browse client websites, web application case studies, written reviews, and client video stories built by the ${BRAND.name} team.`,
     },
   },
   {
     match: (p) => p === '/pricing',
     meta: {
-      title: 'Pricing & 6-Month Support Policy — WEBORA',
-      description:
-        'Transparent INR website pricing from ₹4,000, separate domain and hosting clarity, and 6 months of basic support included with every build.',
+      title: `Pricing & 6-Month Support Policy — ${BRAND.name}`,
+      description: `Transparent INR website pricing from ₹4,000, clear domain and hosting ownership, and 6 months of basic support included with every ${BRAND.name} build.`,
     },
   },
   {
     match: (p) => p === '/request-quote',
     meta: {
-      title: 'Request a Quote — WEBORA',
-      description:
-        'Submit your project requirements, package preference, budget range, and timeline to receive a custom proposal from WEBORA.',
+      title: `Request a Quote — ${BRAND.name}`,
+      description: `Submit your project requirements, package preference, budget range, and timeline to receive a custom proposal from the ${BRAND.name} team.`,
     },
   },
   {
     match: (p) => p === '/faq',
     meta: {
-      title: 'Frequently Asked Questions — WEBORA',
-      description:
-        'Answers to common questions on WEBORA website pricing, timelines, CMS ownership, domain/hosting separation, and post-launch support.',
+      title: `Frequently Asked Questions — ${BRAND.name}`,
+      description: `Answers to common questions on ${BRAND.name} website pricing, timelines, CMS ownership, domain/hosting separation, and post-launch support.`,
+    },
+  },
+  {
+    match: (p) => p === '/experience' || p === '/careers',
+    meta: {
+      title: `Team Background & Milestones — ${BRAND.name}`,
+      description: `Explore the engineering background, delivered milestones, and technical depth behind ${BRAND.name}.`,
+    },
+  },
+  {
+    match: (p) => p === '/skills',
+    meta: {
+      title: `Technical Capabilities — ${BRAND.name}`,
+      description: `Explore the frontend, backend, database, and cloud technologies our team uses at ${BRAND.name}.`,
+    },
+  },
+  {
+    match: (p) => p === '/resume' || p === '/cv',
+    meta: {
+      title: `Team Capability Summary — ${BRAND.name}`,
+      description: `Printable technical capability summary, skills, and project experience from ${BRAND.name}.`,
+    },
+  },
+  {
+    match: (p) => p === '/profile',
+    meta: {
+      title: `Team Profile — ${BRAND.name}`,
+      description: `Overview, links, and technical capabilities of ${BRAND.name}.`,
     },
   },
   {
     match: (p) => p === '/contact',
     meta: {
-      title: 'Contact Us — WEBORA',
-      description:
-        'Get in touch with WEBORA via inquiry form, email, or WhatsApp to discuss your website or software project.',
+      title: `Contact Our Team — ${BRAND.name}`,
+      description: `Get in touch with the ${BRAND.name} team via inquiry form, email, or WhatsApp to discuss your website or software project.`,
+    },
+  },
+  {
+    match: (p) => p === '/privacy-policy',
+    meta: {
+      title: `Privacy Policy — ${BRAND.name}`,
+      description: `How ${BRAND.name} collects, uses, and protects inquiry and project communication data.`,
+    },
+  },
+  {
+    match: (p) => p === '/terms',
+    meta: {
+      title: `Terms & Engagement Guidelines — ${BRAND.name}`,
+      description: `Scope, milestone, hosting ownership, and 6-month basic support guidelines for ${BRAND.name} engagements.`,
     },
   },
 ]
 
 const DEFAULT_SEO: RouteSeoMeta = {
-  title: 'WEBORA — Software Development & Digital Solutions',
-  description:
-    'WEBORA — Software development, web applications, e-commerce, UI/UX design, and maintenance solutions.',
+  title: `${BRAND.name} — ${BRAND.tagline}`,
+  description: BRAND.description,
+}
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let tag = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
+  if (!tag) {
+    tag = document.createElement('meta')
+    tag.setAttribute(attr, key)
+    document.head.appendChild(tag)
+  }
+  tag.content = content
+}
+
+export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
+  document.title = meta.title
+  upsertMeta('name', 'description', meta.description)
+  upsertMeta('property', 'og:title', meta.title)
+  upsertMeta('property', 'og:description', meta.description)
+  upsertMeta('property', 'og:type', 'website')
+  upsertMeta('property', 'og:site_name', BRAND.name)
+  upsertMeta('name', 'twitter:card', 'summary')
+  upsertMeta('name', 'twitter:title', meta.title)
+  upsertMeta('name', 'twitter:description', meta.description)
+
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const resolvedPath = pathname ?? window.location.pathname
+    const canonicalUrl = `${BRAND.websiteUrl || window.location.origin}${resolvedPath}`
+    upsertMeta('property', 'og:url', canonicalUrl)
+
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (!canonical) {
+      canonical = document.createElement('link')
+      canonical.rel = 'canonical'
+      document.head.appendChild(canonical)
+    }
+    canonical.href = canonicalUrl
+  }
 }
 
 export function useRouteSeo(): void {
@@ -84,24 +154,25 @@ export function useRouteSeo(): void {
 
   useEffect(() => {
     const matched = ROUTE_SEO.find((entry) => entry.match(pathname))?.meta ?? DEFAULT_SEO
-    document.title = matched.title
+    setDocumentSeo(matched, pathname)
 
-    let descTag = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-    if (!descTag) {
-      descTag = document.createElement('meta')
-      descTag.name = 'description'
-      document.head.appendChild(descTag)
+    // Inject Organization / ProfessionalService JSON-LD once
+    const scriptId = 'brand-jsonld'
+    let jsonLd = document.getElementById(scriptId) as HTMLScriptElement | null
+    if (!jsonLd) {
+      jsonLd = document.createElement('script')
+      jsonLd.id = scriptId
+      jsonLd.type = 'application/ld+json'
+      document.head.appendChild(jsonLd)
     }
-    descTag.content = matched.description
-
-    if (typeof window !== 'undefined' && window.location?.origin) {
-      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-      if (!canonical) {
-        canonical = document.createElement('link')
-        canonical.rel = 'canonical'
-        document.head.appendChild(canonical)
-      }
-      canonical.href = `${window.location.origin}${pathname}`
-    }
+    jsonLd.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'ProfessionalService',
+      name: BRAND.name,
+      description: BRAND.description,
+      url: BRAND.websiteUrl || (typeof window !== 'undefined' ? window.location.origin : ''),
+      ...(BRAND.email ? { email: BRAND.email } : {}),
+      ...(BRAND.location ? { areaServed: BRAND.location } : {}),
+    })
   }, [pathname])
 }

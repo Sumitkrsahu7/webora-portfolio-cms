@@ -2,7 +2,9 @@ package com.portfolio.content;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,10 +23,20 @@ public class InquiryController {
     private static final Duration RATE_LIMIT_WINDOW = Duration.ofMinutes(10);
 
     private final InquiryRepository repository;
+    private final InquiryNotificationService notificationService;
     private final ConcurrentHashMap<String, Deque<Instant>> rateLimitBuckets = new ConcurrentHashMap<>();
 
     public InquiryController(InquiryRepository repository) {
+        this(repository, null);
+    }
+
+    @Autowired
+    public InquiryController(
+        InquiryRepository repository,
+        @Nullable InquiryNotificationService notificationService
+    ) {
         this.repository = repository;
+        this.notificationService = notificationService;
     }
 
     // Public contact and quote form submission
@@ -42,7 +54,11 @@ public class InquiryController {
         enforceRateLimit(resolveClientKey(httpRequest));
 
         Inquiry inquiry = Inquiry.create(UUID.randomUUID(), request);
-        return PublicInquiryAckResponse.from(repository.save(inquiry));
+        Inquiry saved = repository.save(inquiry);
+        if (notificationService != null) {
+            notificationService.notifyNewInquiry(saved);
+        }
+        return PublicInquiryAckResponse.from(saved);
     }
 
     // Admin inquiry and quote lead management
@@ -125,11 +141,8 @@ public class InquiryController {
         if (httpRequest == null) {
             return "unknown";
         }
-        String forwarded = httpRequest.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            int comma = forwarded.indexOf(',');
-            return (comma >= 0 ? forwarded.substring(0, comma) : forwarded).trim();
-        }
+        // Relies on server.forward-headers-strategy=native so Tomcat resolves trusted proxy hops
+        // instead of allowing clients to spoof X-Forwarded-For index 0.
         return httpRequest.getRemoteAddr() != null ? httpRequest.getRemoteAddr() : "unknown";
     }
 }

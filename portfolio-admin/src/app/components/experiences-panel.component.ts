@@ -4,6 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../environments/environment';
 import { AdminSessionService } from '../admin-session.service';
+import { ADMIN_BRAND } from '../brand.config';
 
 const API_URL = environment.apiUrl;
 
@@ -67,7 +68,7 @@ export interface ExperienceItem {
                 [(ngModel)]="form.company"
                 required
                 maxlength="160"
-                placeholder="e.g. WEBORA Systems"
+                [placeholder]="'e.g. ' + brand.name + ' Systems'"
               />
             </div>
 
@@ -415,6 +416,7 @@ export interface ExperienceItem {
   `]
 })
 export class ExperiencesPanelComponent implements OnInit {
+  readonly brand = ADMIN_BRAND;
   items: ExperienceItem[] = [];
   loading = false;
   saving = false;

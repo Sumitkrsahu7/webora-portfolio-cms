@@ -53,7 +53,8 @@ public class SecurityConfig {
         HttpSecurity http,
         JwtAuthenticationFilter jwtAuthenticationFilter,
         PublicCacheFilter publicCacheFilter,
-        AuthenticationProvider authenticationProvider
+        AuthenticationProvider authenticationProvider,
+        @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerEnabled
     ) throws Exception {
 
         return http
@@ -99,22 +100,28 @@ public class SecurityConfig {
                 )
             )
 
-            .authorizeHttpRequests(auth -> auth
-                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers(
-                    "/api/auth/login",
-                    "/api/public/**",
-                    "/swagger-ui/**",
-                    "/swagger-ui.html",
-                    "/v3/api-docs/**",
-                    "/actuator/health",
-                    "/actuator/health/**"
-                ).permitAll()
-                .requestMatchers("/api/auth/logout").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .requestMatchers("/api/admin/administrators/**").hasRole("SUPER_ADMIN")
-                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-                .anyRequest().denyAll()
-            )
+            .authorizeHttpRequests(auth -> {
+                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                    .requestMatchers(
+                        "/api/auth/login",
+                        "/api/public/**",
+                        "/actuator/health",
+                        "/actuator/health/**"
+                    ).permitAll();
+
+                if (swaggerEnabled) {
+                    auth.requestMatchers(
+                        "/swagger-ui/**",
+                        "/swagger-ui.html",
+                        "/v3/api-docs/**"
+                    ).permitAll();
+                }
+
+                auth.requestMatchers("/api/auth/logout").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                    .requestMatchers("/api/admin/administrators/**").hasRole("SUPER_ADMIN")
+                    .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                    .anyRequest().denyAll();
+            })
 
             .addFilterBefore(
                 jwtAuthenticationFilter,

@@ -1,0 +1,22 @@
+# WEBORA — Pre-Remediation Baseline Report
+
+- **Date**: 2026-12-01
+- **Git Branch**: `main`
+- **HEAD Commit**: `5d3d7f84bcf5ff1beecf8051307ee52aa5e03ffa` (`Transform WEBORA into a business website`)
+- **Remote**: `origin` → `https://github.com/Sumitkrsahu7/webora-portfolio-cms.git`
+- **Working Tree**: 42 tracked modified files (unstaged), 0 staged files, 10 untracked entries (`brand.config.ts`, `BrandProperties.java`, `InquiryNotificationService.java`, `V17__add_project_case_study_fields.sql`, `portfolio-frontend/.env.example`, `portfolio-frontend/public/sitemap.xml`, `portfolio-frontend/src/config/`, `portfolio-frontend/src/hooks/useTheme.ts`, `portfolio-frontend/src/pages/LegalPages.tsx`, `scripts/`, and redundant `portfolio-backend/src/main/resources/application.yml.backup`).
+- **Build & Test Baseline**:
+  - Backend: `mvn -o test -D"aether.syncContext.named.factory=noop"` → 47/47 unit tests passing.
+  - React Frontend: `npx tsc --noEmit && npm run build` → passes (`313.38 kB` main bundle), **but** `package.json` and `package-lock.json` are out of sync (`framer-motion`, `tailwindcss`, `@tailwindcss/vite` still in lockfile).
+  - Angular Admin: `ng build --configuration production` → passes (`580.22 kB` initial total), **but** `app.component.ts` lacks the 5 `V17` case-study fields.
+  - Database: Flyway `V1`–`V16` in repo; `V17__add_project_case_study_fields.sql` added but unexecuted (no live local SQL Server on port `1433`).
+  - Browser QA: Blocked (Chrome remote debugging `DevToolsActivePort` unavailable).
+- **Findings Scheduled for Remediation**:
+  - **Phase 1**: V17 Admin UI fields + backend omission-safe `Optional<String>` update semantics + 8 regression tests.
+  - **Phase 2**: Sync `portfolio-frontend/package-lock.json` and verify `npm ci`.
+  - **Phase 3**: Move inline theme script from `index.html` to `public/theme-init.js` to satisfy strict `vercel.json` CSP (`script-src 'self'`).
+  - **Phase 4**: Fix all Light Mode contrast defects in `pages.css` (WCAG 2.2 AA).
+  - **Phase 5**: Generate absolute canonical URLs in `sitemap.xml`.
+  - **Phase 6**: Add `MockMvc` security regression test for `SWAGGER_ENABLED=false`.
+  - **Phase 7–9**: Polish team-based copy (`Experience.tsx`, `portfolio-admin/src/index.html`), remove `application.yml.backup` & harden `.gitignore`, verify notification readiness.
+  - **Phase 10–13**: Re-run all tests/builds, attempt browser verification, document DB verification plan, and publish `audit/WEBORA_P0_REMEDIATION_REPORT.md`.

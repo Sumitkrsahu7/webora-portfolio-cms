@@ -25,6 +25,7 @@ import {
   type Skill
 } from '../api'
 import type { Project } from '../types'
+import { BRAND } from '../config/brand'
 import { formatMonthYear, isSafeExternalUrl } from '../utils'
 
 export default function Resume() {
@@ -125,20 +126,17 @@ export default function Resume() {
     return acc
   }, {})
 
-  const displayName = profile?.name?.trim() || 'WEBORA'
-  const displayHeadline =
-    profile?.headline?.trim() || 'Software Development & Digital Solutions'
-  const displayLocation = profile?.location?.trim() || ''
-  const displayEmail = profile?.email?.trim() || ''
-  const displayBio =
-    profile?.bio?.trim() ||
-    'Building reliable web applications, e-commerce platforms, and maintainable business software.'
+  const displayName = BRAND.name
+  const displayHeadline = profile?.headline?.trim() || BRAND.tagline
+  const displayLocation = profile?.location?.trim() || BRAND.location
+  const displayEmail = profile?.email?.trim() || BRAND.email
+  const displayBio = profile?.bio?.trim() || BRAND.description
 
   return (
     <section className="page-section resume-page">
       <div className="resume-toolbar" aria-label="Resume actions">
         <div className="toolbar-info">
-          <p className="eyebrow">COMPANY & CAPABILITY SUMMARY</p>
+          <p className="eyebrow">TEAM CAPABILITY SUMMARY</p>
           <h2>{displayName}</h2>
         </div>
 

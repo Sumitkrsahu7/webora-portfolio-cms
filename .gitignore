@@ -1,4 +1,4 @@
-﻿# Environment variables and secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
@@ -26,6 +26,8 @@ logs/
 *.sqlite
 *.sqlite3
 *.bak
+*.backup
+*.backup-*
 *.mdf
 *.ldf
 

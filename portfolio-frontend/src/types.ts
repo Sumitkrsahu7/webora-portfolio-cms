@@ -1,4 +1,3 @@
-
 export type ProjectImage = {
   id: string
   imageUrl: string
@@ -18,6 +17,11 @@ export type Project = {
   githubUrl?: string
   startDate?: string
   completionDate?: string
+  clientName?: string
+  roleSummary?: string
+  problemStatement?: string
+  solutionSummary?: string
+  outcomeMetrics?: string
   featured: boolean
   status: string
   technologies: string[]

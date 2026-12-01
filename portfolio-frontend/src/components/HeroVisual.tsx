@@ -1,60 +1,57 @@
-import { Terminal, ShieldCheck, Cpu, Database, Zap } from 'lucide-react'
+import { CheckCircle2, Layers3, ShieldCheck } from 'lucide-react'
+import { BRAND } from '../config/brand'
+import { SpotlightCard } from '../motion'
 
 export default function HeroVisual() {
   return (
     <div className="hero-visual" aria-hidden="true">
-      <div className="hero-code-window">
-        {/* Terminal Title Bar */}
-        <div className="window-header">
-          <div className="window-dots">
-            <span className="dot dot-red" />
-            <span className="dot dot-yellow" />
-            <span className="dot dot-green" />
-          </div>
-          <div className="window-title">
-            <Terminal size={12} /> webora-platform.config.ts
-          </div>
-          <span className="window-branch">git:(main)</span>
+      <SpotlightCard as="div" className="solution-preview-card hero-architecture">
+        <div className="hero-arch-grid-bg" />
+        <div className="hero-arch-orb" />
+
+        <div className="solution-preview-head">
+          <span className="solution-preview-badge">
+            <Layers3 size={14} /> {BRAND.shortName} DELIVERY STANDARD
+          </span>
+          <span className="solution-preview-status">
+            <ShieldCheck size={12} /> TEAM-MANAGED
+          </span>
         </div>
 
-        {/* Code Body */}
-        <pre className="window-code">
-          <code>
-            <span className="token-comment">// WEBORA Full-Stack Architecture</span>{'\n'}
-            <span className="token-keyword">export const</span> <span className="token-def">weboraSystem</span> = {'{\n'}
-            {'  '}name: <span className="token-string">'WEBORA Portfolio CMS'</span>,{'\n'}
-            {'  '}stack: {'{\n'}
-            {'    '}backend:  <span className="token-string">'Java 21 · Spring Boot 3.5'</span>,{'\n'}
-            {'    '}database: <span className="token-string">'Microsoft SQL Server 2022'</span>,{'\n'}
-            {'    '}frontend: <span className="token-string">'React 19 · TypeScript 5'</span>,{'\n'}
-            {'    '}admin:    <span className="token-string">'Angular 20 CMS'</span>,{'\n'}
-            {'  }'},{'\n'}
-            {'  '}security: <span className="token-string">'JWT · CSP · HSTS'</span>,{'\n'}
-            {'  '}status:   <span className="token-keyword">async</span> () =&gt; <span className="token-string">'PRODUCTION_READY'</span>,{'\n'}
-            {'}'};
-          </code>
-        </pre>
-
-        {/* Live System Telemetry Strip */}
-        <div className="window-telemetry">
-          <div className="telemetry-item">
-            <Zap size={11} className="telemetry-icon active" />
-            <span>API: <strong>200 OK</strong></span>
+        <div className="solution-preview-grid">
+          <div className="solution-metric-box">
+            <span>STARTER WEBSITES</span>
+            <strong>From ₹4,000</strong>
           </div>
-          <div className="telemetry-item">
-            <Cpu size={11} className="telemetry-icon" />
-            <span>LATENCY: <strong>14ms</strong></span>
+          <div className="solution-metric-box">
+            <span>POST-LAUNCH CARE</span>
+            <strong>6 Mo Basic Support</strong>
           </div>
-          <div className="telemetry-item">
-            <ShieldCheck size={11} className="telemetry-icon" />
-            <span>AUTH: <strong>JWT Active</strong></span>
+          <div className="solution-metric-box">
+            <span>OWNERSHIP</span>
+            <strong>100% Client-Owned</strong>
           </div>
-          <div className="telemetry-item">
-            <Database size={11} className="telemetry-icon" />
-            <span>DB: <strong>SQL Server</strong></span>
+          <div className="solution-metric-box">
+            <span>COLLABORATION</span>
+            <strong>Milestone-Based</strong>
           </div>
         </div>
-      </div>
+
+        <div className="solution-preview-list">
+          <div className="solution-preview-item">
+            <CheckCircle2 size={15} />
+            <span>Responsive UI/UX across mobile, tablet &amp; desktop</span>
+          </div>
+          <div className="solution-preview-item">
+            <CheckCircle2 size={15} />
+            <span>CMS-powered updates without developer lock-in</span>
+          </div>
+          <div className="solution-preview-item">
+            <CheckCircle2 size={15} />
+            <span>Dedicated planning, engineering, QA &amp; launch support</span>
+          </div>
+        </div>
+      </SpotlightCard>
     </div>
   )
 }

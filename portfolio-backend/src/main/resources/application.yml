@@ -1,5 +1,6 @@
 server:
   port: ${PORT:8080}
+  forward-headers-strategy: native
   tomcat:
     max-http-form-post-size: 2MB
     max-swallow-size: 7MB
@@ -38,10 +39,23 @@ spring:
     validate-on-migrate: true
 
 springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
     path: /swagger-ui.html
 
 app:
+  brand:
+    name: ${BRAND_NAME:WEBORA}
+    short-name: ${BRAND_SHORT_NAME:WEBORA}
+    tagline: ${BRAND_TAGLINE:A Collaborative Digital Solutions Team}
+    support-email: ${BRAND_SUPPORT_EMAIL:}
+    website-url: ${BRAND_WEBSITE_URL:}
+  notifications:
+    inquiry:
+      enabled: ${INQUIRY_NOTIFICATION_ENABLED:false}
+      webhook-url: ${INQUIRY_NOTIFICATION_WEBHOOK_URL:}
   cors:
     frontend-origin: ${PORTFOLIO_FRONTEND_ORIGIN:http://localhost:5173}
     admin-origin: ${PORTFOLIO_ADMIN_ORIGIN:http://localhost:4200}

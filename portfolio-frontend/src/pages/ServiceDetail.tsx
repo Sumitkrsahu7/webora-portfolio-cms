@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Clock, Users } from 'lucide-react'
 import { getService, getServices, type ServiceItem } from '../api'
+import { BRAND } from '../config/brand'
+import { setDocumentSeo } from '../hooks/useRouteSeo'
+import { Magnetic, Reveal, SpotlightCard, TextReveal } from '../motion'
 import { parseJsonStringList, resolveServiceIcon } from './Services'
 
 export default function ServiceDetail() {
@@ -23,7 +26,13 @@ export default function ServiceDetail() {
 
     getService(slug)
       .then((data) => {
-        if (active) setService(data)
+        if (active) {
+          setService(data)
+          setDocumentSeo({
+            title: `${data.title} — ${BRAND.name}`,
+            description: data.shortDescription || data.description,
+          })
+        }
       })
       .catch(async () => {
         try {
@@ -32,8 +41,15 @@ export default function ServiceDetail() {
             (item) => item.published && (item.slug === slug || item.id === slug)
           )
           if (active) {
-            if (matched) setService(matched)
-            else setError('The requested service could not be found.')
+            if (matched) {
+              setService(matched)
+              setDocumentSeo({
+                title: `${matched.title} — ${BRAND.name}`,
+                description: matched.shortDescription || matched.description,
+              })
+            } else {
+              setError('The requested service could not be found.')
+            }
           }
         } catch {
           if (active) setError('Unable to load service details.')
@@ -77,17 +93,19 @@ export default function ServiceDetail() {
         <ArrowLeft size={15} /> All Services
       </Link>
 
-      <div className="service-detail-hero">
-        <div className="service-detail-badge">
-          <Icon size={20} />
-          <span>WEBORA SERVICE</span>
-        </div>
+      <Reveal immediate>
+        <div className="service-detail-hero">
+          <div className="service-detail-badge">
+            <Icon size={20} />
+            <span>{BRAND.shortName.toUpperCase()} SERVICE</span>
+          </div>
 
-        <h1 className="page-title">{service.title}</h1>
-        <p className="page-intro">
-          {service.shortDescription || service.description}
-        </p>
-      </div>
+          <TextReveal text={service.title} as="h1" className="page-title" immediate />
+          <p className="page-intro">
+            {service.shortDescription || service.description}
+          </p>
+        </div>
+      </Reveal>
 
       <div className="service-detail-layout">
         <div className="service-detail-main">
@@ -138,42 +156,46 @@ export default function ServiceDetail() {
         </div>
 
         <aside className="service-detail-sidebar">
-          <div className="service-summary-card">
-            <p className="eyebrow">ENGAGEMENT SNAPSHOT</p>
+          <Reveal delayMs={120}>
+            <SpotlightCard as="div" className="service-summary-card">
+              <p className="eyebrow">ENGAGEMENT SNAPSHOT</p>
 
-            {service.startingPriceLabel && (
+              {service.startingPriceLabel && (
+                <div className="snapshot-row">
+                  <span>Starting Investment</span>
+                  <strong>{service.startingPriceLabel}</strong>
+                </div>
+              )}
+
+              {service.deliveryTimeline && (
+                <div className="snapshot-row">
+                  <span>Typical Timeline</span>
+                  <strong>
+                    <Clock size={14} /> {service.deliveryTimeline}
+                  </strong>
+                </div>
+              )}
+
               <div className="snapshot-row">
-                <span>Starting Investment</span>
-                <strong>{service.startingPriceLabel}</strong>
+                <span>Included Post-Launch Support</span>
+                <strong>6 Months Basic Support</strong>
               </div>
-            )}
 
-            {service.deliveryTimeline && (
-              <div className="snapshot-row">
-                <span>Typical Timeline</span>
-                <strong>
-                  <Clock size={14} /> {service.deliveryTimeline}
-                </strong>
+              <div className="snapshot-actions">
+                <Magnetic strength={0.14}>
+                  <Link
+                    className="button primary full-btn"
+                    to={`/request-quote?service=${encodeURIComponent(service.title)}`}
+                  >
+                    Request a Quote <ArrowUpRight size={16} />
+                  </Link>
+                </Magnetic>
+                <Link className="button secondary full-btn" to="/pricing">
+                  View INR Packages
+                </Link>
               </div>
-            )}
-
-            <div className="snapshot-row">
-              <span>Included Post-Launch Support</span>
-              <strong>6 Months Basic Support</strong>
-            </div>
-
-            <div className="snapshot-actions">
-              <Link
-                className="button primary full-btn"
-                to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-              >
-                Request a Quote <ArrowUpRight size={16} />
-              </Link>
-              <Link className="button secondary full-btn" to="/pricing">
-                View INR Packages
-              </Link>
-            </div>
-          </div>
+            </SpotlightCard>
+          </Reveal>
         </aside>
       </div>
     </section>

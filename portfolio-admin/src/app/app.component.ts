@@ -2,7 +2,9 @@ import { environment } from '../environments/environment';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
+import { ADMIN_BRAND } from './brand.config';
 import { ADMIN_TOKEN_KEY, AdminSessionService } from './admin-session.service';
 import { ExperiencesPanelComponent } from './components/experiences-panel.component';
 import { TeamMembersPanelComponent } from './components/team-members-panel.component';
@@ -27,6 +29,11 @@ interface Project {
   githubUrl?: string;
   startDate?: string;
   completionDate?: string;
+  clientName?: string | null;
+  roleSummary?: string | null;
+  problemStatement?: string | null;
+  solutionSummary?: string | null;
+  outcomeMetrics?: string | null;
   featured: boolean;
   status: ProjectStatus;
   technologies: string[];
@@ -171,7 +178,7 @@ interface Administrator {
     @if (!token) {
       <div class="login-page">
         <form class="login-card" (ngSubmit)="login()">
-          <div class="brand">WEBORA<span>.</span></div>
+          <div class="brand">{{ brand.name }}<span>.</span></div>
           <p class="eyebrow">CONTENT MANAGEMENT SYSTEM</p>
           <h1>Welcome back.</h1>
           <p class="muted">Sign in to manage your website.</p>
@@ -202,7 +209,7 @@ interface Administrator {
             {{ busy ? 'Signing in...' : 'Sign in to dashboard' }}
           </button>
 
-          <p class="login-foot">WEBORA · Private administration</p>
+          <p class="login-foot">{{ brand.name }} · Private administration</p>
         </form>
       </div>
     } @else {
@@ -224,7 +231,7 @@ interface Administrator {
               href="#"
               (click)="navigate('overview'); $event.preventDefault()"
             >
-              WEBORA<span>.</span>
+              {{ brand.name }}<span>.</span>
               <small>ADMIN WORKSPACE</small>
             </a>
             <button
@@ -350,10 +357,10 @@ interface Administrator {
           }
 
           <div class="sidebar-bottom">
-            <div class="user-avatar">W</div>
+            <div class="user-avatar">{{ brand.shortName.slice(0, 1) }}</div>
             <div>
               <strong>Administrator</strong>
-              <small>WEBORA CMS</small>
+              <small>{{ brand.shortName }} CMS</small>
             </div>
             <button
               class="logout-icon"
@@ -379,7 +386,7 @@ interface Administrator {
             </button>
 
             <div>
-              <p class="eyebrow">WEBORA / WORKSPACE</p>
+              <p class="eyebrow">{{ brand.shortName }} / WORKSPACE</p>
               <h1>
                 {{
                   view === 'overview' ? 'Overview' :
@@ -403,7 +410,7 @@ interface Administrator {
             <div class="topbar-right">
               <span class="online-dot"></span>
               <span>System connected</span>
-              <div class="top-avatar">W</div>
+              <div class="top-avatar">{{ brand.shortName.slice(0, 1) }}</div>
             </div>
           </header>
 
@@ -421,7 +428,7 @@ interface Administrator {
                 <p class="eyebrow">YOUR CONTROL ROOM</p>
                 <h2>Build something<br />remarkable.</h2>
                 <p>
-                  Manage the work and content that powers the WEBORA website.
+                  Manage the work and content that powers the {{ brand.name }} website.
                 </p>
                 <button class="primary" (click)="openNewProject()">
                   ＋ Add a project
@@ -802,6 +809,69 @@ interface Administrator {
                       placeholder="Java, React, SQL Server"
                     />
                     <small>Separate technologies with commas.</small>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-panel">
+                <h3>Case study details (optional)</h3>
+                <p class="muted" style="margin-bottom: 14px;">
+                  Structured details displayed on the public case study page. Leave blank for general portfolio items.
+                </p>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label>Client / Business Name</label>
+                    <input
+                      name="clientName"
+                      [(ngModel)]="form.clientName"
+                      maxlength="160"
+                      placeholder="e.g. Acme Retail Pvt. Ltd."
+                    />
+                  </div>
+
+                  <div class="field">
+                    <label>Our Role</label>
+                    <input
+                      name="roleSummary"
+                      [(ngModel)]="form.roleSummary"
+                      maxlength="255"
+                      placeholder="e.g. UI/UX Design, Full-Stack Engineering & Deployment"
+                    />
+                  </div>
+
+                  <div class="field full-field">
+                    <label>Problem Statement</label>
+                    <textarea
+                      name="problemStatement"
+                      [(ngModel)]="form.problemStatement"
+                      rows="3"
+                      maxlength="10000"
+                      placeholder="What business challenge or bottleneck did the client face?"
+                    ></textarea>
+                  </div>
+
+                  <div class="field full-field">
+                    <label>Solution Delivered</label>
+                    <textarea
+                      name="solutionSummary"
+                      [(ngModel)]="form.solutionSummary"
+                      rows="3"
+                      maxlength="10000"
+                      placeholder="How did our team architect and deliver the solution?"
+                    ></textarea>
+                  </div>
+
+                  <div class="field full-field">
+                    <label>Results / Outcome Metrics</label>
+                    <textarea
+                      name="outcomeMetrics"
+                      [(ngModel)]="form.outcomeMetrics"
+                      rows="3"
+                      maxlength="10000"
+                      placeholder="Verified outcomes, operational improvements, or launch milestones..."
+                    ></textarea>
+                    <small>Only enter verified outcomes and client-approved results.</small>
                   </div>
                 </div>
               </div>
@@ -1530,7 +1600,7 @@ interface Administrator {
       <p class="eyebrow">COMPANY IDENTITY &amp; CONTACT</p>
       <h2>Manage company profile</h2>
       <p class="muted">
-        Update WEBORA company messaging, WhatsApp contact, business hours, and branding.
+        Update {{ brand.name }} company messaging, WhatsApp contact, business hours, and branding.
       </p>
     </div>
   </section>
@@ -1551,7 +1621,7 @@ interface Administrator {
               [(ngModel)]="profileForm.name"
               required
               maxlength="160"
-              placeholder="WEBORA"
+              [placeholder]="brand.name"
             />
           </div>
 
@@ -1586,12 +1656,12 @@ interface Administrator {
           </div>
 
           <div class="field full-field">
-            <label>About WEBORA company story (About Us page)</label>
+            <label>About {{ brand.name }} company story (About Us page)</label>
             <textarea
               name="profileCompanyStory"
               [(ngModel)]="profileForm.companyStory"
               rows="5"
-              placeholder="Share WEBORA's founding focus, engineering standards, and how your team works with clients..."
+              placeholder="Share your team's founding focus, engineering standards, and how your team works with clients..."
             ></textarea>
           </div>
 
@@ -1624,7 +1694,7 @@ interface Administrator {
               type="email"
               name="profileEmail"
               [(ngModel)]="profileForm.email"
-              placeholder="hello@webora.example"
+              placeholder="hello@example.com"
             />
           </div>
 
@@ -1634,7 +1704,7 @@ interface Administrator {
               type="email"
               name="profileSupportEmail"
               [(ngModel)]="profileForm.supportEmail"
-              placeholder="support@webora.example"
+              placeholder="support@example.com"
             />
           </div>
 
@@ -2244,7 +2314,7 @@ interface Administrator {
               <div class="administrator-intro">
                 <div>
                   <h2>Administrator management</h2>
-                  <p>Control who can access the WEBORA administration workspace.</p>
+                  <p>Control who can access the {{ brand.name }} administration workspace.</p>
                 </div>
                 <span class="administrator-role-note">SUPER ADMIN ACCESS</span>
               </div>
@@ -2398,7 +2468,7 @@ interface Administrator {
           }
 
           <footer class="footer">
-            WEBORA CMS · Private administration workspace
+            {{ brand.name }} CMS · Private administration workspace
           </footer>
         </main>
       </div>
@@ -2406,6 +2476,7 @@ interface Administrator {
   `, styleUrl: './app.component.css'
 })
 export class AppComponent {
+  readonly brand = ADMIN_BRAND;
 
   @ViewChild('serviceEditor')
   serviceEditor?: ElementRef<HTMLElement>;
@@ -2503,8 +2574,10 @@ testimonialFilter = 'ALL';
 
   constructor(
     private http: HttpClient,
-    private adminSession: AdminSessionService
+    private adminSession: AdminSessionService,
+    private titleService: Title
   ) {
+    this.titleService.setTitle(`${this.brand.name} | Admin CMS`);
     this.adminSession.unauthorized$.subscribe(message => {
       if (this.token) {
         this.logout(false, message);
@@ -2663,6 +2736,11 @@ get repliedInquiriesCount(): number {
       githubUrl: '',
       startDate: '',
       completionDate: '',
+      clientName: '',
+      roleSummary: '',
+      problemStatement: '',
+      solutionSummary: '',
+      outcomeMetrics: '',
       featured: false,
       status: 'DRAFT',
       technologies: [],
@@ -2915,7 +2993,14 @@ get repliedInquiriesCount(): number {
 
   editProject(project: Project): void {
     this.editingId = project.id;
-    this.form = { ...project };
+    this.form = {
+      ...project,
+      clientName: project.clientName ?? '',
+      roleSummary: project.roleSummary ?? '',
+      problemStatement: project.problemStatement ?? '',
+      solutionSummary: project.solutionSummary ?? '',
+      outcomeMetrics: project.outcomeMetrics ?? ''
+    };
     this.technologyText = (project.technologies || []).join(', ');
     this.selectedFile = null;
     this.imagePreview = '';
@@ -3022,6 +3107,11 @@ get repliedInquiriesCount(): number {
       githubUrl: this.form.githubUrl || null,
       startDate: this.form.startDate || null,
       completionDate: this.form.completionDate || null,
+      clientName: this.form.clientName?.trim() || null,
+      roleSummary: this.form.roleSummary?.trim() || null,
+      problemStatement: this.form.problemStatement?.trim() || null,
+      solutionSummary: this.form.solutionSummary?.trim() || null,
+      outcomeMetrics: this.form.outcomeMetrics?.trim() || null,
       featured: this.form.featured,
       status: this.form.status,
       technologies: this.technologyText
