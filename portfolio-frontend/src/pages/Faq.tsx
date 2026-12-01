@@ -1,20 +1,25 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import FaqSection from '../components/FaqSection'
+import { Magnetic, Reveal, TextReveal } from '../motion'
 
 export default function FaqPage() {
   return (
     <section className="page-section">
       <div className="page-heading">
         <p className="eyebrow">HELP CENTER &amp; FAQ</p>
-        <h1 className="page-title">
-          Clear answers before
-          <br />
-          <span>we start building.</span>
-        </h1>
-        <p className="page-subtitle">
-          Everything you need to know about our INR packages, domain and hosting transparency, 6-month basic support, and project timelines.
-        </p>
+        <TextReveal
+          text="Clear answers before we start building."
+          as="h1"
+          className="page-title"
+          immediate
+          accentLastWords={3}
+        />
+        <Reveal delayMs={150} immediate>
+          <p className="page-intro">
+            Everything you need to know about our INR packages, domain and hosting transparency, 6-month basic support, and project timelines.
+          </p>
+        </Reveal>
       </div>
 
       <FaqSection
@@ -30,9 +35,11 @@ export default function FaqPage() {
           <p>Reach out to discuss your website or custom software goals directly.</p>
         </div>
         <div className="cta-banner-actions">
-          <Link className="button primary" to="/request-quote">
-            Request a Quote <ArrowUpRight size={16} />
-          </Link>
+          <Magnetic strength={0.16}>
+            <Link className="button primary" to="/request-quote">
+              Request a Quote <ArrowUpRight size={16} />
+            </Link>
+          </Magnetic>
           <Link className="button secondary" to="/contact">
             Contact Us <ArrowUpRight size={16} />
           </Link>

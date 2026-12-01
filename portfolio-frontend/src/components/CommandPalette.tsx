@@ -16,6 +16,7 @@ import {
   ArrowRight
 } from 'lucide-react'
 import { getProfile, prefetchRouteData } from '../api'
+import { BRAND } from '../config/brand'
 
 interface CommandItem {
   id: string
@@ -102,7 +103,7 @@ export default function CommandPalette() {
       label: 'Home',
       category: 'Navigation',
       icon: <Sparkles size={16} />,
-      keywords: 'home main landing start webora',
+      keywords: `home main landing start ${BRAND.name.toLowerCase()}`,
       action: () => {
         navigate('/')
         setOpen(false)
@@ -161,7 +162,7 @@ export default function CommandPalette() {
       label: 'About Us',
       category: 'Navigation',
       icon: <User size={16} />,
-      keywords: 'about webora team company mission vision difference',
+      keywords: `about ${BRAND.name.toLowerCase()} team company mission vision difference`,
       action: () => {
         prefetchRouteData('/about')
         navigate('/about')
@@ -182,10 +183,10 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-experience',
-      label: 'Career Journey & Experience',
+      label: 'Team Background & Milestones',
       category: 'Navigation',
       icon: <Briefcase size={16} />,
-      keywords: 'experience career history milestones',
+      keywords: 'experience background history milestones team',
       action: () => {
         prefetchRouteData('/experience')
         navigate('/experience')
@@ -206,13 +207,35 @@ export default function CommandPalette() {
     },
     {
       id: 'nav-resume',
-      label: 'Company Profile Summary / CV',
+      label: 'Team Capability Summary / PDF',
       category: 'Navigation',
       icon: <FileText size={16} />,
-      keywords: 'resume cv pdf document summary capabilities',
+      keywords: 'resume cv pdf document summary capabilities team',
       action: () => {
         prefetchRouteData('/resume')
         navigate('/resume')
+        setOpen(false)
+      },
+    },
+    {
+      id: 'nav-privacy',
+      label: 'Privacy Policy',
+      category: 'Navigation',
+      icon: <FileText size={16} />,
+      keywords: 'privacy policy data security legal',
+      action: () => {
+        navigate('/privacy-policy')
+        setOpen(false)
+      },
+    },
+    {
+      id: 'nav-terms',
+      label: 'Terms & Engagement Guidelines',
+      category: 'Navigation',
+      icon: <FileText size={16} />,
+      keywords: 'terms conditions support policy legal',
+      action: () => {
+        navigate('/terms')
         setOpen(false)
       },
     },
@@ -241,7 +264,7 @@ export default function CommandPalette() {
             category: 'Actions' as const,
             icon:
               copyStatus === 'copied' ? (
-                <Check size={16} className="text-emerald-400" />
+                <Check size={16} className="cmd-item-icon-copied" />
               ) : (
                 <Copy size={16} />
               ),

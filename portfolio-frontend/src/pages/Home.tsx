@@ -20,24 +20,25 @@ import {
   Settings,
   Wrench,
   Briefcase,
+  Clock,
+  Quote,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-
 import {
   getProjects,
   getProfile,
   getServices,
+  getTestimonials,
   assetUrl,
   prefetchProject,
   prefetchRouteData,
   subscribeApiCache,
 } from '../api'
-
+import { BRAND } from '../config/brand'
+import { Magnetic, Reveal, SpotlightCard, TextReveal } from '../motion'
 import type { Project } from '../types'
-import type { SiteProfile, ServiceItem } from '../api'
+import type { SiteProfile, ServiceItem, Testimonial } from '../api'
 
-// Match CMS icon names to Lucide icons.
-// The default icon is used when the CMS icon is empty or unrecognised.
 const serviceIconMap: Record<string, LucideIcon> = {
   code: Code2,
   code2: Code2,
@@ -66,16 +67,14 @@ const serviceIconMap: Record<string, LucideIcon> = {
 }
 
 function getServiceIcon(iconName: string | null): LucideIcon {
-  const key = (iconName || '')
-    .replace(/[^a-z0-9]/gi, '')
-    .toLowerCase()
-
+  const key = (iconName || '').replace(/[^a-z0-9]/gi, '').toLowerCase()
   return serviceIconMap[key] || Layers3
 }
 
 export default function Home() {
   const [projects, setProjects] = useState<Project[]>([])
   const [services, setServices] = useState<ServiceItem[]>([])
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [profile, setProfile] = useState<SiteProfile | null>(null)
 
   const [loading, setLoading] = useState(true)
@@ -90,15 +89,11 @@ export default function Home() {
     getProjects()
       .then((data) => {
         if (active) {
-          setProjects(
-            data.filter((project) => project.status === 'PUBLISHED')
-          )
+          setProjects(data.filter((project) => project.status === 'PUBLISHED'))
         }
       })
       .catch(() => {
-        if (active) {
-          setError('Projects are temporarily unavailable.')
-        }
+        if (active) setError('Projects are temporarily unavailable.')
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -110,20 +105,28 @@ export default function Home() {
           setServices(
             data
               .filter((service) => service.published)
-              .sort(
-                (a, b) => a.displayOrder - b.displayOrder
-              )
+              .sort((a, b) => a.displayOrder - b.displayOrder),
           )
         }
       })
       .catch(() => {
-        if (active) {
-          setServicesError('Services are temporarily unavailable.')
-        }
+        if (active) setServicesError('Services are temporarily unavailable.')
       })
       .finally(() => {
         if (active) setServicesLoading(false)
       })
+
+    getTestimonials()
+      .then((data) => {
+        if (active) {
+          setTestimonials(
+            data
+              .filter((t) => t.published && t.mediaType !== 'VIDEO' && Boolean(t.content))
+              .sort((a, b) => a.displayOrder - b.displayOrder),
+          )
+        }
+      })
+      .catch(() => {})
 
     getProfile()
       .then((data) => {
@@ -134,14 +137,23 @@ export default function Home() {
       })
 
     const unsubProjects = subscribeApiCache<Project[]>('/public/projects', (data) => {
-      if (active) setProjects(data)
+      if (active) setProjects(data.filter((project) => project.status === 'PUBLISHED'))
     })
     const unsubServices = subscribeApiCache<ServiceItem[]>('/public/services', (data) => {
       if (active) {
         setServices(
           data
             .filter((service) => service.published)
-            .sort((a, b) => a.displayOrder - b.displayOrder)
+            .sort((a, b) => a.displayOrder - b.displayOrder),
+        )
+      }
+    })
+    const unsubTestimonials = subscribeApiCache<Testimonial[]>('/public/testimonials', (data) => {
+      if (active) {
+        setTestimonials(
+          data
+            .filter((t) => t.published && t.mediaType !== 'VIDEO' && Boolean(t.content))
+            .sort((a, b) => a.displayOrder - b.displayOrder),
         )
       }
     })
@@ -153,13 +165,13 @@ export default function Home() {
       active = false
       unsubProjects()
       unsubServices()
+      unsubTestimonials()
       unsubProfile()
     }
   }, [])
 
-  const featured = projects
-    .filter((project) => project.featured)
-    .slice(0, 4)
+  const featured = projects.filter((project) => project.featured).slice(0, 3)
+  const homeTestimonials = testimonials.slice(0, 3)
 
   return (
     <>
@@ -168,49 +180,57 @@ export default function Home() {
 
         <div className="hero-grid">
           <div className="hero-content">
-          <div className="hero-label">
-            <span className="status-dot" />
-            SOFTWARE DEVELOPMENT & DIGITAL SOLUTIONS
+            <div className="hero-label">
+              <span className="status-dot" />
+              {BRAND.tagline.toUpperCase()}
+            </div>
+
+            <TextReveal
+              text="We build what moves your business forward."
+              as="h1"
+              immediate
+              accentLastWords={3}
+              staggerMs={46}
+            />
+
+            <Reveal delayMs={180} immediate>
+              <p className="hero-copy">
+                {profile?.companyTagline ||
+                  `${BRAND.name} is a collaborative digital solutions team building reliable websites, e-commerce platforms, and custom web applications.`}
+              </p>
+            </Reveal>
+
+            <Reveal delayMs={260} immediate>
+              <div className="hero-actions">
+                <Magnetic strength={0.18}>
+                  <Link
+                    className="button primary"
+                    to="/request-quote"
+                    onPointerEnter={() => prefetchRouteData('/request-quote')}
+                    onFocus={() => prefetchRouteData('/request-quote')}
+                  >
+                    Request a Quote <ArrowUpRight size={16} />
+                  </Link>
+                </Magnetic>
+
+                <Link
+                  className="button secondary"
+                  to="/our-work"
+                  onPointerEnter={() => prefetchRouteData('/our-work')}
+                  onFocus={() => prefetchRouteData('/our-work')}
+                >
+                  Explore Our Work <ArrowRight size={16} />
+                </Link>
+              </div>
+            </Reveal>
           </div>
-
-          <h1>
-            We build
-            <br />
-            <span>what moves</span>
-            <br />
-            business forward.
-          </h1>
-
-          <p className="hero-copy">
-            {profile?.companyTagline ||
-              'Webora builds reliable websites, e-commerce platforms, and custom web applications designed to help businesses scale.'}
-          </p>
-
-          <div className="hero-actions">
-            <Link
-              className="button primary"
-              to="/request-quote"
-              onPointerEnter={() => prefetchRouteData('/request-quote')}
-              onFocus={() => prefetchRouteData('/request-quote')}
-            >
-              Request a Quote <ArrowUpRight size={16} />
-            </Link>
-
-            <Link
-              className="button secondary"
-              to="/our-work"
-              onPointerEnter={() => prefetchRouteData('/our-work')}
-              onFocus={() => prefetchRouteData('/our-work')}
-            >
-              Explore Our Work <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-          <HeroVisual />
+          <Reveal variant="scale" delayMs={150} immediate>
+            <HeroVisual />
+          </Reveal>
         </div>
 
         <div className="hero-bottom">
-          <span>THOUGHTFUL ENGINEERING. PRACTICAL RESULTS.</span>
+          <span>COLLABORATIVE ENGINEERING. PRACTICAL RESULTS.</span>
           <a href="#services">
             SCROLL TO EXPLORE <ArrowDown size={13} />
           </a>
@@ -220,7 +240,7 @@ export default function Home() {
       <section className="section services-section" id="services">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">WHAT WE DO</p>
+            <p className="eyebrow">OUR SERVICES</p>
             <h2>
               Solutions built
               <br />
@@ -229,14 +249,13 @@ export default function Home() {
           </div>
 
           <p className="section-intro">
-            From creating digital products to maintaining existing systems,
-            we focus on useful, maintainable software.
+            From planning and UI/UX design to full-stack development and ongoing maintenance, our team delivers practical software.
           </p>
         </div>
 
         {servicesLoading && (
           <div className="services-grid" aria-busy="true" aria-label="Loading services">
-            {[1, 2, 3, 4].map((i) => (
+            {[1, 2, 3].map((i) => (
               <article className="service-card skeleton-card" key={i}>
                 <div className="service-top">
                   <div className="skeleton-line skeleton-shimmer" style={{ width: '80px', height: '10px' }} />
@@ -250,34 +269,25 @@ export default function Home() {
           </div>
         )}
 
-        {servicesError && (
-          <div className="empty-state error-state">
-            {servicesError}
+        {servicesError && <div className="empty-state error-state">{servicesError}</div>}
+
+        {!servicesLoading && !servicesError && services.length === 0 && (
+          <div className="empty-state">
+            Our service offerings are being updated. Contact our team for custom requirements.
           </div>
         )}
 
-        {!servicesLoading &&
-          !servicesError &&
-          services.length === 0 && (
-            <div className="empty-state">
-              Services will appear here when published through the CMS.
-            </div>
-          )}
+        {!servicesLoading && !servicesError && services.length > 0 && (
+          <div className="services-grid">
+            {services.map((service, index) => {
+              const Icon = getServiceIcon(service.icon)
 
-        {!servicesLoading &&
-          !servicesError &&
-          services.length > 0 && (
-            <div className="services-grid">
-              {services.map((service, index) => {
-                const Icon = getServiceIcon(service.icon)
-
-                return (
-                  <article className="service-card" key={service.id}>
+              return (
+                <Reveal key={service.id} delayMs={index * 55}>
+                  <SpotlightCard className="service-card">
                     <div className="service-top">
                       <Icon size={24} />
-                      <span>
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
                     </div>
 
                     <h3>
@@ -287,11 +297,25 @@ export default function Home() {
                     </h3>
 
                     <p>{service.shortDescription || service.description}</p>
-                  </article>
-                )
-              })}
-            </div>
-          )}
+
+                    {(service.startingPriceLabel || service.deliveryTimeline) && (
+                      <div className="service-card-meta" style={{ marginTop: 'auto', paddingTop: '18px' }}>
+                        {service.startingPriceLabel && (
+                          <span className="service-pill">{service.startingPriceLabel}</span>
+                        )}
+                        {service.deliveryTimeline && (
+                          <span className="service-pill muted-pill">
+                            <Clock size={12} /> {service.deliveryTimeline}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </SpotlightCard>
+                </Reveal>
+              )
+            })}
+          </div>
+        )}
 
         <Link className="text-link" to="/services">
           Explore our services <ArrowUpRight size={15} />
@@ -301,7 +325,7 @@ export default function Home() {
       <section className="section work-section" id="work">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">SELECTED WORK</p>
+            <p className="eyebrow">OUR WORK</p>
             <h2>
               Work that speaks
               <br />
@@ -309,14 +333,14 @@ export default function Home() {
             </h2>
           </div>
 
-          <Link className="text-link" to="/projects">
-            View all projects <ArrowUpRight size={15} />
+          <Link className="text-link" to="/our-work">
+            View all work &amp; reviews <ArrowUpRight size={15} />
           </Link>
         </div>
 
         {loading && (
           <div className="project-grid" aria-busy="true" aria-label="Loading featured projects">
-            {[1, 2].map((i) => (
+            {[1, 2, 3].map((i) => (
               <article className="project-card skeleton-project-card" key={i}>
                 <div className="project-image skeleton-shimmer" />
                 <div className="project-meta">
@@ -330,99 +354,146 @@ export default function Home() {
           </div>
         )}
 
-        {error && (
-          <div className="empty-state error-state">{error}</div>
-        )}
+        {error && <div className="empty-state error-state">{error}</div>}
 
         {!loading && !error && featured.length === 0 && (
           <div className="empty-state">
-            Featured projects will appear here when published through the CMS.
+            Selected team case studies will appear here shortly.
           </div>
         )}
 
         {!loading && !error && featured.length > 0 && (
           <div className="project-grid">
-            {featured.map((project) => (
-              <article className="project-card" key={project.id}>
-                <Link
-                  className="project-image"
-                  to={`/projects/${project.slug}`}
-                  onPointerEnter={() => prefetchProject(project.slug)}
-                  onFocus={() => prefetchProject(project.slug)}
-                >
-                  {project.thumbnailUrl ? (
-                    <img
-                      src={assetUrl(project.thumbnailUrl, 800)}
-                      alt={project.title}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="image-placeholder">
-                      <Layers3 size={38} />
-                      <span>PROJECT PREVIEW</span>
-                    </div>
-                  )}
+            {featured.map((project, index) => (
+              <Reveal key={project.id} delayMs={index * 70}>
+                <SpotlightCard className="project-card">
+                  <Link
+                    className="project-image project-thumb"
+                    to={`/projects/${project.slug}`}
+                    onPointerEnter={() => prefetchProject(project.slug)}
+                    onFocus={() => prefetchProject(project.slug)}
+                  >
+                    {project.thumbnailUrl ? (
+                      <img
+                        src={assetUrl(project.thumbnailUrl, 800)}
+                        alt={project.title}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="image-placeholder">
+                        <Layers3 size={38} />
+                        <span>PROJECT PREVIEW</span>
+                      </div>
+                    )}
 
-                  <span className="image-arrow">
-                    <ArrowUpRight size={19} />
-                  </span>
-                </Link>
-
-                <div className="project-meta">
-                  <span>{project.category || 'PROJECT'}</span>
-                  <span>
-                    {project.technologies?.length || 0} TECHNOLOGIES
-                  </span>
-                </div>
-
-                <h3>
-                  <Link to={`/projects/${project.slug}`}>
-                    {project.title}
+                    <span className="image-arrow">
+                      <ArrowUpRight size={19} />
+                    </span>
                   </Link>
-                </h3>
 
-                <p>{project.shortDescription}</p>
+                  <div className="project-meta">
+                    <span>{project.category || 'PROJECT'}</span>
+                    <span>{project.technologies?.length || 0} TECHNOLOGIES</span>
+                  </div>
 
-                <div className="tags">
-                  {project.technologies?.slice(0, 5).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              </article>
+                  <h3>
+                    <Link to={`/projects/${project.slug}`}>{project.title}</Link>
+                  </h3>
+
+                  <p>{project.shortDescription}</p>
+
+                  <div className="tags">
+                    {project.technologies?.slice(0, 5).map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
+                </SpotlightCard>
+              </Reveal>
             ))}
           </div>
         )}
+
+        {homeTestimonials.length > 0 && (
+          <div style={{ marginTop: '64px' }}>
+            <div className="section-subhead">
+              <p className="eyebrow">CLIENT TESTIMONIALS</p>
+              <h2>
+                Trusted by teams <span>we partner with.</span>
+              </h2>
+            </div>
+
+            <div className="reviews-grid">
+              {homeTestimonials.map((review) => (
+                <article className="review-card" key={review.id}>
+                  <div className="review-quote-head">
+                    <Quote size={20} />
+                    {review.projectTitle && (
+                      <span className="video-project-tag">{review.projectTitle}</span>
+                    )}
+                  </div>
+                  <p className="review-body">"{review.content}"</p>
+                  <div className="review-author">
+                    {review.avatarUrl ? (
+                      <img src={assetUrl(review.avatarUrl, 160)} alt={review.name} loading="lazy" />
+                    ) : (
+                      <div className="team-avatar-fallback" style={{ width: '40px', height: '40px', fontSize: '14px' }}>
+                        {review.name.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <strong>{review.name}</strong>
+                      <span>{[review.role, review.company].filter(Boolean).join(' · ') || 'Client'}</span>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="home-pricing-strip">
+          <div>
+            <h3>Transparent INR Pricing &amp; 6 Months Basic Support</h3>
+            <p>
+              Static websites start from ₹4,000, business CMS sites from ₹5,000, with 100% client-owned domains and hosting.
+            </p>
+          </div>
+          <div className="home-pricing-actions">
+            <Link className="button primary" to="/pricing">
+              View Pricing &amp; Policy <ArrowUpRight size={15} />
+            </Link>
+            <Link className="button secondary" to="/request-quote">
+              Request a Quote
+            </Link>
+          </div>
+        </div>
       </section>
 
       <section className="about-section" id="about">
         <div className="about-inner">
           <div>
-            <p className="eyebrow">A LITTLE ABOUT WEBORA</p>
+            <p className="eyebrow">ABOUT OUR TEAM</p>
 
             <h2>
-              {profile?.name || 'WEBORA'}
+              {BRAND.name}
               <br />
-              <span>
-                {profile?.headline || 'Thoughtful software solutions.'}
-              </span>
+              <span>{profile?.headline || BRAND.tagline}</span>
             </h2>
           </div>
 
           <div className="about-content">
             <p>
               {profile?.bio ||
-                'We approach software with a focus on clarity, usability and long-term maintainability.'}
+                'We are a collaborative freelancing team focused on clarity, usability, and long-term maintainability.'}
             </p>
 
             <p>
-              {profile?.location && `Based in ${profile.location}. `}
-              Webora works across web development, software solutions and
-              maintenance, with an emphasis on understanding the problem
-              before choosing the technology.
+              {(profile?.location || BRAND.location) && `Based in ${profile?.location || BRAND.location}. `}
+              Our team works together across discovery, design, development, testing, and ongoing support—choosing the right technology for each client problem.
             </p>
 
             <Link className="text-link" to="/about">
-              More about us <ArrowUpRight size={15} />
+              Meet our team <ArrowUpRight size={15} />
             </Link>
           </div>
         </div>
@@ -430,27 +501,41 @@ export default function Home() {
 
       <ProcessSection />
 
-      <FaqSection limit={4} showAllLink />
+      <div className="section">
+        <FaqSection limit={4} showAllLink />
+      </div>
 
       <section className="contact-section" id="contact">
         <div className="contact-orb" />
 
-        <p className="eyebrow">HAVE A PROJECT IN MIND?</p>
+        <Reveal>
+          <p className="eyebrow">HAVE A PROJECT IN MIND?</p>
+        </Reveal>
 
-        <h2>
-          Let's make
-          <br />
-          <span>it happen.</span>
-        </h2>
+        <TextReveal
+          text="Let's build something together."
+          as="h2"
+          accentLastWords={1}
+        />
 
-        <p>
-          Tell us what you are looking to build, improve or maintain.
-          Let's start with a conversation.
-        </p>
+        <Reveal delayMs={120}>
+          <p>
+            Tell our team what you are looking to build, improve, or maintain. Start with a tailored quote request or a quick conversation.
+          </p>
+        </Reveal>
 
-        <Link className="button primary" to="/contact">
-          Start a conversation <ArrowUpRight size={16} />
-        </Link>
+        <Reveal delayMs={200}>
+          <div className="hero-actions">
+            <Magnetic strength={0.18}>
+              <Link className="button primary" to="/request-quote">
+                Request a Quote <ArrowUpRight size={16} />
+              </Link>
+            </Magnetic>
+            <Link className="button secondary" to="/contact">
+              Contact Our Team <ArrowRight size={16} />
+            </Link>
+          </div>
+        </Reveal>
       </section>
     </>
   )

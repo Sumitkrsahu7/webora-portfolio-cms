@@ -24,6 +24,7 @@ import {
   type ServiceItem,
 } from '../api'
 import ProcessSection from '../components/ProcessSection'
+import { Reveal, SpotlightCard, TextReveal } from '../motion'
 
 const serviceIconMap: Record<string, LucideIcon> = {
   code: Code2,
@@ -117,14 +118,18 @@ export default function Services() {
       <section className="page-section">
         <div className="page-heading">
           <p className="eyebrow">SERVICES &amp; CAPABILITIES</p>
-          <h1 className="page-title">
-            Software solutions built for
-            <br />
-            <span>clarity, scale &amp; reliability.</span>
-          </h1>
-          <p className="page-intro">
-            From high-converting company websites and online stores to bespoke web applications and ongoing support, every engagement follows a structured delivery plan.
-          </p>
+          <TextReveal
+            text="Software solutions built for clarity, scale & reliability."
+            as="h1"
+            className="page-title"
+            immediate
+            accentLastWords={3}
+          />
+          <Reveal delayMs={150} immediate>
+            <p className="page-intro">
+              From high-converting company websites and online stores to bespoke web applications and ongoing support, every engagement follows a structured delivery plan.
+            </p>
+          </Reveal>
         </div>
 
         {loading && (
@@ -149,60 +154,62 @@ export default function Services() {
               const routeSlug = service.slug || service.id
 
               return (
-                <article className="service-business-card" key={service.id}>
-                  <div className="service-card-top">
-                    <span className="service-index">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className="service-icon-box" aria-hidden="true">
-                      <Icon size={20} />
-                    </div>
-                  </div>
-
-                  <h2>{service.title}</h2>
-
-                  <p className="service-summary">
-                    {service.shortDescription || service.description}
-                  </p>
-
-                  {features.length > 0 && (
-                    <ul className="service-feature-preview">
-                      {features.map((feat) => (
-                        <li key={feat}>{feat}</li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="service-card-meta">
-                    {service.startingPriceLabel && (
-                      <span className="service-pill">{service.startingPriceLabel}</span>
-                    )}
-                    {service.deliveryTimeline && (
-                      <span className="service-pill muted-pill">
-                        <Clock size={12} /> {service.deliveryTimeline}
+                <Reveal key={service.id} delayMs={index * 55}>
+                  <SpotlightCard className="service-business-card">
+                    <div className="service-card-top">
+                      <span className="service-index">
+                        {String(index + 1).padStart(2, '0')}
                       </span>
+                      <div className="service-icon-box" aria-hidden="true">
+                        <Icon size={20} />
+                      </div>
+                    </div>
+
+                    <h2>{service.title}</h2>
+
+                    <p className="service-summary">
+                      {service.shortDescription || service.description}
+                    </p>
+
+                    {features.length > 0 && (
+                      <ul className="service-feature-preview">
+                        {features.map((feat) => (
+                          <li key={feat}>{feat}</li>
+                        ))}
+                      </ul>
                     )}
-                  </div>
 
-                  <div className="service-card-actions">
-                    <Link
-                      className="button secondary small-btn"
-                      to={`/services/${routeSlug}`}
-                      onPointerEnter={() => service.slug && prefetchService(service.slug)}
-                      onFocus={() => service.slug && prefetchService(service.slug)}
-                    >
-                      {service.ctaLabel || 'Explore Service'} <ArrowUpRight size={15} />
-                    </Link>
+                    <div className="service-card-meta">
+                      {service.startingPriceLabel && (
+                        <span className="service-pill">{service.startingPriceLabel}</span>
+                      )}
+                      {service.deliveryTimeline && (
+                        <span className="service-pill muted-pill">
+                          <Clock size={12} /> {service.deliveryTimeline}
+                        </span>
+                      )}
+                    </div>
 
-                    <Link
-                      className="text-link"
-                      to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-                      onPointerEnter={() => prefetchRouteData('/request-quote')}
-                    >
-                      Request Quote
-                    </Link>
-                  </div>
-                </article>
+                    <div className="service-card-actions">
+                      <Link
+                        className="button secondary small-btn"
+                        to={`/services/${routeSlug}`}
+                        onPointerEnter={() => service.slug && prefetchService(service.slug)}
+                        onFocus={() => service.slug && prefetchService(service.slug)}
+                      >
+                        {service.ctaLabel || 'Explore Service'} <ArrowUpRight size={15} />
+                      </Link>
+
+                      <Link
+                        className="text-link"
+                        to={`/request-quote?service=${encodeURIComponent(service.title)}`}
+                        onPointerEnter={() => prefetchRouteData('/request-quote')}
+                      >
+                        Request Quote
+                      </Link>
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
               )
             })}
           </div>

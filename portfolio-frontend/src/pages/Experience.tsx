@@ -13,8 +13,10 @@ import {
   getProfile,
   subscribeApiCache,
   type Experience,
-  type SiteProfile
+  type SiteProfile,
 } from '../api'
+import { BRAND } from '../config/brand'
+import { Reveal } from '../motion'
 import { formatMonthYear, isSafeExternalUrl } from '../utils'
 
 export default function ExperiencePage() {
@@ -46,7 +48,7 @@ export default function ExperiencePage() {
       if (expRes.status === 'fulfilled') {
         applyExperiences(expRes.value)
       } else {
-        setError('Unable to load career history. Please try again later.')
+        setError('Unable to load team background entries. Please try again later.')
       }
 
       if (profRes.status === 'fulfilled') {
@@ -66,17 +68,17 @@ export default function ExperiencePage() {
   return (
     <section className="page-section experience-page">
       <div className="page-heading">
-        <p className="eyebrow">CAREER TIMELINE</p>
+        <p className="eyebrow">TEAM BACKGROUND</p>
         <h1 className="page-title">
-          Engineering <span>experience.</span>
+          Engineering <span>background &amp; milestones.</span>
         </h1>
         <p className="page-intro">
-          Published milestones and engineering experience managed through the WEBORA CMS.
+          Individual and collaborative engineering milestones behind the {BRAND.name} team.
         </p>
 
         <div className="experience-heading-actions">
           <Link to="/resume" className="button primary">
-            <Sparkles size={15} /> View Profile Summary
+            <Sparkles size={15} /> View Capability Summary
           </Link>
           {isSafeExternalUrl(profile?.resumeUrl, true) && (
             <a
@@ -116,7 +118,8 @@ export default function ExperiencePage() {
                 {index < experiences.length - 1 && <span className="timeline-line" />}
               </div>
 
-              <article className="timeline-card">
+              <Reveal delayMs={index * 60}>
+                <article className="timeline-card">
                 <div className="timeline-card-header">
                   <div>
                     <div className="timeline-meta-badges">
@@ -179,6 +182,7 @@ export default function ExperiencePage() {
                   </div>
                 )}
               </article>
+              </Reveal>
             </div>
           ))}
         </div>

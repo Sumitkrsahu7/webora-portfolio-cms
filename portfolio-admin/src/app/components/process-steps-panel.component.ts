@@ -4,6 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../environments/environment';
 import { AdminSessionService } from '../admin-session.service';
+import { ADMIN_BRAND } from '../brand.config';
 
 const API_URL = environment.apiUrl;
 
@@ -28,7 +29,7 @@ export interface ProcessStepItem {
         <p class="eyebrow">DELIVERY WORKFLOW</p>
         <h2>Manage development process</h2>
         <p class="muted">
-          Configure the 6-stage WEBORA workflow shown on Services and Homepage.
+          Configure the 6-stage {{ brand.name }} workflow shown on Services and Homepage.
         </p>
       </div>
 
@@ -121,7 +122,7 @@ export interface ProcessStepItem {
     } @else if (steps.length === 0) {
       <div class="empty-state">
         <h3>No process stages found</h3>
-        <p>Add stages or run migrations to populate default WEBORA workflow stages.</p>
+        <p>Add stages or run migrations to populate default {{ brand.name }} workflow stages.</p>
       </div>
     } @else {
       <div class="step-list">
@@ -197,6 +198,7 @@ export interface ProcessStepItem {
   `]
 })
 export class ProcessStepsPanelComponent implements OnInit {
+  readonly brand = ADMIN_BRAND;
   steps: ProcessStepItem[] = [];
   loading = false;
   saving = false;

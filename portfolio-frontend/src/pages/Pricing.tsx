@@ -10,6 +10,7 @@ import {
 } from '../api'
 import { parseJsonStringList } from './Services'
 import FaqSection from '../components/FaqSection'
+import { Reveal, SpotlightCard, TextReveal } from '../motion'
 
 const DEFAULT_PACKAGES: Omit<PricingPackage, 'id' | 'createdAt' | 'updatedAt'>[] = [
   {
@@ -204,14 +205,18 @@ export default function Pricing() {
     <section className="page-section pricing-page">
       <div className="page-heading">
         <p className="eyebrow">TRANSPARENT INR PRICING</p>
-        <h1 className="page-title">
-          Clear investment tiers,
-          <br />
-          <span>zero hidden retainers.</span>
-        </h1>
-        <p className="page-intro">
-          Start with a right-sized static, business, or advanced package—with 6 months of basic post-launch support included and domain/hosting costs kept transparently in your name.
-        </p>
+        <TextReveal
+          text="Clear investment tiers, zero hidden retainers."
+          as="h1"
+          className="page-title"
+          immediate
+          accentLastWords={3}
+        />
+        <Reveal delayMs={150} immediate>
+          <p className="page-intro">
+            Start with a right-sized static, business, or advanced package—with 6 months of basic post-launch support included and domain/hosting costs kept transparently in your name.
+          </p>
+        </Reveal>
       </div>
 
       {!loaded && (
@@ -224,13 +229,13 @@ export default function Pricing() {
 
       {loaded && (
         <div className="pricing-grid">
-          {activePackages.map((pkg) => {
+          {activePackages.map((pkg, idx) => {
             const features = parseJsonStringList(pkg.featuresJson)
             return (
-              <article
-                className={`pricing-card ${pkg.highlighted ? 'pricing-card-featured' : ''}`}
-                key={pkg.slug + pkg.name}
-              >
+              <Reveal key={pkg.slug + pkg.name} delayMs={idx * 65}>
+                <SpotlightCard
+                  className={`pricing-card ${pkg.highlighted ? 'pricing-card-featured' : ''}`}
+                >
                 <div className="pricing-card-head">
                   {pkg.categoryLabel && (
                     <span className="pricing-badge">{pkg.categoryLabel}</span>
@@ -272,7 +277,8 @@ export default function Pricing() {
                 >
                   {pkg.ctaLabel || 'Request a Quote'} <ArrowUpRight size={16} />
                 </Link>
-              </article>
+              </SpotlightCard>
+            </Reveal>
             )
           })}
         </div>

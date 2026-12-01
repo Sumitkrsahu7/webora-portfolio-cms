@@ -9,6 +9,8 @@ import {
   type SiteProfile,
   type TeamMember,
 } from '../api'
+import { BRAND } from '../config/brand'
+import { Reveal, TextReveal } from '../motion'
 import { isSafeExternalUrl } from '../utils'
 
 interface DifferentiatorPillar {
@@ -20,9 +22,9 @@ interface DifferentiatorPillar {
 const DEFAULT_PILLARS: DifferentiatorPillar[] = [
   {
     code: '01',
-    title: 'Business-First Engineering',
+    title: 'Collaborative Team Delivery',
     description:
-      'Every website, application, and integration starts with operational workflow and measurable commercial utility rather than decorative complexity.',
+      'Planning, UI/UX, full-stack engineering, and QA are handled together as a cohesive team rather than disconnected handoffs.',
   },
   {
     code: '02',
@@ -59,7 +61,7 @@ function parsePillars(rawJson?: string | null): DifferentiatorPillar[] {
         }))
     }
   } catch {
-    // Fall back to default engineering pillars when JSON is absent or malformed
+    // Fall back to default pillars when JSON is absent or malformed
   }
   return DEFAULT_PILLARS
 }
@@ -104,20 +106,23 @@ export default function About() {
 
   return (
     <div className="page-section about-page">
-      {/* Section 1: About WEBORA */}
       <section className="about-overview-block">
         <div className="page-heading">
-          <p className="eyebrow">ABOUT WEBORA</p>
-          <h1 className="page-title">
-            Software systems built for
-            <br />
-            <span>real business growth.</span>
-          </h1>
-          <p className="page-intro">
-            {profile?.companyTagline ||
-              profile?.headline ||
-              'WEBORA is a software development and digital solutions agency focused on practical architecture, clear delivery, and dependable long-term maintenance.'}
-          </p>
+          <p className="eyebrow">ABOUT {BRAND.shortName.toUpperCase()}</p>
+          <TextReveal
+            text="A collaborative team building reliable digital solutions."
+            as="h1"
+            className="page-title"
+            immediate
+            accentLastWords={3}
+          />
+          <Reveal delayMs={150} immediate>
+            <p className="page-intro">
+              {profile?.companyTagline ||
+                profile?.headline ||
+                `${BRAND.name} is a collaborative freelancing team focused on practical software architecture, clear delivery, and dependable long-term support.`}
+            </p>
+          </Reveal>
         </div>
 
         <div className="content-columns">
@@ -126,17 +131,17 @@ export default function About() {
             <p>
               {profile?.companyStory ||
                 profile?.bio ||
-                'WEBORA partners with startups, growing service businesses, and organizations to design and build reliable websites, e-commerce storefronts, custom web applications, and digital workflows.'}
+                `${BRAND.name} partners with startups, growing service businesses, and organizations to plan, design, build, and maintain websites, e-commerce storefronts, and custom web applications.`}
             </p>
           </div>
 
           <div>
-            <h2>How we partner with clients</h2>
+            <h2>How our team works with clients</h2>
             <p>
-              We start by understanding your business operations, target customers, and budget before selecting technology. Every build prioritizes maintainability, fast loading speeds, and straightforward CMS control.
+              We start by understanding your business operations, target customers, and budget before selecting technology. Every build prioritizes maintainability, fast loading speeds, and straightforward content control.
             </p>
             <div className="about-meta-pills">
-              {profile?.location && <span>{profile.location}</span>}
+              {(profile?.location || BRAND.location) && <span>{profile?.location || BRAND.location}</span>}
               {profile?.businessHours && <span>{profile.businessHours}</span>}
               {profile?.responseSla && <span>Response SLA: {profile.responseSla}</span>}
             </div>
@@ -144,12 +149,11 @@ export default function About() {
         </div>
       </section>
 
-      {/* Section 2: What Makes Us Different */}
       <section className="about-pillars-section">
         <div className="section-subhead">
-          <p className="eyebrow">WHY WEBORA</p>
+          <p className="eyebrow">OUR APPROACH</p>
           <h2>
-            What makes us <span>different.</span>
+            What makes our team <span>different.</span>
           </h2>
         </div>
 
@@ -170,12 +174,11 @@ export default function About() {
         </div>
       </section>
 
-      {/* Section 3: Meet the Team */}
       <section className="about-team-section">
         <div className="section-subhead">
-          <p className="eyebrow">MEET THE TEAM</p>
+          <p className="eyebrow">MEET OUR TEAM</p>
           <h2>
-            The engineering &amp; product minds <span>behind WEBORA.</span>
+            The people behind <span>{BRAND.name}.</span>
           </h2>
         </div>
 
@@ -189,7 +192,7 @@ export default function About() {
 
         {!loading && team.length === 0 && (
           <div className="empty-state">
-            Team profiles are managed through the WEBORA CMS and will appear here as soon as published.
+            Individual team member profiles are currently being updated. Reach out to connect directly with our engineering and design team.
           </div>
         )}
 
@@ -254,7 +257,10 @@ export default function About() {
           Request a Quote <ArrowUpRight size={16} />
         </Link>
         <Link className="button secondary" to="/services">
-          Explore our services
+          Explore Our Services
+        </Link>
+        <Link className="button secondary" to="/skills">
+          Technical Capabilities
         </Link>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Layers3 } from 'lucide-react'
 import { getProjects, assetUrl, prefetchProject, subscribeApiCache } from '../api'
+import { BRAND } from '../config/brand'
 import type { Project } from '../types'
 
 export default function Projects() {
@@ -38,7 +39,7 @@ export default function Projects() {
       <p className="eyebrow">OUR WORK</p>
       <h1 className="page-title">Selected <span>projects.</span></h1>
       <p className="page-intro">
-        A collection of projects and digital solutions published by Webora.
+        A collection of projects and digital solutions published by {BRAND.name}.
       </p>
 
       {loading && (

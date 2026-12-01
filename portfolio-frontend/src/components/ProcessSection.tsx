@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getProcessSteps, subscribeApiCache, type ProcessStep } from '../api'
+import { Reveal, SpotlightCard, TextReveal } from '../motion'
 
 const DEFAULT_PROCESS_STEPS: Array<{
   stepNumber: number
@@ -77,26 +78,28 @@ export default function ProcessSection() {
     <section className="process-section section" aria-labelledby="process-heading">
       <p className="eyebrow">HOW WE DELIVER</p>
 
-      <h2 id="process-heading">
-        A structured 6-stage path from
-        <br />
-        <span>idea to launch &amp; support.</span>
-      </h2>
+      <TextReveal
+        text="A structured 6-stage path from idea to launch & support."
+        as="h2"
+        accentLastWords={4}
+      />
 
       <div className="process-six-grid">
-        {displaySteps.map((step) => (
-          <article className="process-stage-card" key={step.stepNumber + step.title}>
-            <div className="process-stage-top">
-              <span className="process-stage-num">
-                {String(step.stepNumber).padStart(2, '0')}
-              </span>
-              {step.deliverableHint && (
-                <span className="process-stage-hint">{step.deliverableHint}</span>
-              )}
-            </div>
-            <h3>{step.title}</h3>
-            <p>{step.description}</p>
-          </article>
+        {displaySteps.map((step, index) => (
+          <Reveal key={step.stepNumber + step.title} delayMs={index * 55}>
+            <SpotlightCard className="process-stage-card">
+              <div className="process-stage-top">
+                <span className="process-stage-num">
+                  {String(step.stepNumber).padStart(2, '0')}
+                </span>
+                {step.deliverableHint && (
+                  <span className="process-stage-hint">{step.deliverableHint}</span>
+                )}
+              </div>
+              <h3>{step.title}</h3>
+              <p>{step.description}</p>
+            </SpotlightCard>
+          </Reveal>
         ))}
       </div>
     </section>

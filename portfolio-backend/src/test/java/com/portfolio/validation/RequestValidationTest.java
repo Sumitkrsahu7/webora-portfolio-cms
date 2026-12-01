@@ -1,9 +1,12 @@
 package com.portfolio.validation;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.portfolio.config.BrandProperties;
 import com.portfolio.content.ExperienceRequest;
 import com.portfolio.content.FaqRequest;
 import com.portfolio.content.Inquiry;
 import com.portfolio.content.InquiryController;
+import com.portfolio.content.InquiryNotificationService;
 import com.portfolio.content.InquiryRepository;
 import com.portfolio.content.InquiryRequest;
 import com.portfolio.content.PricingPackageRequest;
@@ -620,5 +623,86 @@ class RequestValidationTest {
             0,
             true
         ));
+    }
+
+    @Test
+    void projectRequestRejectsUnsafeUrlsAndAllowsRelativeUploads() {
+        assertValid(new ProjectRequest(
+            "Valid Project",
+            "valid-project",
+            "Short description",
+            "Full description",
+            "Web App",
+            "/api/public/uploads/thumb.png",
+            "https://example.com",
+            "https://github.com/org/repo",
+            null, null, false, null,
+            Set.of("React"),
+            List.of(new ProjectImageRequest("/api/public/uploads/gallery.png", "Alt", 0))
+        ));
+
+        assertInvalid(new ProjectRequest(
+            "Bad Live URL",
+            "bad-live-url",
+            "Short description",
+            null, null,
+            null,
+            "javascript:alert(1)",
+            null,
+            null, null, false, null,
+            Set.of("React"),
+            List.of()
+        ));
+
+        assertInvalid(new ProjectRequest(
+            "Bad Gallery URL",
+            "bad-gallery-url",
+            "Short description",
+            null, null,
+            null, null, null,
+            null, null, false, null,
+            Set.of("React"),
+            List.of(new ProjectImageRequest("javascript:alert(1)", "Alt", 0))
+        ));
+    }
+
+    @Test
+    void inquiryRateLimitIgnoresSpoofedForwardedForHeader() {
+        InquiryRepository repoProxy = (InquiryRepository) Proxy.newProxyInstance(
+            InquiryRepository.class.getClassLoader(),
+            new Class<?>[]{InquiryRepository.class},
+            (proxy, method, args) -> {
+                if ("save".equals(method.getName())) {
+                    return args[0];
+                }
+                throw new UnsupportedOperationException(method.getName());
+            }
+        );
+
+        InquiryNotificationService failingNotifier = new InquiryNotificationService(
+            new BrandProperties(),
+            new ObjectMapper(),
+            true,
+            "http://127.0.0.1:1/unreachable-webhook"
+        );
+        InquiryController controller = new InquiryController(repoProxy, failingNotifier);
+        InquiryRequest legit = new InquiryRequest("Client", "client@example.com", "Scope", "Need website");
+
+        for (int i = 0; i < 6; i++) {
+            MockHttpServletRequest req = new MockHttpServletRequest();
+            req.setRemoteAddr("198.51.100.25");
+            req.addHeader("X-Forwarded-For", "1.1.1." + i);
+            PublicInquiryAckResponse ack = controller.create(legit, req);
+            assertEquals("GENERAL", ack.inquiryType());
+        }
+
+        MockHttpServletRequest seventhReq = new MockHttpServletRequest();
+        seventhReq.setRemoteAddr("198.51.100.25");
+        seventhReq.addHeader("X-Forwarded-For", "9.9.9.9");
+        ResponseStatusException rateLimitEx = assertThrows(
+            ResponseStatusException.class,
+            () -> controller.create(legit, seventhReq)
+        );
+        assertEquals(429, rateLimitEx.getStatusCode().value());
     }
 }

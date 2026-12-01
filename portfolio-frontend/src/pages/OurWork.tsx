@@ -10,6 +10,8 @@ import {
   type Testimonial,
 } from '../api'
 import type { Project } from '../types'
+import { BRAND } from '../config/brand'
+import { Reveal, SpotlightCard, TextReveal } from '../motion'
 import { parseVideoEmbed } from '../utils'
 
 type WorkFilter = 'ALL' | 'PROJECTS' | 'WRITTEN' | 'VIDEO'
@@ -138,14 +140,18 @@ export default function OurWork() {
     <section className="page-section our-work-page">
       <div className="page-heading">
         <p className="eyebrow">OUR WORK &amp; CLIENT OUTCOMES</p>
-        <h1 className="page-title">
-          Delivered platforms &amp;
-          <br />
-          <span>client stories.</span>
-        </h1>
-        <p className="page-intro">
-          Explore production web software built by WEBORA alongside genuine written feedback and client video stories.
-        </p>
+        <TextReveal
+          text="Delivered platforms & client stories."
+          as="h1"
+          className="page-title"
+          immediate
+          accentLastWords={2}
+        />
+        <Reveal delayMs={150} immediate>
+          <p className="page-intro">
+            Explore production web software built by {BRAND.name} alongside genuine written feedback and client video stories.
+          </p>
+        </Reveal>
       </div>
 
       <div className="work-filter-bar" role="tablist" aria-label="Filter our work showcase">
@@ -193,49 +199,51 @@ export default function OurWork() {
             <div className="empty-state">No published projects are available yet.</div>
           ) : (
             <div className="project-grid page-project-grid">
-              {projects.map((project) => (
-                <article className="project-card" key={project.id}>
-                  <Link
-                    className="project-image"
-                    to={`/projects/${project.slug}`}
-                    onPointerEnter={() => prefetchProject(project.slug)}
-                    onFocus={() => prefetchProject(project.slug)}
-                  >
-                    {project.thumbnailUrl ? (
-                      <img src={assetUrl(project.thumbnailUrl, 800)} alt={project.title} loading="lazy" />
-                    ) : (
-                      <div className="image-placeholder">
-                        <Layers3 size={38} />
-                        <span>PROJECT PREVIEW</span>
-                      </div>
-                    )}
-                    <span className="image-arrow">
-                      <ArrowUpRight size={19} />
-                    </span>
-                  </Link>
-
-                  <div className="project-meta">
-                    <span>{project.category || 'PROJECT'}</span>
-                    <span>{project.featured ? 'FEATURED' : 'SELECTED WORK'}</span>
-                  </div>
-
-                  <h3>
+              {projects.map((project, index) => (
+                <Reveal key={project.id} delayMs={index * 60}>
+                  <SpotlightCard className="project-card">
                     <Link
+                      className="project-image project-thumb"
                       to={`/projects/${project.slug}`}
                       onPointerEnter={() => prefetchProject(project.slug)}
+                      onFocus={() => prefetchProject(project.slug)}
                     >
-                      {project.title}
+                      {project.thumbnailUrl ? (
+                        <img src={assetUrl(project.thumbnailUrl, 800)} alt={project.title} loading="lazy" />
+                      ) : (
+                        <div className="image-placeholder">
+                          <Layers3 size={38} />
+                          <span>PROJECT PREVIEW</span>
+                        </div>
+                      )}
+                      <span className="image-arrow">
+                        <ArrowUpRight size={19} />
+                      </span>
                     </Link>
-                  </h3>
 
-                  <p>{project.shortDescription}</p>
+                    <div className="project-meta">
+                      <span>{project.category || 'PROJECT'}</span>
+                      <span>{project.featured ? 'FEATURED' : 'SELECTED WORK'}</span>
+                    </div>
 
-                  <div className="tags">
-                    {project.technologies?.slice(0, 5).map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                </article>
+                    <h3>
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        onPointerEnter={() => prefetchProject(project.slug)}
+                      >
+                        {project.title}
+                      </Link>
+                    </h3>
+
+                    <p>{project.shortDescription}</p>
+
+                    <div className="tags">
+                      {project.technologies?.slice(0, 5).map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
               ))}
             </div>
           )}
@@ -252,7 +260,7 @@ export default function OurWork() {
           </div>
 
           {writtenReviews.length === 0 ? (
-            <div className="empty-state">Client reviews will appear here once published in the CMS.</div>
+            <div className="empty-state">Client reviews will appear here once published.</div>
           ) : (
             <div className="reviews-grid">
               {writtenReviews.map((review) => (
@@ -295,7 +303,7 @@ export default function OurWork() {
 
           {videoStories.length === 0 ? (
             <div className="empty-state">
-              Video stories will appear here whenever published through the WEBORA CMS.
+              Video stories will appear here whenever published by our team.
             </div>
           ) : (
             <div className="video-stories-grid">

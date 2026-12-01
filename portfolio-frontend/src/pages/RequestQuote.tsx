@@ -14,6 +14,8 @@ import {
   submitInquiry,
 } from '../api'
 import type { PricingPackage, ServiceItem, SiteProfile } from '../api'
+import { BRAND } from '../config/brand'
+import { Reveal, TextReveal } from '../motion'
 import { buildWhatsAppUrl } from '../utils'
 
 const BUDGET_OPTIONS = [
@@ -59,6 +61,7 @@ export default function RequestQuotePage() {
   const [submitting, setSubmitting] = useState(false)
   const [submittedAck, setSubmittedAck] = useState('')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; projectRequirements?: string }>({})
 
   useEffect(() => {
     let active = true
@@ -126,8 +129,8 @@ export default function RequestQuotePage() {
   const whatsappHref = useMemo(() => {
     const context = form.selectedPackage || form.projectCategory || 'a software project'
     return buildWhatsAppUrl(
-      profile?.whatsappNumber,
-      `Hi WEBORA team, I would like a quote for ${context}.`,
+      profile?.whatsappNumber || BRAND.whatsapp,
+      `Hi ${BRAND.name} team, I would like a quote for ${context}.`,
     )
   }, [profile?.whatsappNumber, form.selectedPackage, form.projectCategory])
 
@@ -138,12 +141,25 @@ export default function RequestQuotePage() {
     setForm((prev) => ({ ...prev, [name]: value }))
     setError('')
     setSubmittedAck('')
+    if (name in fieldErrors) {
+      setFieldErrors((prev) => ({ ...prev, [name]: undefined }))
+    }
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const nextErrors: { name?: string; email?: string; projectRequirements?: string } = {}
+    if (!form.name.trim()) nextErrors.name = 'Please enter your name.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      nextErrors.email = 'Please enter a valid email address.'
+    }
     if (!form.projectRequirements.trim()) {
-      setError('Please describe your project goals, pages, or key features.')
+      nextErrors.projectRequirements = 'Please describe your project goals, pages, or key features.'
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors)
+      setError('Please fix the highlighted fields before submitting.')
       return
     }
 
@@ -174,9 +190,12 @@ export default function RequestQuotePage() {
         hpField: form.hpField || undefined,
       })
 
+      const refCode = ack.id ? ` (Reference: #${ack.id.slice(0, 8).toUpperCase()})` : ''
       setSubmittedAck(
-        ack.message ||
-          'Your quote request has been received. We will review your scope and follow up shortly.',
+        `${
+          ack.message ||
+          'Your quote request has been received. Our team will review your scope and follow up shortly.'
+        }${refCode}`,
       )
       setForm({
         name: '',
@@ -207,14 +226,18 @@ export default function RequestQuotePage() {
     <section className="page-section">
       <div className="page-heading">
         <p className="eyebrow">PROJECT ESTIMATE & CONSULTATION</p>
-        <h1 className="page-title">
-          Request a tailored
-          <br />
-          <span>project quote.</span>
-        </h1>
-        <p className="page-subtitle">
-          Share your scope, preferred tier, and timeline. We respond with a transparent breakdown, delivery plan, and exact next steps.
-        </p>
+        <TextReveal
+          text="Request a tailored project quote."
+          as="h1"
+          className="page-title"
+          immediate
+          accentLastWords={2}
+        />
+        <Reveal delayMs={140} immediate>
+          <p className="page-intro">
+            Share your scope, preferred tier, and timeline. Our team responds with a transparent breakdown, delivery plan, and exact next steps.
+          </p>
+        </Reveal>
       </div>
 
       <div className="quote-layout">
@@ -252,8 +275,10 @@ export default function RequestQuotePage() {
                   placeholder="Your name"
                   value={form.name}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.name)}
                   required
                 />
+                {fieldErrors.name && <span className="field-error-text">{fieldErrors.name}</span>}
               </div>
 
               <div className="contact-field">
@@ -265,8 +290,10 @@ export default function RequestQuotePage() {
                   placeholder="you@company.com"
                   value={form.email}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.email)}
                   required
                 />
+                {fieldErrors.email && <span className="field-error-text">{fieldErrors.email}</span>}
               </div>
 
               <div className="contact-field">
@@ -400,8 +427,12 @@ export default function RequestQuotePage() {
                   placeholder="Describe what your business needs (pages, admin controls, payments, integrations, or problem to solve)..."
                   value={form.projectRequirements}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.projectRequirements)}
                   required
                 />
+                {fieldErrors.projectRequirements && (
+                  <span className="field-error-text">{fieldErrors.projectRequirements}</span>
+                )}
               </div>
             </div>
 
@@ -425,6 +456,12 @@ export default function RequestQuotePage() {
               {submitting ? 'Submitting quote request...' : 'Submit quote request'}
               {!submitting && <ArrowUpRight size={16} />}
             </button>
+
+            <p className="form-consent-note">
+              By submitting this request, you agree to our{' '}
+              <Link to="/privacy-policy">Privacy Policy</Link> and{' '}
+              <Link to="/terms">Engagement Terms</Link>.
+            </p>
           </form>
         </div>
 

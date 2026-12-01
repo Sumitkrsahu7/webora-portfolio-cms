@@ -4,6 +4,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../environments/environment';
 import { AdminSessionService } from '../admin-session.service';
+import { ADMIN_BRAND } from '../brand.config';
 
 const API_URL = environment.apiUrl;
 
@@ -229,7 +230,7 @@ export interface ServicePolicyItem {
       } @else if (packages.length === 0) {
         <div class="empty-state">
           <h3>No pricing packages configured</h3>
-          <p>Add INR packages or run Flyway V11 to seed standard WEBORA tiers.</p>
+          <p>Add INR packages or run Flyway V11 to seed standard {{ brand.name }} tiers.</p>
         </div>
       } @else {
         <div class="card-grid">
@@ -481,6 +482,7 @@ export interface ServicePolicyItem {
   `]
 })
 export class PricingPoliciesPanelComponent implements OnInit {
+  readonly brand = ADMIN_BRAND;
   activeTab: 'packages' | 'policies' = 'packages';
   packages: PricingPackageItem[] = [];
   policies: ServicePolicyItem[] = [];

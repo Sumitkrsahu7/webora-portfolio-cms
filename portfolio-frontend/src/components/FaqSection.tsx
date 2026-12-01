@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { getFaqs, subscribeApiCache, type FaqItem } from '../api'
+import { BRAND } from '../config/brand'
+import { Reveal } from '../motion'
 
 const FALLBACK_FAQS: FaqItem[] = [
   {
     id: 'faq-pricing',
-    question: 'What is the starting cost for a business website at WEBORA?',
+    question: `What is the starting cost for a business website at ${BRAND.name}?`,
     answer:
       'Static websites start at ₹4,000, multi-page business websites with dynamic CMS control start at ₹5,000 – ₹6,000, and advanced websites with custom modules start at ₹8,000 – ₹10,000. E-commerce and custom software are quoted transparently based on features.',
     category: 'Pricing',
@@ -131,24 +133,26 @@ export default function FaqSection({
       )}
 
       <div className="faq-list">
-        {visibleFaqs.map((item) => {
+        {visibleFaqs.map((item, idx) => {
           const isOpen = openId === item.id
           return (
-            <article className={`faq-item ${isOpen ? 'open' : ''}`} key={item.id}>
-              <button
-                type="button"
-                className="faq-trigger"
-                aria-expanded={isOpen}
-                onClick={() => setOpenId(isOpen ? '' : item.id)}
-              >
-                <div className="faq-trigger-text">
-                  <span className="faq-category-chip">{item.category || 'General'}</span>
-                  <span className="faq-question">{item.question}</span>
-                </div>
-                <ChevronDown size={18} className="faq-chevron" />
-              </button>
-              {isOpen && <div className="faq-answer">{item.answer}</div>}
-            </article>
+            <Reveal key={item.id} delayMs={idx * 45}>
+              <article className={`faq-item ${isOpen ? 'open' : ''}`}>
+                <button
+                  type="button"
+                  className="faq-trigger"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenId(isOpen ? '' : item.id)}
+                >
+                  <div className="faq-trigger-text">
+                    <span className="faq-category-chip">{item.category || 'General'}</span>
+                    <span className="faq-question">{item.question}</span>
+                  </div>
+                  <ChevronDown size={18} className="faq-chevron" />
+                </button>
+                {isOpen && <div className="faq-answer">{item.answer}</div>}
+              </article>
+            </Reveal>
           )
         })}
       </div>
