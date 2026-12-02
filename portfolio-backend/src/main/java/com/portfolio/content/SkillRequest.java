@@ -10,5 +10,16 @@ public record SkillRequest(
     @Size(max = 120) String category,
     @Min(0) @Max(100) Integer proficiency,
     int displayOrder,
-    boolean published
-) {}
+    boolean published,
+    Long version
+) {
+    public SkillRequest(
+        String name,
+        String category,
+        Integer proficiency,
+        int displayOrder,
+        boolean published
+    ) {
+        this(name, category, proficiency, displayOrder, published, null);
+    }
+}

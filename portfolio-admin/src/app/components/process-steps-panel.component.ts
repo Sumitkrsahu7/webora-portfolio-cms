@@ -17,6 +17,7 @@ export interface ProcessStepItem {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 @Component({
@@ -39,7 +40,19 @@ export interface ProcessStepItem {
     </section>
 
     @if (error) {
-      <div class="alert error">{{ error }}</div>
+      <div class="alert error">
+        <span>{{ error }}</span>
+        @if (conflictReloadPending) {
+          <button
+            class="secondary"
+            type="button"
+            style="margin-left: 12px;"
+            (click)="reloadLatest()"
+          >
+            Reload latest version
+          </button>
+        }
+      </div>
     }
     @if (success) {
       <div class="alert success">{{ success }}</div>
@@ -206,6 +219,7 @@ export class ProcessStepsPanelComponent implements OnInit {
   editingId = '';
   error = '';
   success = '';
+  conflictReloadPending = false;
   form: ProcessStepItem = this.emptyForm();
 
   constructor(private http: HttpClient, private session: AdminSessionService) {}
@@ -227,6 +241,7 @@ export class ProcessStepsPanelComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.error = '';
+    this.conflictReloadPending = false;
     this.http.get<ProcessStepItem[]>(`${API_URL}/admin/process-steps`).subscribe({
       next: data => {
         this.steps = data || [];
@@ -244,6 +259,7 @@ export class ProcessStepsPanelComponent implements OnInit {
     this.form = this.emptyForm();
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
@@ -252,13 +268,43 @@ export class ProcessStepsPanelComponent implements OnInit {
     this.form = { ...item, deliverableHint: item.deliverableHint || '' };
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
   cancelEdit(): void {
     this.showForm = false;
     this.editingId = '';
+    this.conflictReloadPending = false;
     this.form = this.emptyForm();
+  }
+
+  reloadLatest(): void {
+    const targetId = this.editingId;
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
+    if (!this.showForm || !targetId) {
+      this.load();
+      return;
+    }
+
+    this.http.get<ProcessStepItem[]>(`${API_URL}/admin/process-steps`).subscribe({
+      next: data => {
+        this.steps = data || [];
+        const latest = this.steps.find(s => s.id === targetId);
+        if (latest) {
+          this.edit(latest);
+          this.success = 'Reloaded latest saved version.';
+        } else {
+          this.cancelEdit();
+          this.error = 'This process stage was deleted on the server.';
+        }
+      },
+      error: err => {
+        this.error = this.session.extractErrorMessage(err, 'Could not reload latest process stage.');
+      }
+    });
   }
 
   save(): void {
@@ -272,12 +318,14 @@ export class ProcessStepsPanelComponent implements OnInit {
       title: this.form.title.trim(),
       description: this.form.description.trim(),
       deliverableHint: this.form.deliverableHint.trim() || null,
-      published: Boolean(this.form.published)
+      published: Boolean(this.form.published),
+      version: this.editingId ? (this.form.version ?? null) : null
     };
 
     this.saving = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
 
     const req$ = this.editingId
       ? this.http.put<ProcessStepItem>(`${API_URL}/admin/process-steps/${this.editingId}`, payload)
@@ -288,11 +336,13 @@ export class ProcessStepsPanelComponent implements OnInit {
         this.saving = false;
         this.showForm = false;
         this.editingId = '';
+        this.conflictReloadPending = false;
         this.success = 'Process stage saved successfully.';
         this.load();
       },
       error: err => {
         this.saving = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not save process stage.');
       }
     });
@@ -300,19 +350,23 @@ export class ProcessStepsPanelComponent implements OnInit {
 
   togglePublished(item: ProcessStepItem): void {
     if (!item.id) return;
+    this.conflictReloadPending = false;
     const payload = {
       stepNumber: item.stepNumber,
       title: item.title,
       description: item.description,
       deliverableHint: item.deliverableHint || null,
-      published: !item.published
+      published: !item.published,
+      version: item.version ?? null
     };
     this.http.put<ProcessStepItem>(`${API_URL}/admin/process-steps/${item.id}`, payload).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success = `Stage ${payload.published ? 'published' : 'unpublished'} successfully.`;
         this.load();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not update stage status.');
       }
     });

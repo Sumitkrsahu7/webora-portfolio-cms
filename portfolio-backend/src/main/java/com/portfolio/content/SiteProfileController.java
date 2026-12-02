@@ -14,40 +14,26 @@ public class SiteProfileController {
     private static final UUID PROFILE_ID =
         UUID.fromString("00000000-0000-0000-0000-000000000001");
 
-    private final SiteProfileRepository repository;
+    private final ContentManagementService contentService;
 
-    public SiteProfileController(SiteProfileRepository repository) {
-        this.repository = repository;
+    public SiteProfileController(ContentManagementService contentService) {
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/profile")
     public SiteProfileResponse getPublicProfile() {
-        return getProfile();
+        return contentService.getProfile(PROFILE_ID);
     }
 
     @GetMapping("/api/admin/profile")
     public SiteProfileResponse getAdminProfile() {
-        return getProfile();
+        return contentService.getProfile(PROFILE_ID);
     }
 
     @PutMapping("/api/admin/profile")
     public SiteProfileResponse updateProfile(
         @Valid @RequestBody SiteProfileRequest request
     ) {
-        SiteProfile profile = repository.findById(PROFILE_ID)
-            .orElseGet(() -> SiteProfile.create(PROFILE_ID, request));
-
-        profile.update(request);
-
-        return SiteProfileResponse.from(repository.save(profile));
-    }
-
-    private SiteProfileResponse getProfile() {
-        return repository.findById(PROFILE_ID)
-            .map(SiteProfileResponse::from)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Website profile has not been configured"
-            ));
+        return contentService.updateProfile(PROFILE_ID, request);
     }
 }

@@ -1,7 +1,7 @@
 export type ProjectImage = {
   id: string
   imageUrl: string
-  altText?: string
+  altText?: string | null
   displayOrder: number
 }
 
@@ -10,22 +10,23 @@ export type Project = {
   title: string
   slug: string
   shortDescription: string
-  fullDescription?: string
-  category?: string
-  thumbnailUrl?: string
-  liveUrl?: string
-  githubUrl?: string
-  startDate?: string
-  completionDate?: string
-  clientName?: string
-  roleSummary?: string
-  problemStatement?: string
-  solutionSummary?: string
-  outcomeMetrics?: string
+  fullDescription?: string | null
+  category?: string | null
+  thumbnailUrl?: string | null
+  liveUrl?: string | null
+  githubUrl?: string | null
+  startDate?: string | null
+  completionDate?: string | null
+  clientName?: string | null
+  roleSummary?: string | null
+  problemStatement?: string | null
+  solutionSummary?: string | null
+  outcomeMetrics?: string | null
   featured: boolean
   status: string
   technologies: string[]
   images?: ProjectImage[]
-  createdAt?: string
-  updatedAt?: string
+  createdAt?: string | null
+  updatedAt?: string | null
+  version?: number | null
 }

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ExternalLink, Layers3, Play, Quote } from 'lucide-react'
 import {
   assetUrl,
-  getProjects,
+  getProjectsPaged,
   getTestimonials,
   prefetchProject,
   subscribeApiCache,
+  type PageResponse,
   type Testimonial,
 } from '../api'
 import type { Project } from '../types'
@@ -79,39 +80,36 @@ function VideoTestimonialCard({ item }: { item: Testimonial }) {
   )
 }
 
+const PROJECTS_PAGE_SIZE = 12
+
 export default function OurWork() {
   const [projects, setProjects] = useState<Project[]>([])
+  const [page, setPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalProjects, setTotalProjects] = useState(0)
+  const [projectsLoading, setProjectsLoading] = useState(false)
   const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [filter, setFilter] = useState<WorkFilter>('ALL')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const pageReqSeqRef = useRef(0)
 
   useEffect(() => {
     let active = true
 
-    Promise.allSettled([getProjects(), getTestimonials()])
-      .then(([projRes, testRes]) => {
+    getTestimonials()
+      .then((data) => {
         if (!active) return
-        if (projRes.status === 'fulfilled') {
-          setProjects(projRes.value.filter((p) => p.status === 'PUBLISHED'))
-        } else {
-          setError('Some portfolio items could not be loaded right now.')
-        }
-        if (testRes.status === 'fulfilled') {
-          setTestimonials(
-            testRes.value
-              .filter((t) => t.published)
-              .sort((a, b) => a.displayOrder - b.displayOrder)
-          )
-        }
+        setTestimonials(
+          data
+            .filter((t) => t.published)
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+        )
       })
-      .finally(() => {
-        if (active) setLoading(false)
+      .catch(() => {
+        if (active) setError((prev) => prev || 'Some portfolio items could not be loaded right now.')
       })
 
-    const unsubProj = subscribeApiCache<Project[]>('/public/projects', (data) => {
-      if (active) setProjects(data.filter((p) => p.status === 'PUBLISHED'))
-    })
     const unsubTest = subscribeApiCache<Testimonial[]>('/public/testimonials', (data) => {
       if (active) {
         setTestimonials(
@@ -124,10 +122,51 @@ export default function OurWork() {
 
     return () => {
       active = false
-      unsubProj()
       unsubTest()
     }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    const reqSeq = ++pageReqSeqRef.current
+    setProjectsLoading(true)
+
+    const applyPagedProjects = (paged: PageResponse<Project>) => {
+      if (!active || reqSeq !== pageReqSeqRef.current) return
+      setProjects(paged.content.filter((p) => p.status === 'PUBLISHED'))
+      setTotalPages(Math.max(1, paged.totalPages))
+      setTotalProjects(paged.totalElements)
+    }
+
+    getProjectsPaged({ page, size: PROJECTS_PAGE_SIZE })
+      .then((paged) => {
+        applyPagedProjects(paged)
+        if (active && reqSeq === pageReqSeqRef.current) {
+          setError('')
+        }
+      })
+      .catch(() => {
+        if (active && reqSeq === pageReqSeqRef.current) {
+          setError('Some portfolio items could not be loaded right now.')
+        }
+      })
+      .finally(() => {
+        if (active && reqSeq === pageReqSeqRef.current) {
+          setProjectsLoading(false)
+          setLoading(false)
+        }
+      })
+
+    const unsubProj = subscribeApiCache<PageResponse<Project>>(
+      `/public/projects/paged?page=${page}&size=${PROJECTS_PAGE_SIZE}`,
+      applyPagedProjects,
+    )
+
+    return () => {
+      active = false
+      unsubProj()
+    }
+  }, [page])
 
   const writtenReviews = testimonials.filter((t) => t.mediaType !== 'VIDEO')
   const videoStories = testimonials.filter((t) => t.mediaType === 'VIDEO' && parseVideoEmbed(t.videoUrl))
@@ -157,8 +196,8 @@ export default function OurWork() {
       <div className="work-filter-bar" role="tablist" aria-label="Filter our work showcase">
         {(
           [
-            ['ALL', `All (${projects.length + writtenReviews.length + videoStories.length})`],
-            ['PROJECTS', `Projects (${projects.length})`],
+            ['ALL', `All (${totalProjects + writtenReviews.length + videoStories.length})`],
+            ['PROJECTS', `Projects (${totalProjects})`],
             ['WRITTEN', `Client Reviews (${writtenReviews.length})`],
             ['VIDEO', `Video Stories (${videoStories.length})`],
           ] as Array<[WorkFilter, string]>
@@ -198,54 +237,89 @@ export default function OurWork() {
           {projects.length === 0 ? (
             <div className="empty-state">No published projects are available yet.</div>
           ) : (
-            <div className="project-grid page-project-grid">
+            <div className="editorial-work-grid">
               {projects.map((project, index) => (
                 <Reveal key={project.id} delayMs={index * 60}>
-                  <SpotlightCard className="project-card">
+                  <SpotlightCard className="editorial-work-card">
                     <Link
-                      className="project-image project-thumb"
+                      className="editorial-work-media"
                       to={`/projects/${project.slug}`}
                       onPointerEnter={() => prefetchProject(project.slug)}
                       onFocus={() => prefetchProject(project.slug)}
                     >
                       {project.thumbnailUrl ? (
-                        <img src={assetUrl(project.thumbnailUrl, 800)} alt={project.title} loading="lazy" />
+                        <img src={assetUrl(project.thumbnailUrl, 760)} alt={project.title} loading="lazy" />
                       ) : (
                         <div className="image-placeholder">
-                          <Layers3 size={38} />
+                          <Layers3 size={34} />
                           <span>PROJECT PREVIEW</span>
                         </div>
                       )}
-                      <span className="image-arrow">
-                        <ArrowUpRight size={19} />
-                      </span>
                     </Link>
 
-                    <div className="project-meta">
-                      <span>{project.category || 'PROJECT'}</span>
-                      <span>{project.featured ? 'FEATURED' : 'SELECTED WORK'}</span>
-                    </div>
+                    <div className="editorial-work-body">
+                      <div className="editorial-work-meta">
+                        <span>{project.category || 'CASE STUDY'}</span>
+                        <span>{project.clientName || (project.featured ? 'FEATURED' : 'SELECTED WORK')}</span>
+                      </div>
 
-                    <h3>
-                      <Link
-                        to={`/projects/${project.slug}`}
-                        onPointerEnter={() => prefetchProject(project.slug)}
-                      >
-                        {project.title}
-                      </Link>
-                    </h3>
+                      <h3>
+                        <Link
+                          to={`/projects/${project.slug}`}
+                          onPointerEnter={() => prefetchProject(project.slug)}
+                        >
+                          {project.title}
+                        </Link>
+                      </h3>
 
-                    <p>{project.shortDescription}</p>
+                      <p>{project.shortDescription}</p>
 
-                    <div className="tags">
-                      {project.technologies?.slice(0, 5).map((tag) => (
-                        <span key={tag}>{tag}</span>
-                      ))}
+                      {(project.problemStatement?.trim() || project.roleSummary?.trim()) && (
+                        <div className="editorial-work-context">
+                          {project.problemStatement?.trim()
+                            ? `Focus: ${project.problemStatement.trim()}`
+                            : `Role: ${project.roleSummary?.trim()}`}
+                        </div>
+                      )}
+
+                      <div className="editorial-work-footer">
+                        <Link
+                          className="text-link"
+                          to={`/projects/${project.slug}`}
+                          onPointerEnter={() => prefetchProject(project.slug)}
+                        >
+                          View Project <ArrowUpRight size={15} />
+                        </Link>
+                      </div>
                     </div>
                   </SpotlightCard>
                 </Reveal>
               ))}
             </div>
+          )}
+
+          {totalPages > 1 && (
+            <nav className="public-pagination-bar" aria-label="Projects pagination">
+              <button
+                type="button"
+                className="btn-secondary public-pagination-btn"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0 || projectsLoading}
+              >
+                Previous
+              </button>
+              <span className="public-pagination-meta">
+                Page {page + 1} of {totalPages} ({totalProjects} projects)
+              </span>
+              <button
+                type="button"
+                className="btn-secondary public-pagination-btn"
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page + 1 >= totalPages || projectsLoading}
+              >
+                Next
+              </button>
+            </nav>
           )}
         </div>
       )}

@@ -28,7 +28,7 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     // Admin: Check whether another project uses this slug
     boolean existsBySlugAndIdNot(String slug, UUID id);
 
-    // Public: Lightweight list query excluding fullDescription LOB & collection joins
+    // Public: Lightweight list query excluding fullDescription LOB & collection joins (bounded via Pageable)
     @Query("""
         select
             p.id as id,
@@ -41,6 +41,9 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             p.githubUrl as githubUrl,
             p.startDate as startDate,
             p.completionDate as completionDate,
+            p.clientName as clientName,
+            p.roleSummary as roleSummary,
+            p.problemStatement as problemStatement,
             p.featured as featured,
             p.status as status,
             p.createdAt as createdAt,
@@ -50,7 +53,47 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
         order by p.createdAt desc
     """)
     List<ProjectSummaryProjection> findSummaryByStatus(
-        @Param("status") ProjectStatus status
+        @Param("status") ProjectStatus status,
+        Pageable pageable
+    );
+
+    // Public: Lightweight paginated project catalog with optional category filter
+    @Query(
+        value = """
+            select
+                p.id as id,
+                p.title as title,
+                p.slug as slug,
+                p.shortDescription as shortDescription,
+                p.category as category,
+                p.thumbnailUrl as thumbnailUrl,
+                p.liveUrl as liveUrl,
+                p.githubUrl as githubUrl,
+                p.startDate as startDate,
+                p.completionDate as completionDate,
+                p.clientName as clientName,
+                p.roleSummary as roleSummary,
+                p.problemStatement as problemStatement,
+                p.featured as featured,
+                p.status as status,
+                p.createdAt as createdAt,
+                p.updatedAt as updatedAt
+            from Project p
+            where p.status = :status
+              and (:category is null or lower(coalesce(p.category, '')) = :category)
+            order by p.createdAt desc
+        """,
+        countQuery = """
+            select count(p)
+            from Project p
+            where p.status = :status
+              and (:category is null or lower(coalesce(p.category, '')) = :category)
+        """
+    )
+    Page<ProjectSummaryProjection> findPagedSummaryByStatusAndCategory(
+        @Param("status") ProjectStatus status,
+        @Param("category") String category,
+        Pageable pageable
     );
 
     // Public: Lightweight featured query using SQL paging without collection join multiplication
@@ -66,6 +109,9 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
             p.githubUrl as githubUrl,
             p.startDate as startDate,
             p.completionDate as completionDate,
+            p.clientName as clientName,
+            p.roleSummary as roleSummary,
+            p.problemStatement as problemStatement,
             p.featured as featured,
             p.status as status,
             p.createdAt as createdAt,
@@ -93,4 +139,10 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
     // Admin: Find a project by slug regardless of publication status
     @EntityGraph(attributePaths = {"technologies"})
     Optional<Project> findBySlug(String slug);
+
+    @Query("select (count(p) > 0) from Project p where p.thumbnailUrl like concat('%', :assetId, '%')")
+    boolean existsThumbnailReferencing(@Param("assetId") String assetId);
+
+    @Query("select (count(pi) > 0) from ProjectImage pi where pi.imageUrl like concat('%', :assetId, '%')")
+    boolean existsProjectImageReferencing(@Param("assetId") String assetId);
 }

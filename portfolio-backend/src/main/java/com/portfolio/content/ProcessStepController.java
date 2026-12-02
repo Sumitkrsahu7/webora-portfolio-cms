@@ -1,5 +1,6 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.OptimisticLockValidator;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,32 +13,43 @@ import java.util.UUID;
 public class ProcessStepController {
 
     private final ProcessStepRepository repository;
+    private final ContentManagementService contentService;
 
-    public ProcessStepController(ProcessStepRepository repository) {
+    public ProcessStepController(
+        ProcessStepRepository repository,
+        ContentManagementService contentService
+    ) {
         this.repository = repository;
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/process-steps")
     public List<ProcessStepResponse> getPublicSteps() {
-        return repository.findByPublishedTrueOrderByStepNumberAsc()
-            .stream()
-            .map(ProcessStepResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findByPublishedTrueOrderByStepNumberAsc()
+                .stream()
+                .map(ProcessStepResponse::from)
+                .toList()
+        );
     }
 
     @GetMapping("/api/admin/process-steps")
     public List<ProcessStepResponse> getAdminSteps() {
-        return repository.findAllByOrderByStepNumberAsc()
-            .stream()
-            .map(ProcessStepResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findAllByOrderByStepNumberAsc()
+                .stream()
+                .map(ProcessStepResponse::from)
+                .toList()
+        );
     }
 
     @PostMapping("/api/admin/process-steps")
     @ResponseStatus(HttpStatus.CREATED)
     public ProcessStepResponse createStep(@Valid @RequestBody ProcessStepRequest request) {
-        ProcessStep step = ProcessStep.create(UUID.randomUUID(), request);
-        return ProcessStepResponse.from(repository.save(step));
+        return contentService.executeWrite(() -> {
+            ProcessStep step = ProcessStep.create(UUID.randomUUID(), request);
+            return ProcessStepResponse.from(repository.save(step));
+        });
     }
 
     @PutMapping("/api/admin/process-steps/{id}")
@@ -45,22 +57,31 @@ public class ProcessStepController {
         @PathVariable UUID id,
         @Valid @RequestBody ProcessStepRequest request
     ) {
-        ProcessStep step = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Process step not found"
-            ));
-        step.update(request);
-        return ProcessStepResponse.from(repository.save(step));
+        return contentService.executeWrite(() -> {
+            ProcessStep step = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Process step not found"
+                ));
+            OptimisticLockValidator.assertMatchesIfProvided(
+                ProcessStep.class,
+                id,
+                request.version(),
+                step.getVersion()
+            );
+            step.update(request);
+            return ProcessStepResponse.from(repository.saveAndFlush(step));
+        });
     }
 
     @DeleteMapping("/api/admin/process-steps/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteStep(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Process step not found"
-            );
-        }
-        repository.deleteById(id);
+        contentService.executeWriteVoid(() -> {
+            ProcessStep step = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Process step not found"
+                ));
+            repository.delete(step);
+        });
     }
 }

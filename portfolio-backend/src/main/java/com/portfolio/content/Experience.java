@@ -1,5 +1,6 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -7,7 +8,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "experiences")
-public class Experience {
+public class Experience extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -53,6 +54,10 @@ public class Experience {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     protected Experience() {}
 
@@ -103,4 +108,5 @@ public class Experience {
     public boolean isPublished() { return published; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getVersion() { return version; }
 }

@@ -19,7 +19,8 @@ public record ExperienceResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static ExperienceResponse from(Experience entity) {
         return new ExperienceResponse(
@@ -37,7 +38,8 @@ public record ExperienceResponse(
             entity.getDisplayOrder(),
             entity.isPublished(),
             entity.getCreatedAt(),
-            entity.getUpdatedAt()
+            entity.getUpdatedAt(),
+            entity.getVersion()
         );
     }
 }

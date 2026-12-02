@@ -15,13 +15,14 @@ import {
   Phone,
 } from 'lucide-react'
 import {
+  ApiRequestError,
   getSkills,
   getProfile,
   submitInquiry,
 } from '../api'
 import { BRAND } from '../config/brand'
 import { Reveal, SpotlightCard } from '../motion'
-import { buildWhatsAppUrl, isSafeExternalUrl } from '../utils'
+import { INQUIRY_LIMITS, buildWhatsAppUrl, isSafeExternalUrl } from '../utils'
 import type { Skill, SiteProfile } from '../api'
 
 function PageHeading({
@@ -187,14 +188,31 @@ export function Contact() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting) return
 
     const nextErrors: { name?: string; email?: string; subject?: string; message?: string } = {}
-    if (!form.name.trim()) nextErrors.name = 'Please enter your name.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.'
+    const trimmedName = form.name.trim()
+    const trimmedEmail = form.email.trim()
+    const trimmedSubject = form.subject.trim()
+    const trimmedMessage = form.message.trim()
+
+    if (!trimmedName) nextErrors.name = 'Please enter your name.'
+    else if (trimmedName.length > INQUIRY_LIMITS.nameMax) {
+      nextErrors.name = `Name cannot exceed ${INQUIRY_LIMITS.nameMax} characters.`
     }
-    if (!form.subject.trim()) nextErrors.subject = 'Please enter a subject.'
-    if (!form.message.trim()) nextErrors.message = 'Please enter your message.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Please enter a valid email address.'
+    } else if (trimmedEmail.length > INQUIRY_LIMITS.emailMax) {
+      nextErrors.email = `Email cannot exceed ${INQUIRY_LIMITS.emailMax} characters.`
+    }
+    if (!trimmedSubject) nextErrors.subject = 'Please enter a subject.'
+    else if (trimmedSubject.length > INQUIRY_LIMITS.subjectMax) {
+      nextErrors.subject = `Subject cannot exceed ${INQUIRY_LIMITS.subjectMax} characters.`
+    }
+    if (!trimmedMessage) nextErrors.message = 'Please enter your message.'
+    else if (trimmedMessage.length > INQUIRY_LIMITS.messageMax) {
+      nextErrors.message = `Message cannot exceed ${INQUIRY_LIMITS.messageMax} characters.`
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors)
@@ -209,10 +227,10 @@ export function Contact() {
     try {
       const ack = await submitInquiry({
         inquiryType: 'GENERAL',
-        name: form.name,
-        email: form.email,
-        subject: form.subject,
-        message: form.message,
+        name: trimmedName,
+        email: trimmedEmail,
+        subject: trimmedSubject,
+        message: trimmedMessage,
         hpField: form.hpField || undefined,
       })
 
@@ -224,6 +242,7 @@ export function Contact() {
         }${refCode}`,
       )
 
+      setFieldErrors({})
       setForm({
         name: '',
         email: '',
@@ -232,6 +251,14 @@ export function Contact() {
         hpField: '',
       })
     } catch (err) {
+      if (err instanceof ApiRequestError && Object.keys(err.fieldErrors).length > 0) {
+        setFieldErrors({
+          name: err.fieldErrors.name,
+          email: err.fieldErrors.email,
+          subject: err.fieldErrors.subject,
+          message: err.fieldErrors.message,
+        })
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -260,7 +287,7 @@ export function Contact() {
             <span>in mind?</span>
           </>
         }
-        description="Share what you want to build, improve, or maintain. Our team will review your message and discuss practical next steps."
+        description="Even if you only have a rough idea, feel free to reach out. Describe what your business needs in plain language and our team will help you figure out the simplest next step."
       />
 
       <div className="quote-layout">
@@ -270,7 +297,7 @@ export function Contact() {
           <h2>Let&apos;s start a conversation.</h2>
 
           <p>
-            Tell us a little about your project, its goals, and what kind of help you are looking for.
+            You do not need everything figured out before messaging us. Tell us a little about your business and what kind of help you are looking for.
           </p>
 
           <form className="contact-form" onSubmit={handleSubmit} noValidate>
@@ -379,6 +406,16 @@ export function Contact() {
         </div>
 
         <aside className="quote-sidebar">
+          <div className="quote-aside-card">
+            <h3>What happens next?</h3>
+            <ul className="quote-steps-list">
+              <li>1. We receive your enquiry with a reference code.</li>
+              <li>2. We review your goals—no technical jargon needed.</li>
+              <li>3. We discuss a clear, suitable approach together.</li>
+              <li>4. We outline transparent next steps before any build begins.</li>
+            </ul>
+          </div>
+
           <div className="quote-aside-card">
             <h3>Direct Channels</h3>
             <div className="contact-channels-list">

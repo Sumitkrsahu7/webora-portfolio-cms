@@ -217,6 +217,9 @@ export default function Pricing() {
             Start with a right-sized static, business, or advanced package—with 6 months of basic post-launch support included and domain/hosting costs kept transparently in your name.
           </p>
         </Reveal>
+        <div className="pricing-compare-note">
+          Every tier is built mobile-first with clean design and clear communication. Choose the Starter Static plan if you need a fast online presence today, or scale up to CMS and custom workflows when your business requires them.
+        </div>
       </div>
 
       {!loaded && (

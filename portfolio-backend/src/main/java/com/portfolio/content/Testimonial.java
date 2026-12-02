@@ -1,12 +1,13 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "testimonials")
-public class Testimonial {
+public class Testimonial extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -50,6 +51,10 @@ public class Testimonial {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     protected Testimonial() {}
 
     public static Testimonial create(UUID id, TestimonialRequest request) {
@@ -89,4 +94,5 @@ public class Testimonial {
     public boolean isPublished() { return published; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getVersion() { return version; }
 }

@@ -1,5 +1,6 @@
 package com.portfolio.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -21,9 +23,21 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(
+        @Valid @RequestBody LoginRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        String clientIp = resolveClientIp(httpRequest);
+        return executeLogin(() -> authService.login(request, clientIp));
+    }
+
+    ResponseEntity<?> login(LoginRequest request) {
+        return executeLogin(() -> authService.login(request));
+    }
+
+    private ResponseEntity<?> executeLogin(Supplier<LoginResponse> loginAction) {
         try {
-            return ResponseEntity.ok(authService.login(request));
+            return ResponseEntity.ok(loginAction.get());
         } catch (LoginRateLimitException exception) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .header(HttpHeaders.RETRY_AFTER,
@@ -33,6 +47,15 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Invalid email or password."));
         }
+    }
+
+    private String resolveClientIp(HttpServletRequest httpRequest) {
+        if (httpRequest == null) {
+            return "unknown";
+        }
+        // Relies on server.forward-headers-strategy=native so Tomcat resolves trusted proxy hops
+        // instead of allowing clients to spoof X-Forwarded-For index 0.
+        return httpRequest.getRemoteAddr() != null ? httpRequest.getRemoteAddr() : "unknown";
     }
 
     @PostMapping("/logout")

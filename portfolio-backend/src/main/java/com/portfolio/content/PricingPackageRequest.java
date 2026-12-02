@@ -17,5 +17,28 @@ public record PricingPackageRequest(
     boolean highlighted,
     @Size(max = 80) String ctaLabel,
     int displayOrder,
-    boolean published
-) {}
+    boolean published,
+    Long version
+) {
+    public PricingPackageRequest(
+        String name,
+        String slug,
+        String categoryLabel,
+        String priceLabel,
+        String billingNote,
+        String idealFor,
+        String featuresJson,
+        String excludedNote,
+        String supportPeriodLabel,
+        boolean highlighted,
+        String ctaLabel,
+        int displayOrder,
+        boolean published
+    ) {
+        this(
+            name, slug, categoryLabel, priceLabel, billingNote, idealFor,
+            featuresJson, excludedNote, supportPeriodLabel, highlighted,
+            ctaLabel, displayOrder, published, null
+        );
+    }
+}

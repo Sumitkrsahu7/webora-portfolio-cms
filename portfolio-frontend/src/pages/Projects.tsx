@@ -1,38 +1,60 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Layers3 } from 'lucide-react'
-import { getProjects, assetUrl, prefetchProject, subscribeApiCache } from '../api'
+import { getProjectsPaged, assetUrl, prefetchProject, subscribeApiCache, type PageResponse } from '../api'
 import { BRAND } from '../config/brand'
 import type { Project } from '../types'
 
+const PROJECTS_PAGE_SIZE = 12
+
 export default function Projects() {
   const [projects, setProjects] = useState<Project[]>([])
+  const [page, setPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalProjects, setTotalProjects] = useState(0)
+  const [pageLoading, setPageLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const reqSeqRef = useRef(0)
 
   useEffect(() => {
     let active = true
-    getProjects()
-      .then((data) => {
-        if (active) setProjects(data.filter((p) => p.status === 'PUBLISHED'))
+    const reqSeq = ++reqSeqRef.current
+    setPageLoading(true)
+
+    const applyPaged = (paged: PageResponse<Project>) => {
+      if (!active || reqSeq !== reqSeqRef.current) return
+      setProjects(paged.content.filter((p) => p.status === 'PUBLISHED'))
+      setTotalPages(Math.max(1, paged.totalPages))
+      setTotalProjects(paged.totalElements)
+    }
+
+    getProjectsPaged({ page, size: PROJECTS_PAGE_SIZE })
+      .then((paged) => {
+        applyPaged(paged)
+        if (active && reqSeq === reqSeqRef.current) setError('')
       })
       .catch(() => {
-        if (active) setError('Unable to load projects. Please try again later.')
+        if (active && reqSeq === reqSeqRef.current) setError('Unable to load projects. Please try again later.')
       })
       .finally(() => {
-        if (active) setLoading(false)
+        if (active && reqSeq === reqSeqRef.current) {
+          setPageLoading(false)
+          setLoading(false)
+        }
       })
 
-    const unsubscribe = subscribeApiCache<Project[]>('/public/projects', (data) => {
-      if (active) setProjects(data.filter((p) => p.status === 'PUBLISHED'))
-    })
+    const unsubscribe = subscribeApiCache<PageResponse<Project>>(
+      `/public/projects/paged?page=${page}&size=${PROJECTS_PAGE_SIZE}`,
+      applyPaged,
+    )
 
     return () => {
       active = false
       unsubscribe()
     }
-  }, [])
+  }, [page])
 
   return (
     <section className="page-section">
@@ -94,6 +116,30 @@ export default function Projects() {
             </article>
           ))}
         </div>
+      )}
+
+      {!loading && !error && totalPages > 1 && (
+        <nav className="public-pagination-bar" aria-label="Projects pagination">
+          <button
+            type="button"
+            className="btn-secondary public-pagination-btn"
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            disabled={page === 0 || pageLoading}
+          >
+            Previous
+          </button>
+          <span className="public-pagination-meta">
+            Page {page + 1} of {totalPages} ({totalProjects} projects)
+          </span>
+          <button
+            type="button"
+            className="btn-secondary public-pagination-btn"
+            onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+            disabled={page + 1 >= totalPages || pageLoading}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </section>
   )

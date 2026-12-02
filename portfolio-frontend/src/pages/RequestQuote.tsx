@@ -8,6 +8,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import {
+  ApiRequestError,
   getPricingPackages,
   getProfile,
   getServices,
@@ -16,7 +17,12 @@ import {
 import type { PricingPackage, ServiceItem, SiteProfile } from '../api'
 import { BRAND } from '../config/brand'
 import { Reveal, TextReveal } from '../motion'
-import { buildWhatsAppUrl } from '../utils'
+import {
+  INQUIRY_LIMITS,
+  buildQuoteSubject,
+  buildWhatsAppUrl,
+  validateQuoteForm,
+} from '../utils'
 
 const BUDGET_OPTIONS = [
   '₹4,000 (Static Website)',
@@ -61,7 +67,7 @@ export default function RequestQuotePage() {
   const [submitting, setSubmitting] = useState(false)
   const [submittedAck, setSubmittedAck] = useState('')
   const [error, setError] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; projectRequirements?: string }>({})
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({})
 
   useEffect(() => {
     let active = true
@@ -103,7 +109,7 @@ export default function RequestQuotePage() {
       if (match) {
         setForm((prev) => ({
           ...prev,
-          selectedPackage: `${match.name} (${match.priceLabel})`,
+          selectedPackage: match.name,
           budgetRange: prev.budgetRange || match.priceLabel,
         }))
       }
@@ -148,14 +154,9 @@ export default function RequestQuotePage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const nextErrors: { name?: string; email?: string; projectRequirements?: string } = {}
-    if (!form.name.trim()) nextErrors.name = 'Please enter your name.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.'
-    }
-    if (!form.projectRequirements.trim()) {
-      nextErrors.projectRequirements = 'Please describe your project goals, pages, or key features.'
-    }
+    if (submitting) return
+
+    const nextErrors = validateQuoteForm(form)
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors)
@@ -167,26 +168,26 @@ export default function RequestQuotePage() {
     setError('')
     setSubmittedAck('')
 
+    const selectedPkg = form.selectedPackage.trim() || undefined
+    const projectCat = form.projectCategory.trim() || undefined
+    const trimmedRequirements = form.projectRequirements.trim()
+
     try {
       const ack = await submitInquiry({
         inquiryType: 'QUOTE',
-        name: form.name,
-        email: form.email,
-        phone: form.phone || undefined,
-        companyName: form.companyName || undefined,
-        projectCategory: form.projectCategory || undefined,
-        selectedPackage: form.selectedPackage || undefined,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || undefined,
+        companyName: form.companyName.trim() || undefined,
+        projectCategory: projectCat,
+        selectedPackage: selectedPkg,
         budgetRange: form.budgetRange || undefined,
         targetTimeline: form.targetTimeline || undefined,
         preferredContactMethod: form.preferredContactMethod,
         websiteOrReferenceUrl: form.websiteOrReferenceUrl.trim() || undefined,
-        projectRequirements: form.projectRequirements.trim(),
-        message: form.projectRequirements.trim(),
-        subject: form.selectedPackage
-          ? `Quote Request: ${form.selectedPackage}`
-          : form.projectCategory
-            ? `Quote Request: ${form.projectCategory}`
-            : 'Project Quote Request',
+        projectRequirements: trimmedRequirements,
+        message: trimmedRequirements,
+        subject: buildQuoteSubject(selectedPkg, projectCat),
         hpField: form.hpField || undefined,
       })
 
@@ -197,6 +198,7 @@ export default function RequestQuotePage() {
           'Your quote request has been received. Our team will review your scope and follow up shortly.'
         }${refCode}`,
       )
+      setFieldErrors({})
       setForm({
         name: '',
         email: '',
@@ -212,6 +214,9 @@ export default function RequestQuotePage() {
         hpField: '',
       })
     } catch (err) {
+      if (err instanceof ApiRequestError && Object.keys(err.fieldErrors).length > 0) {
+        setFieldErrors(err.fieldErrors)
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -235,7 +240,7 @@ export default function RequestQuotePage() {
         />
         <Reveal delayMs={140} immediate>
           <p className="page-intro">
-            Share your scope, preferred tier, and timeline. Our team responds with a transparent breakdown, delivery plan, and exact next steps.
+            You do not need a technical specification to start. Tell us what your business needs in everyday language, and our team will respond with a clear scope and next steps.
           </p>
         </Reveal>
       </div>
@@ -272,6 +277,7 @@ export default function RequestQuotePage() {
                   id="quote-name"
                   name="name"
                   type="text"
+                  maxLength={INQUIRY_LIMITS.nameMax}
                   placeholder="Your name"
                   value={form.name}
                   onChange={handleChange}
@@ -287,6 +293,7 @@ export default function RequestQuotePage() {
                   id="quote-email"
                   name="email"
                   type="email"
+                  maxLength={INQUIRY_LIMITS.emailMax}
                   placeholder="you@company.com"
                   value={form.email}
                   onChange={handleChange}
@@ -302,10 +309,13 @@ export default function RequestQuotePage() {
                   id="quote-phone"
                   name="phone"
                   type="tel"
+                  maxLength={INQUIRY_LIMITS.phoneMax}
                   placeholder="+91 98765 43210"
                   value={form.phone}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.phone)}
                 />
+                {fieldErrors.phone && <span className="field-error-text">{fieldErrors.phone}</span>}
               </div>
 
               <div className="contact-field">
@@ -314,10 +324,15 @@ export default function RequestQuotePage() {
                   id="quote-company"
                   name="companyName"
                   type="text"
+                  maxLength={INQUIRY_LIMITS.companyNameMax}
                   placeholder="Optional company name"
                   value={form.companyName}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.companyName)}
                 />
+                {fieldErrors.companyName && (
+                  <span className="field-error-text">{fieldErrors.companyName}</span>
+                )}
               </div>
 
               <div className="contact-field">
@@ -346,17 +361,22 @@ export default function RequestQuotePage() {
                   name="selectedPackage"
                   value={form.selectedPackage}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.selectedPackage)}
                 >
                   <option value="">Not decided / Custom scope</option>
-                  {packages.map((pkg) => {
-                    const label = `${pkg.name} (${pkg.priceLabel})`
-                    return (
-                      <option key={pkg.id} value={label}>
-                        {label}
-                      </option>
-                    )
-                  })}
+                  {packages.map((pkg) => (
+                    <option key={pkg.id} value={pkg.name}>
+                      {`${pkg.name} (${pkg.priceLabel})`}
+                    </option>
+                  ))}
+                  {form.selectedPackage &&
+                    !packages.some((pkg) => pkg.name === form.selectedPackage) && (
+                      <option value={form.selectedPackage}>{form.selectedPackage}</option>
+                    )}
                 </select>
+                {fieldErrors.selectedPackage && (
+                  <span className="field-error-text">{fieldErrors.selectedPackage}</span>
+                )}
               </div>
 
               <div className="contact-field">
@@ -412,19 +432,25 @@ export default function RequestQuotePage() {
                   id="quote-ref-url"
                   name="websiteOrReferenceUrl"
                   type="url"
+                  maxLength={INQUIRY_LIMITS.websiteOrReferenceUrlMax}
                   placeholder="https://example.com"
                   value={form.websiteOrReferenceUrl}
                   onChange={handleChange}
+                  aria-invalid={Boolean(fieldErrors.websiteOrReferenceUrl)}
                 />
+                {fieldErrors.websiteOrReferenceUrl && (
+                  <span className="field-error-text">{fieldErrors.websiteOrReferenceUrl}</span>
+                )}
               </div>
 
               <div className="contact-field contact-field-full">
-                <label htmlFor="quote-requirements">Project requirements & goals *</label>
+                <label htmlFor="quote-requirements">Tell us about your project in your own words *</label>
                 <textarea
                   id="quote-requirements"
                   name="projectRequirements"
                   rows={5}
-                  placeholder="Describe what your business needs (pages, admin controls, payments, integrations, or problem to solve)..."
+                  maxLength={INQUIRY_LIMITS.projectRequirementsMax}
+                  placeholder="No technical terms needed—share what your business does, what you want your website or tool to help with, and any examples you like..."
                   value={form.projectRequirements}
                   onChange={handleChange}
                   aria-invalid={Boolean(fieldErrors.projectRequirements)}
@@ -467,19 +493,23 @@ export default function RequestQuotePage() {
 
         <aside className="quote-sidebar">
           <div className="quote-aside-card">
-            <h3>What happens next?</h3>
+            <h3>What happens after you contact {BRAND.shortName}?</h3>
             <ul className="quote-steps-list">
               <li>
                 <CheckCircle2 size={16} />
-                <span>We review your requirements and current reference links.</span>
+                <span><strong>1. We receive your enquiry</strong> and show a reference code for your records.</span>
               </li>
               <li>
                 <CheckCircle2 size={16} />
-                <span>You receive a clear scope, milestone timeline, and fixed or custom estimate.</span>
+                <span><strong>2. We understand your requirements</strong> in plain business terms—no technical jargon required.</span>
               </li>
               <li>
                 <CheckCircle2 size={16} />
-                <span>Every launched site includes 6 months of basic post-launch support.</span>
+                <span><strong>3. We discuss a suitable approach</strong> matched to your goals and budget.</span>
+              </li>
+              <li>
+                <CheckCircle2 size={16} />
+                <span><strong>4. We share the proposed scope &amp; next steps</strong> clearly before anything begins.</span>
               </li>
             </ul>
             {(profile?.responseSla || profile?.businessHours) && (

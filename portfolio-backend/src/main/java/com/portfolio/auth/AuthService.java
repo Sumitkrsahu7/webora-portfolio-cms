@@ -41,13 +41,17 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        return login(request, null);
+    }
+
+    public LoginResponse login(LoginRequest request, String clientIp) {
 
         String email = request.email()
             .trim()
             .toLowerCase(Locale.ROOT);
 
         long retryAfter =
-            loginAttemptService.getRetryAfterSeconds(email);
+            loginAttemptService.getRetryAfterSeconds(clientIp, email);
 
         if (retryAfter > 0) {
             throw new LoginRateLimitException(retryAfter);
@@ -63,11 +67,11 @@ public class AuthService {
                 )
             );
         } catch (AuthenticationException exception) {
-            loginAttemptService.recordFailure(email);
+            loginAttemptService.recordFailure(clientIp, email);
             throw exception;
         }
 
-        loginAttemptService.reset(email);
+        loginAttemptService.reset(clientIp, email);
 
         UserDetails userDetails =
             (UserDetails) authentication.getPrincipal();

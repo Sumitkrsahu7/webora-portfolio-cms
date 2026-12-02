@@ -1,12 +1,13 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "faqs")
-public class Faq {
+public class Faq extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -31,6 +32,10 @@ public class Faq {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     protected Faq() {}
 
@@ -66,4 +71,5 @@ public class Faq {
     public boolean isPublished() { return published; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getVersion() { return version; }
 }

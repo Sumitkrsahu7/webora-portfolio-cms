@@ -1,12 +1,13 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "service_policies")
-public class ServicePolicy {
+public class ServicePolicy extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -34,6 +35,10 @@ public class ServicePolicy {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     protected ServicePolicy() {}
 
@@ -64,4 +69,5 @@ public class ServicePolicy {
     public boolean isPublished() { return published; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getVersion() { return version; }
 }

@@ -66,31 +66,47 @@ public class AdministratorService {
         boolean enabled,
         String currentAdminEmail
     ) {
-        AdminUser target = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Administrator not found"
-            ));
+        AdminUser target;
 
-        if (!enabled && target.getEmail().equalsIgnoreCase(currentAdminEmail)) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "You cannot disable your own account"
-            );
+        if (!enabled) {
+            // Lock all active SUPER_ADMIN rows in deterministic order before inspecting count or disabling,
+            // preventing concurrent transactions from disabling the last remaining active Super Admin.
+            List<AdminUser> activeSuperAdmins = repository.findEnabledByRoleForUpdate(SUPER_ADMIN);
+
+            target = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Administrator not found"
+                ));
+
+            if (target.getEmail().equalsIgnoreCase(currentAdminEmail)) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "You cannot disable your own account"
+                );
+            }
+
+            if (SUPER_ADMIN.equals(target.getRole())
+                && target.isEnabled()
+                && activeSuperAdmins.size() <= 1) {
+
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "The last active Super Admin cannot be disabled"
+                );
+            }
+
+            target.setEnabled(false);
+            // Revoke all previously issued JWTs so re-enabling later cannot revive old tokens.
+            target.incrementTokenVersion();
+        } else {
+            target = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Administrator not found"
+                ));
+            target.setEnabled(true);
         }
-
-        if (!enabled
-            && SUPER_ADMIN.equals(target.getRole())
-            && target.isEnabled()
-            && repository.countByRoleAndEnabled(SUPER_ADMIN, true) <= 1) {
-
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "The last active Super Admin cannot be disabled"
-            );
-        }
-
-        target.setEnabled(enabled);
 
         return AdministratorResponse.from(repository.save(target));
     }

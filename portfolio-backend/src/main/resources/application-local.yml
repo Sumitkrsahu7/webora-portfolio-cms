@@ -1,0 +1,10 @@
+# Local development profile defaults (activate with SPRING_PROFILES_ACTIVE=local).
+# Never enable this profile in production deployments.
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://localhost:1433;databaseName=PortfolioCMS;encrypt=true;trustServerCertificate=true}
+    username: ${SPRING_DATASOURCE_USERNAME:portfolio_app}
+
+app:
+  upload:
+    provider: ${APP_UPLOAD_PROVIDER:local}

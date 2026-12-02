@@ -22,7 +22,8 @@ public record InquiryResponse(
     String internalNotes,
     String status,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static InquiryResponse from(Inquiry inquiry) {
         return new InquiryResponse(
@@ -44,7 +45,8 @@ public record InquiryResponse(
             inquiry.getInternalNotes(),
             inquiry.getStatus(),
             inquiry.getCreatedAt(),
-            inquiry.getUpdatedAt()
+            inquiry.getUpdatedAt(),
+            inquiry.getVersion()
         );
     }
 }

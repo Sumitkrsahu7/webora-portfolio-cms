@@ -52,7 +52,12 @@ class ProjectServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("Webora Commerce", result.get(0).title());
+        assertEquals("Acme Retail", result.get(0).clientName());
+        assertEquals("Full-stack delivery", result.get(0).roleSummary());
+        assertEquals("Legacy checkout bottleneck", result.get(0).problemStatement());
         assertNull(result.get(0).fullDescription());
+        assertNull(result.get(0).solutionSummary());
+        assertNull(result.get(0).outcomeMetrics());
         assertTrue(result.get(0).images().isEmpty());
         assertEquals(Set.of("Java 21", "Spring Boot"), result.get(0).technologies());
         assertEquals(List.of("findFeaturedSummaryByStatus", "findTechnologiesByProjectIds"), calls);
@@ -93,7 +98,7 @@ class ProjectServiceTest {
                         return store.values().stream().anyMatch(p -> p.getSlug().equals(args[0]));
                     case "existsBySlugAndIdNot":
                         return store.values().stream().anyMatch(p -> p.getSlug().equals(args[0]) && !p.getId().equals(args[1]));
-                    case "save":
+                    case "save", "saveAndFlush":
                         Project p = (Project) args[0];
                         if (p.getId() == null) {
                             p.onCreate();
@@ -216,6 +221,9 @@ class ProjectServiceTest {
             @Override public String getGithubUrl() { return null; }
             @Override public LocalDate getStartDate() { return LocalDate.of(2025, 1, 1); }
             @Override public LocalDate getCompletionDate() { return LocalDate.of(2025, 3, 1); }
+            @Override public String getClientName() { return "Acme Retail"; }
+            @Override public String getRoleSummary() { return "Full-stack delivery"; }
+            @Override public String getProblemStatement() { return "Legacy checkout bottleneck"; }
             @Override public boolean isFeatured() { return featured; }
             @Override public ProjectStatus getStatus() { return ProjectStatus.PUBLISHED; }
             @Override public Instant getCreatedAt() { return now; }

@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { environment } from '../../environments/environment';
 import { AdminSessionService } from '../admin-session.service';
 import { ADMIN_BRAND } from '../brand.config';
+import { formatTechnologiesCsv, parseTechnologiesList } from '../contract-utils';
 
 const API_URL = environment.apiUrl;
 
@@ -21,11 +22,12 @@ export interface ExperienceItem {
   endDate: string;
   currentRole: boolean;
   description: string;
-  technologies: string[];
+  technologies: string | null;
   displayOrder: number;
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 @Component({
@@ -48,7 +50,19 @@ export interface ExperienceItem {
     </section>
 
     @if (error) {
-      <div class="alert error">{{ error }}</div>
+      <div class="alert error">
+        <span>{{ error }}</span>
+        @if (conflictReloadPending) {
+          <button
+            class="secondary"
+            type="button"
+            style="margin-left: 12px;"
+            (click)="reloadLatest()"
+          >
+            Reload latest version
+          </button>
+        }
+      </div>
     }
 
     @if (success) {
@@ -70,6 +84,9 @@ export interface ExperienceItem {
                 maxlength="160"
                 [placeholder]="'e.g. ' + brand.name + ' Systems'"
               />
+              @if (fieldErrors['company']) {
+                <small class="field-error">{{ fieldErrors['company'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -81,6 +98,9 @@ export interface ExperienceItem {
                 maxlength="160"
                 placeholder="e.g. Lead Software Architect"
               />
+              @if (fieldErrors['roleTitle']) {
+                <small class="field-error">{{ fieldErrors['roleTitle'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -91,6 +111,9 @@ export interface ExperienceItem {
                 <option value="FREELANCE">Freelance</option>
                 <option value="FOUNDER">Founder / Partner</option>
               </select>
+              @if (fieldErrors['roleType']) {
+                <small class="field-error">{{ fieldErrors['roleType'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -111,6 +134,9 @@ export interface ExperienceItem {
                 [(ngModel)]="form.startDate"
                 required
               />
+              @if (fieldErrors['startDate']) {
+                <small class="field-error">{{ fieldErrors['startDate'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -121,6 +147,9 @@ export interface ExperienceItem {
                 [(ngModel)]="form.endDate"
                 [disabled]="form.currentRole"
               />
+              @if (fieldErrors['endDate']) {
+                <small class="field-error">{{ fieldErrors['endDate'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -129,9 +158,12 @@ export interface ExperienceItem {
                 type="url"
                 name="expCompanyUrl"
                 [(ngModel)]="form.companyUrl"
-                maxlength="500"
+                maxlength="2048"
                 placeholder="https://example.com"
               />
+              @if (fieldErrors['companyUrl']) {
+                <small class="field-error">{{ fieldErrors['companyUrl'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -149,19 +181,27 @@ export interface ExperienceItem {
               <input
                 name="expTechnologies"
                 [(ngModel)]="technologiesText"
+                maxlength="2000"
                 placeholder="React, TypeScript, Spring Boot, SQL Server"
               />
+              @if (fieldErrors['technologies']) {
+                <small class="field-error">{{ fieldErrors['technologies'] }}</small>
+              }
             </div>
 
             <div class="field full-field">
-              <label>Summary &amp; Key Contributions</label>
+              <label>Summary &amp; Key Contributions *</label>
               <textarea
                 name="expDescription"
                 [(ngModel)]="form.description"
                 rows="5"
-                maxlength="4000"
+                required
+                maxlength="10000"
                 placeholder="Describe deliverables, engineering architecture, and business outcomes..."
               ></textarea>
+              @if (fieldErrors['description']) {
+                <small class="field-error">{{ fieldErrors['description'] }}</small>
+              }
             </div>
 
             <div class="field">
@@ -240,9 +280,9 @@ export interface ExperienceItem {
                 <p class="exp-desc">{{ item.description }}</p>
               }
 
-              @if (item.technologies && item.technologies.length > 0) {
+              @if (techList(item.technologies).length > 0) {
                 <div class="exp-tags">
-                  @for (tech of item.technologies; track tech) {
+                  @for (tech of techList(item.technologies); track tech) {
                     <span>{{ tech }}</span>
                   }
                 </div>
@@ -283,6 +323,11 @@ export interface ExperienceItem {
       font-size: 12px;
       color: var(--muted);
       font-weight: 600;
+    }
+    .field-error {
+      color: #ff9c9c;
+      font-size: 11px;
+      line-height: 1.4;
     }
     .checkbox-row {
       display: flex !important;
@@ -424,9 +469,11 @@ export class ExperiencesPanelComponent implements OnInit {
   editingId = '';
   error = '';
   success = '';
+  conflictReloadPending = false;
   searchTerm = '';
   statusFilter: 'ALL' | 'PUBLISHED' | 'DRAFT' = 'ALL';
   technologiesText = '';
+  fieldErrors: Record<string, string> = {};
   form: ExperienceItem = this.emptyForm();
 
   constructor(
@@ -449,19 +496,27 @@ export class ExperiencesPanelComponent implements OnInit {
       endDate: '',
       currentRole: false,
       description: '',
-      technologies: [],
+      technologies: null,
       displayOrder: this.items.length,
       published: true
     };
   }
 
+  techList(raw?: string | string[] | null): string[] {
+    return parseTechnologiesList(raw);
+  }
+
   load(): void {
     this.loading = true;
     this.error = '';
+    this.conflictReloadPending = false;
 
     this.http.get<ExperienceItem[]>(`${API_URL}/admin/experiences`).subscribe({
       next: data => {
-        this.items = data || [];
+        this.items = (data || []).map(item => ({
+          ...item,
+          technologies: formatTechnologiesCsv(item.technologies)
+        }));
         this.loading = false;
       },
       error: err => {
@@ -475,12 +530,15 @@ export class ExperiencesPanelComponent implements OnInit {
     this.editingId = '';
     this.form = this.emptyForm();
     this.technologiesText = '';
+    this.fieldErrors = {};
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
   edit(item: ExperienceItem): void {
+    const tokens = parseTechnologiesList(item.technologies);
     this.editingId = item.id || '';
     this.form = {
       ...item,
@@ -488,11 +546,13 @@ export class ExperiencesPanelComponent implements OnInit {
       location: item.location || '',
       endDate: item.endDate || '',
       description: item.description || '',
-      technologies: item.technologies || []
+      technologies: tokens.length > 0 ? tokens.join(', ') : null
     };
-    this.technologiesText = (item.technologies || []).join(', ');
+    this.technologiesText = tokens.join(', ');
+    this.fieldErrors = {};
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
@@ -501,6 +561,39 @@ export class ExperiencesPanelComponent implements OnInit {
     this.editingId = '';
     this.form = this.emptyForm();
     this.technologiesText = '';
+    this.fieldErrors = {};
+    this.conflictReloadPending = false;
+  }
+
+  reloadLatest(): void {
+    const targetId = this.editingId;
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
+    if (!this.showForm || !targetId) {
+      this.load();
+      return;
+    }
+
+    this.http.get<ExperienceItem[]>(`${API_URL}/admin/experiences`).subscribe({
+      next: data => {
+        this.items = (data || []).map(item => ({
+          ...item,
+          technologies: formatTechnologiesCsv(item.technologies)
+        }));
+        const latest = this.items.find(item => item.id === targetId);
+        if (latest) {
+          this.edit(latest);
+          this.success = 'Reloaded latest saved version.';
+        } else {
+          this.cancelEdit();
+          this.error = 'This experience entry was deleted on the server.';
+        }
+      },
+      error: err => {
+        this.error = this.session.extractErrorMessage(err, 'Could not reload latest experience entry.');
+      }
+    });
   }
 
   onCurrentRoleToggle(checked: boolean): void {
@@ -512,30 +605,40 @@ export class ExperiencesPanelComponent implements OnInit {
   save(): void {
     this.error = '';
     this.success = '';
+    this.fieldErrors = {};
 
     const company = this.form.company.trim();
     const roleTitle = this.form.roleTitle.trim();
-    if (!company || !roleTitle || !this.form.startDate) {
-      this.error = 'Company, role title, and start date are required.';
+    const description = this.form.description.trim();
+    if (!company || !roleTitle || !this.form.startDate || !description) {
+      if (!company) this.fieldErrors['company'] = 'Company name is required.';
+      if (!roleTitle) this.fieldErrors['roleTitle'] = 'Role title is required.';
+      if (!this.form.startDate) this.fieldErrors['startDate'] = 'Start date is required.';
+      if (!description) this.fieldErrors['description'] = 'Description is required.';
+      this.error = 'Company, role title, start date, and description are required.';
       return;
     }
 
     const url = this.form.companyUrl.trim();
     if (url && !/^https?:\/\/\S+$/i.test(url)) {
-      this.error = 'Company URL must start with http:// or https://.';
+      this.fieldErrors['companyUrl'] = 'Company URL must start with http:// or https://.';
+      this.error = this.fieldErrors['companyUrl'];
       return;
     }
 
     const endDate = this.form.currentRole ? null : (this.form.endDate.trim() || null);
     if (endDate && endDate < this.form.startDate) {
-      this.error = 'End date must be on or after the start date.';
+      this.fieldErrors['endDate'] = 'End date must be on or after the start date.';
+      this.error = this.fieldErrors['endDate'];
       return;
     }
 
-    const technologies = this.technologiesText
-      .split(',')
-      .map(t => t.trim())
-      .filter(Boolean);
+    const technologiesCsv = formatTechnologiesCsv(this.technologiesText);
+    if (technologiesCsv && technologiesCsv.length > 2000) {
+      this.fieldErrors['technologies'] = 'Technologies cannot exceed 2000 characters.';
+      this.error = this.fieldErrors['technologies'];
+      return;
+    }
 
     const payload = {
       company,
@@ -546,13 +649,15 @@ export class ExperiencesPanelComponent implements OnInit {
       startDate: this.form.startDate,
       endDate,
       currentRole: Boolean(this.form.currentRole),
-      description: this.form.description.trim() || null,
-      technologies,
+      description,
+      technologies: technologiesCsv,
       displayOrder: Number(this.form.displayOrder) || 0,
-      published: Boolean(this.form.published)
+      published: Boolean(this.form.published),
+      version: this.editingId ? (this.form.version ?? null) : null
     };
 
     this.saving = true;
+    this.conflictReloadPending = false;
     const req$ = this.editingId
       ? this.http.put<ExperienceItem>(`${API_URL}/admin/experiences/${this.editingId}`, payload)
       : this.http.post<ExperienceItem>(`${API_URL}/admin/experiences`, payload);
@@ -562,11 +667,15 @@ export class ExperiencesPanelComponent implements OnInit {
         this.saving = false;
         this.showForm = false;
         this.editingId = '';
+        this.fieldErrors = {};
+        this.conflictReloadPending = false;
         this.success = 'Experience saved successfully.';
         this.load();
       },
       error: err => {
         this.saving = false;
+        this.conflictReloadPending = err?.status === 409;
+        this.fieldErrors = this.session.extractFieldErrors(err);
         this.error = this.session.extractErrorMessage(err, 'Could not save experience entry.');
       }
     });
@@ -576,6 +685,7 @@ export class ExperiencesPanelComponent implements OnInit {
     if (!item.id) return;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
 
     const payload = {
       company: item.company,
@@ -586,18 +696,21 @@ export class ExperiencesPanelComponent implements OnInit {
       startDate: item.startDate,
       endDate: item.currentRole ? null : (item.endDate || null),
       currentRole: Boolean(item.currentRole),
-      description: item.description || null,
-      technologies: item.technologies || [],
+      description: item.description,
+      technologies: formatTechnologiesCsv(item.technologies),
       displayOrder: item.displayOrder,
-      published: !item.published
+      published: !item.published,
+      version: item.version ?? null
     };
 
     this.http.put<ExperienceItem>(`${API_URL}/admin/experiences/${item.id}`, payload).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success = `Experience ${payload.published ? 'published' : 'unpublished'} successfully.`;
         this.load();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not update experience status.');
       }
     });
@@ -635,7 +748,7 @@ export class ExperiencesPanelComponent implements OnInit {
         item.company.toLowerCase().includes(term) ||
         item.roleTitle.toLowerCase().includes(term) ||
         (item.location || '').toLowerCase().includes(term) ||
-        (item.technologies || []).some(t => t.toLowerCase().includes(term));
+        parseTechnologiesList(item.technologies).some(t => t.toLowerCase().includes(term));
 
       return matchesStatus && matchesTerm;
     });

@@ -17,7 +17,8 @@ public record TestimonialRequest(
     @Pattern(regexp = "^$|WRITTEN|VIDEO", message = "mediaType must be WRITTEN or VIDEO") String mediaType,
     @Size(max = 2048) @OptionalSafeUrl(allowRelative = false) String videoUrl,
     @Size(max = 2048) @OptionalSafeUrl String thumbnailUrl,
-    @Size(max = 160) String projectTitle
+    @Size(max = 160) String projectTitle,
+    Long version
 ) {
     public TestimonialRequest(
         String name,
@@ -28,7 +29,26 @@ public record TestimonialRequest(
         int displayOrder,
         boolean published
     ) {
-        this(name, role, company, content, avatarUrl, displayOrder, published, "WRITTEN", null, null, null);
+        this(name, role, company, content, avatarUrl, displayOrder, published, "WRITTEN", null, null, null, null);
+    }
+
+    public TestimonialRequest(
+        String name,
+        String role,
+        String company,
+        String content,
+        String avatarUrl,
+        int displayOrder,
+        boolean published,
+        String mediaType,
+        String videoUrl,
+        String thumbnailUrl,
+        String projectTitle
+    ) {
+        this(
+            name, role, company, content, avatarUrl, displayOrder, published,
+            mediaType, videoUrl, thumbnailUrl, projectTitle, null
+        );
     }
 
     public String resolvedMediaType() {

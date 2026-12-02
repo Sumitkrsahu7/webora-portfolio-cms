@@ -11,7 +11,8 @@ public record ProcessStepResponse(
     String deliverableHint,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static ProcessStepResponse from(ProcessStep step) {
         return new ProcessStepResponse(
@@ -22,7 +23,8 @@ public record ProcessStepResponse(
             step.getDeliverableHint(),
             step.isPublished(),
             step.getCreatedAt(),
-            step.getUpdatedAt()
+            step.getUpdatedAt(),
+            step.getVersion()
         );
     }
 }

@@ -11,7 +11,8 @@ public record SkillResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static SkillResponse from(Skill skill) {
         return new SkillResponse(
@@ -22,7 +23,8 @@ public record SkillResponse(
             skill.getDisplayOrder(),
             skill.isPublished(),
             skill.getCreatedAt(),
-            skill.getUpdatedAt()
+            skill.getUpdatedAt(),
+            skill.getVersion()
         );
     }
 }

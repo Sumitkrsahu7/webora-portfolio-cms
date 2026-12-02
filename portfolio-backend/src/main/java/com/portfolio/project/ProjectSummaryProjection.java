@@ -19,6 +19,9 @@ public interface ProjectSummaryProjection {
     String getGithubUrl();
     LocalDate getStartDate();
     LocalDate getCompletionDate();
+    String getClientName();
+    String getRoleSummary();
+    String getProblemStatement();
     boolean isFeatured();
     ProjectStatus getStatus();
     Instant getCreatedAt();

@@ -22,7 +22,7 @@ function applyThemeToDocument(theme: ThemeMode): void {
   document.documentElement.dataset.theme = theme
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) {
-    meta.content = theme === 'light' ? '#F6F7F9' : '#08080c'
+    meta.content = theme === 'light' ? '#FAF9F6' : '#0A0B0E'
   }
 }
 

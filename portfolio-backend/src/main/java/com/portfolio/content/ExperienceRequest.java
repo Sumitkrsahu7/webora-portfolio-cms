@@ -46,8 +46,29 @@ public record ExperienceRequest(
 
     int displayOrder,
 
-    boolean published
+    boolean published,
+
+    Long version
 ) {
+    public ExperienceRequest(
+        String company,
+        String companyUrl,
+        String roleTitle,
+        String location,
+        String roleType,
+        LocalDate startDate,
+        LocalDate endDate,
+        boolean currentRole,
+        String description,
+        String technologies,
+        int displayOrder,
+        boolean published
+    ) {
+        this(
+            company, companyUrl, roleTitle, location, roleType, startDate, endDate,
+            currentRole, description, technologies, displayOrder, published, null
+        );
+    }
     public ExperienceRequest {
         if (roleType == null || roleType.isBlank()) {
             roleType = "FULL_TIME";

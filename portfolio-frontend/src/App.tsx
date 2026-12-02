@@ -4,6 +4,7 @@ import SiteLayout from './components/SiteLayout'
 import Home from './pages/Home'
 import './pages.css'
 import './motion.css'
+import './redesign.css'
 
 const AboutPage = lazy(() => import('./pages/About'))
 const ServicesPage = lazy(() => import('./pages/Services'))

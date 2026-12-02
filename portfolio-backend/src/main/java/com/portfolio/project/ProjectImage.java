@@ -1,12 +1,13 @@
 
 package com.portfolio.project;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.util.UUID;
 
 @Entity
 @Table(name = "project_images")
-public class ProjectImage {
+public class ProjectImage extends AbstractPersistableEntity {
 
     @Id
     private UUID id;

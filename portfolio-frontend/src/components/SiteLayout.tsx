@@ -6,6 +6,7 @@ import { BRAND } from '../config/brand'
 import { useRouteSeo } from '../hooks/useRouteSeo'
 import { useTheme } from '../hooks/useTheme'
 import { ScrollProgress, Magnetic } from '../motion'
+import { isSafeExternalUrl } from '../utils'
 import CommandPalette from './CommandPalette'
 
 const navigation = [
@@ -166,26 +167,75 @@ export default function SiteLayout({
 
       <main id="main-content">{children}</main>
 
-      <footer className="footer">
-        <Link className="footer-brand" to="/">
-          {BRAND.shortName.toLowerCase()}<span>.</span>
-        </Link>
+      <footer className="agency-footer">
+        <div className="agency-footer-inner">
+          <div className="agency-footer-brand">
+            <Link className="footer-brand" to="/">
+              {BRAND.shortName.toLowerCase()}<span>.</span>
+            </Link>
+            <p>
+              {profile?.footerTagline ||
+                'Digital experiences, thoughtfully built. A collaborative digital solutions studio helping businesses build trust online.'}
+            </p>
+          </div>
 
-        <span>{profile?.footerTagline || BRAND.tagline}</span>
+          <div className="agency-footer-col">
+            <h3>Explore</h3>
+            <ul>
+              <li><Link to="/services" onPointerEnter={() => prefetchRouteData('/services')}>Services</Link></li>
+              <li><Link to="/our-work" onPointerEnter={() => prefetchRouteData('/our-work')}>Our Work</Link></li>
+              <li><Link to="/pricing" onPointerEnter={() => prefetchRouteData('/pricing')}>Pricing</Link></li>
+              <li><Link to="/about" onPointerEnter={() => prefetchRouteData('/about')}>About Us</Link></li>
+              <li><Link to="/faq" onPointerEnter={() => prefetchRouteData('/faq')}>FAQ</Link></li>
+            </ul>
+          </div>
 
-        <div className="footer-links">
-          <Link to="/services" onPointerEnter={() => prefetchRouteData('/services')}>Services</Link>
-          <Link to="/our-work" onPointerEnter={() => prefetchRouteData('/our-work')}>Our Work</Link>
-          <Link to="/about" onPointerEnter={() => prefetchRouteData('/about')}>About Us</Link>
-          <Link to="/pricing" onPointerEnter={() => prefetchRouteData('/pricing')}>Pricing</Link>
-          <Link to="/faq" onPointerEnter={() => prefetchRouteData('/faq')}>FAQ</Link>
-          <Link to="/request-quote" onPointerEnter={() => prefetchRouteData('/request-quote')}>Request a Quote</Link>
-          <Link to="/contact">Contact</Link>
-          <Link to="/privacy-policy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
+          <div className="agency-footer-col">
+            <h3>Start a Project</h3>
+            <ul>
+              <li><Link to="/request-quote" onPointerEnter={() => prefetchRouteData('/request-quote')}>Request a Quote</Link></li>
+              <li><Link to="/contact">Contact Our Team</Link></li>
+              <li><Link to="/experience">Team Background</Link></li>
+              <li><Link to="/skills">Capabilities</Link></li>
+            </ul>
+          </div>
+
+          <div className="agency-footer-col">
+            <h3>Connect</h3>
+            <ul>
+              {(profile?.email || BRAND.email) && (
+                <li>
+                  <a href={`mailto:${profile?.email || BRAND.email}`}>
+                    {profile?.email || BRAND.email}
+                  </a>
+                </li>
+              )}
+              {isSafeExternalUrl(profile?.linkedinUrl) && (
+                <li>
+                  <a href={profile!.linkedinUrl!.trim()} target="_blank" rel="noopener noreferrer">
+                    LinkedIn
+                  </a>
+                </li>
+              )}
+              {isSafeExternalUrl(profile?.githubUrl) && (
+                <li>
+                  <a href={profile!.githubUrl!.trim()} target="_blank" rel="noopener noreferrer">
+                    GitHub
+                  </a>
+                </li>
+              )}
+              <li><Link to="/contact">Inquiry Form</Link></li>
+            </ul>
+          </div>
         </div>
 
-        <span>© {new Date().getFullYear()} {BRAND.copyrightHolder}</span>
+        <div className="agency-footer-bottom">
+          <span>© {new Date().getFullYear()} {BRAND.copyrightHolder}. All rights reserved.</span>
+          <div className="agency-footer-legal">
+            <Link to="/privacy-policy">Privacy Policy</Link>
+            <Link to="/terms">Terms &amp; Guidelines</Link>
+          </div>
+        </div>
       </footer>
     </>
   )

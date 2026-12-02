@@ -18,8 +18,10 @@ import {
   getProfile,
   getExperiences,
   getSkills,
-  getProjects,
+  getProjectsPaged,
+  resolveDocumentUrl,
   subscribeApiCache,
+  type PageResponse,
   type SiteProfile,
   type Experience,
   type Skill
@@ -58,10 +60,10 @@ export default function Resume() {
       )
     }
 
-    const applyProjects = (data: Project[]) => {
+    const applyProjects = (data: PageResponse<Project>) => {
       if (!active) return
       setProjects(
-        data
+        data.content
           .filter((p) => p.status === 'PUBLISHED')
           .slice(0, 4)
       )
@@ -70,13 +72,13 @@ export default function Resume() {
     const unsubProfile = subscribeApiCache<SiteProfile>('/public/profile', (d) => active && setProfile(d))
     const unsubExp = subscribeApiCache<Experience[]>('/public/experiences', applyExperiences)
     const unsubSkills = subscribeApiCache<Skill[]>('/public/skills', applySkills)
-    const unsubProjects = subscribeApiCache<Project[]>('/public/projects', applyProjects)
+    const unsubProjects = subscribeApiCache<PageResponse<Project>>('/public/projects/paged?page=0&size=4', applyProjects)
 
     Promise.allSettled([
       getProfile(),
       getExperiences(),
       getSkills(),
-      getProjects(),
+      getProjectsPaged({ page: 0, size: 4 }),
     ]).then(([profileRes, expRes, skillsRes, projRes]) => {
       if (!active) return
 
@@ -143,7 +145,7 @@ export default function Resume() {
         <div className="toolbar-actions">
           {isSafeExternalUrl(profile?.resumeUrl, true) && (
             <a
-              href={profile!.resumeUrl!.trim()}
+              href={resolveDocumentUrl(profile?.resumeUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="button primary"

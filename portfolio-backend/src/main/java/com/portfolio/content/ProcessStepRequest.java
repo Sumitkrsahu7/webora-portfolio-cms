@@ -9,5 +9,16 @@ public record ProcessStepRequest(
     @NotBlank @Size(max = 160) String title,
     @NotBlank @Size(max = 2000) String description,
     @Size(max = 255) String deliverableHint,
-    boolean published
-) {}
+    boolean published,
+    Long version
+) {
+    public ProcessStepRequest(
+        int stepNumber,
+        String title,
+        String description,
+        String deliverableHint,
+        boolean published
+    ) {
+        this(stepNumber, title, description, deliverableHint, published, null);
+    }
+}

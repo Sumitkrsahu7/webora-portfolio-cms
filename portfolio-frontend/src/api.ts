@@ -1,4 +1,5 @@
 import type { Project } from './types'
+import { parseApiErrorPayload, resolveBackendUrl } from './utils'
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api'
@@ -6,6 +7,14 @@ const API_BASE =
 export const API_ORIGIN = new URL(API_BASE).origin
 
 const TRANSFORM_PREFIX_RE = /^(?:[a-z]{1,3}_[^/]+)(?:,[a-z]{1,3}_[^/]+)*$/
+
+/**
+ * Resolves document/resume links (PDFs, external URLs, relative upload paths) against API_ORIGIN
+ * without injecting Cloudinary image optimization transforms.
+ */
+export function resolveDocumentUrl(path?: string | null): string {
+  return resolveBackendUrl(path, API_ORIGIN)
+}
 
 /**
  * Rewrites eligible Cloudinary image URLs for responsive delivery (f_auto, q_auto, w_N, c_limit)
@@ -50,7 +59,7 @@ export function assetUrl(path?: string, width?: number): string {
     return trimmed
   }
 
-  return `${API_ORIGIN}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`
+  return resolveBackendUrl(trimmed, API_ORIGIN)
 }
 
 interface CacheEntry<T> {
@@ -302,14 +311,15 @@ export function prefetchService(slug: string) {
 export function prefetchRouteData(route: string) {
   switch (route) {
     case '/':
-      safePrefetch('/public/projects', getProjects)
+      safePrefetch('/public/projects/featured', getFeaturedProjects)
+      safePrefetch('/public/projects/paged?page=0&size=3', () => getProjectsPaged({ page: 0, size: 3 }))
       safePrefetch('/public/services', getServices)
       safePrefetch('/public/profile', getProfile)
       safePrefetch('/public/process-steps', getProcessSteps)
       break
     case '/projects':
     case '/our-work':
-      safePrefetch('/public/projects', getProjects)
+      safePrefetch('/public/projects/paged?page=0&size=12', () => getProjectsPaged({ page: 0, size: 12 }))
       safePrefetch('/public/testimonials', getTestimonials)
       break
     case '/services':
@@ -353,7 +363,7 @@ export function prefetchRouteData(route: string) {
       safePrefetch('/public/profile', getProfile)
       safePrefetch('/public/experiences', getExperiences)
       safePrefetch('/public/skills', getSkills)
-      safePrefetch('/public/projects', getProjects)
+      safePrefetch('/public/projects/paged?page=0&size=4', () => getProjectsPaged({ page: 0, size: 4 }))
       break
     default:
       break
@@ -508,6 +518,16 @@ export interface Experience {
   updatedAt: string
 }
 
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+  first: boolean
+  last: boolean
+}
+
 export const getProfile = (options?: { skipCache?: boolean }) =>
   request<SiteProfile>('/public/profile', options)
 
@@ -516,6 +536,22 @@ export const getExperiences = (options?: { skipCache?: boolean }) =>
 
 export const getProjects = (options?: { skipCache?: boolean }) =>
   request<Project[]>('/public/projects', options)
+
+export const getFeaturedProjects = (options?: { skipCache?: boolean }) =>
+  request<Project[]>('/public/projects/featured', options)
+
+export const getProjectsPaged = (
+  params: { category?: string; page?: number; size?: number } = {},
+  options?: { skipCache?: boolean },
+) => {
+  const qs = new URLSearchParams()
+  qs.set('page', String(Math.max(0, params.page ?? 0)))
+  qs.set('size', String(Math.min(50, Math.max(1, params.size ?? 12))))
+  if (params.category && params.category.trim()) {
+    qs.set('category', params.category.trim())
+  }
+  return request<PageResponse<Project>>(`/public/projects/paged?${qs.toString()}`, options)
+}
 
 export const getProject = (slug: string, options?: { skipCache?: boolean }) =>
   request<Project>(`/public/projects/${encodeURIComponent(slug)}`, options)
@@ -584,6 +620,25 @@ export interface PublicInquiryAck {
   message: string
 }
 
+export class ApiRequestError extends Error {
+  readonly status: number
+  readonly fieldErrors: Record<string, string>
+  readonly retryAfterSeconds?: number
+
+  constructor(
+    status: number,
+    message: string,
+    fieldErrors: Record<string, string> = {},
+    retryAfterSeconds?: number,
+  ) {
+    super(message)
+    this.name = 'ApiRequestError'
+    this.status = status
+    this.fieldErrors = fieldErrors
+    this.retryAfterSeconds = retryAfterSeconds
+  }
+}
+
 export async function submitInquiry(data: InquiryRequest): Promise<PublicInquiryAck> {
   const response = await fetch(`${API_BASE}/public/inquiries`, {
     method: 'POST',
@@ -594,19 +649,27 @@ export async function submitInquiry(data: InquiryRequest): Promise<PublicInquiry
   })
 
   if (!response.ok) {
-    let message = 'Unable to submit your request. Please try again.'
+    const fallback = 'Unable to submit your request. Please try again.'
+    let errorData: unknown = null
 
     try {
-      const errorData = await response.json()
-      message =
-        errorData.message ||
-        errorData.detail ||
-        message
+      errorData = await response.json()
     } catch {
-      // Keep the default error message if the response isn't JSON.
+      // Non-JSON error response
     }
 
-    throw new Error(message)
+    const parsed = parseApiErrorPayload(
+      response.status,
+      errorData,
+      fallback,
+      response.headers.get('Retry-After'),
+    )
+    throw new ApiRequestError(
+      response.status,
+      parsed.message,
+      parsed.fieldErrors,
+      parsed.retryAfterSeconds,
+    )
   }
 
   return (await response.json()) as PublicInquiryAck

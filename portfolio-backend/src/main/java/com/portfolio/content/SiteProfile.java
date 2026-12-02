@@ -1,13 +1,14 @@
 
 package com.portfolio.content;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "site_profile")
-public class SiteProfile {
+public class SiteProfile extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -75,6 +76,10 @@ public class SiteProfile {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     protected SiteProfile() {}
 
     public void update(SiteProfileRequest request) {
@@ -130,4 +135,5 @@ public class SiteProfile {
     public String getFooterTagline() { return footerTagline; }
     public String getLogoUrl() { return logoUrl; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public Long getVersion() { return version; }
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
+import { parseAdminErrorPayload } from './contract-utils';
 
 export const ADMIN_TOKEN_KEY = 'webora_admin_token';
 
@@ -24,19 +25,11 @@ export class AdminSessionService {
     this.unauthorizedSubject.next(message);
   }
 
-  extractErrorMessage(err: any, fallback: string): string {
-    const fieldErrors = err?.error?.fieldErrors;
-    if (fieldErrors && typeof fieldErrors === 'object') {
-      const firstKey = Object.keys(fieldErrors)[0];
-      if (firstKey && fieldErrors[firstKey]) {
-        return `${firstKey}: ${fieldErrors[firstKey]}`;
-      }
-    }
-    return (
-      err?.error?.message ||
-      err?.error?.detail ||
-      err?.message ||
-      fallback
-    );
+  extractFieldErrors(err: unknown): Record<string, string> {
+    return parseAdminErrorPayload(err, '').fieldErrors;
+  }
+
+  extractErrorMessage(err: unknown, fallback: string): string {
+    return parseAdminErrorPayload(err, fallback).message;
   }
 }

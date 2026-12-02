@@ -2,6 +2,12 @@ package com.portfolio.config;
 
 import com.portfolio.auth.AdminUser;
 import com.portfolio.auth.AdminUserRepository;
+import com.portfolio.auth.CreateAdministratorRequest;
+
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +17,10 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Set;
 
 @Configuration
 public class AdminBootstrapConfig {
@@ -30,7 +40,10 @@ public class AdminBootstrapConfig {
         String adminEmail,
 
         @Value("${app.bootstrap.password:}")
-        String adminPassword
+        String adminPassword,
+
+        @Value("${app.bootstrap.role:SUPER_ADMIN}")
+        String adminRole
     ) {
         return args -> {
 
@@ -52,8 +65,36 @@ public class AdminBootstrapConfig {
                 );
             }
 
+            String normalizedRole = adminRole == null
+                ? ""
+                : adminRole.trim().toUpperCase(Locale.ROOT);
+            if (!"SUPER_ADMIN".equals(normalizedRole) && !"ADMIN".equals(normalizedRole)) {
+                throw new IllegalStateException(
+                    "Bootstrap role must be ADMIN or SUPER_ADMIN."
+                );
+            }
+
             String normalizedEmail =
-                adminEmail.trim().toLowerCase();
+                adminEmail.trim().toLowerCase(Locale.ROOT);
+
+            // Enforce the exact email & password policy used for API administrator creation,
+            // plus BCrypt's 72 UTF-8 byte ceiling, without exposing credential values.
+            try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+                Validator validator = factory.getValidator();
+                Set<ConstraintViolation<CreateAdministratorRequest>> violations =
+                    validator.validate(new CreateAdministratorRequest(normalizedEmail, adminPassword));
+                if (!violations.isEmpty()) {
+                    throw new IllegalStateException(
+                        "Bootstrap admin email or password violates administrator policy (valid email, 12-64 chars)."
+                    );
+                }
+            }
+
+            if (adminPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+                throw new IllegalStateException(
+                    "Bootstrap admin password must not exceed 72 UTF-8 bytes."
+                );
+            }
 
             if (adminUserRepository.existsByEmail(normalizedEmail)) {
                 log.info("Bootstrap admin email already exists. Skipping.");
@@ -64,11 +105,11 @@ public class AdminBootstrapConfig {
                 passwordEncoder.encode(adminPassword);
 
             AdminUser admin =
-                new AdminUser(normalizedEmail, passwordHash);
+                new AdminUser(normalizedEmail, passwordHash, normalizedRole);
 
             adminUserRepository.save(admin);
 
-            log.info("Initial admin account created successfully.");
+            log.info("Initial {} account created successfully.", normalizedRole);
         };
     }
 }

@@ -1,14 +1,22 @@
 
 package com.portfolio.project;
 
+import com.portfolio.persistence.OptimisticLockValidator;
+import com.portfolio.storage.MediaAssetLifecycleService;
+import com.portfolio.storage.MediaCleanupRequestedEvent;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -22,9 +30,29 @@ import java.util.UUID;
 public class ProjectService {
 
     private final ProjectRepository repository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final MediaAssetLifecycleService mediaAssetLifecycleService;
 
     public ProjectService(ProjectRepository repository) {
+        this(repository, null, null);
+    }
+
+    public ProjectService(
+        ProjectRepository repository,
+        @Nullable ApplicationEventPublisher eventPublisher
+    ) {
+        this(repository, eventPublisher, null);
+    }
+
+    @Autowired
+    public ProjectService(
+        ProjectRepository repository,
+        @Nullable ApplicationEventPublisher eventPublisher,
+        @Nullable MediaAssetLifecycleService mediaAssetLifecycleService
+    ) {
         this.repository = repository;
+        this.eventPublisher = eventPublisher;
+        this.mediaAssetLifecycleService = mediaAssetLifecycleService;
     }
 
     // Admin: Create a project
@@ -41,6 +69,7 @@ public class ProjectService {
 
         Project project = new Project();
         applyRequest(project, request, slug);
+        pinMediaIfSupported(collectMediaUrls(project));
 
         return ProjectResponse.from(repository.save(project));
     }
@@ -49,6 +78,12 @@ public class ProjectService {
     @Transactional
     public ProjectResponse update(UUID id, ProjectRequest request) {
         Project project = getProject(id);
+        OptimisticLockValidator.assertMatchesIfProvided(
+            Project.class,
+            id,
+            request.version(),
+            project.getVersion()
+        );
         String slug = normalizeSlug(request.slug());
 
         if (repository.existsBySlugAndIdNot(slug, id)) {
@@ -58,9 +93,17 @@ public class ProjectService {
             );
         }
 
+        Set<String> previousUrls = collectMediaUrls(project);
         applyRequest(project, request, slug);
+        Set<String> retainedUrls = collectMediaUrls(project);
+        pinMediaIfSupported(retainedUrls);
 
-        return ProjectResponse.from(repository.save(project));
+        Project saved = repository.saveAndFlush(project);
+
+        previousUrls.removeAll(retainedUrls);
+        publishCleanupIfNeeded(previousUrls);
+
+        return ProjectResponse.from(saved);
     }
 
     // Admin: Get all projects with pagination and optional status filter
@@ -79,12 +122,33 @@ public class ProjectService {
         return projects.map(ProjectResponse::from);
     }
 
+    private static final int PUBLIC_PROJECTS_LIST_CAP = 100;
+
     // Public: Get all published projects using lightweight projection + single batch tech lookup
     @Transactional(readOnly = true)
     public List<ProjectResponse> getPublishedProjects() {
         List<ProjectSummaryProjection> summaries =
-            repository.findSummaryByStatus(ProjectStatus.PUBLISHED);
+            repository.findSummaryByStatus(
+                ProjectStatus.PUBLISHED,
+                PageRequest.of(0, PUBLIC_PROJECTS_LIST_CAP)
+            );
         return toSummaryResponses(summaries);
+    }
+
+    // Public: Get paginated published projects with optional category filter
+    @Transactional(readOnly = true)
+    public Page<ProjectResponse> getPublishedProjectsPaged(String category, Pageable pageable) {
+        String normalizedCategory = (category == null || category.isBlank())
+            ? null
+            : category.trim().toLowerCase(Locale.ROOT);
+        Page<ProjectSummaryProjection> page =
+            repository.findPagedSummaryByStatusAndCategory(
+                ProjectStatus.PUBLISHED,
+                normalizedCategory,
+                pageable
+            );
+        List<ProjectResponse> content = toSummaryResponses(page.getContent());
+        return new PageImpl<>(content, page.getPageable(), page.getTotalElements());
     }
 
     // Public: Get up to six featured published projects using SQL paging + single batch tech lookup
@@ -127,9 +191,9 @@ public class ProjectService {
                 s.getGithubUrl(),
                 s.getStartDate(),
                 s.getCompletionDate(),
-                null,
-                null,
-                null,
+                s.getClientName(),
+                s.getRoleSummary(),
+                s.getProblemStatement(),
                 null,
                 null,
                 s.isFeatured(),
@@ -137,7 +201,8 @@ public class ProjectService {
                 Set.copyOf(techByProject.getOrDefault(s.getId(), Set.of())),
                 List.of(),
                 s.getCreatedAt(),
-                s.getUpdatedAt()
+                s.getUpdatedAt(),
+                null
             ))
             .toList();
     }
@@ -176,6 +241,11 @@ public class ProjectService {
     // Admin: Change project publication status
     @Transactional
     public ProjectResponse changeStatus(UUID id, ProjectStatus status) {
+        return changeStatus(id, status, null);
+    }
+
+    @Transactional
+    public ProjectResponse changeStatus(UUID id, ProjectStatus status, Long expectedVersion) {
         if (status == null) {
             throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST,
@@ -184,6 +254,12 @@ public class ProjectService {
         }
 
         Project project = getProject(id);
+        OptimisticLockValidator.assertMatchesIfProvided(
+            Project.class,
+            id,
+            expectedVersion,
+            project.getVersion()
+        );
 
         // Copy technologies before update() clears the existing collection.
         var technologies = new LinkedHashSet<>(project.getTechnologies());
@@ -204,14 +280,47 @@ public class ProjectService {
             technologies
         );
 
-        return ProjectResponse.from(repository.save(project));
+        return ProjectResponse.from(repository.saveAndFlush(project));
     }
 
     // Admin: Delete a project
     @Transactional
     public void delete(UUID id) {
         Project project = getProject(id);
+        Set<String> mediaUrls = collectMediaUrls(project);
         repository.delete(project);
+        publishCleanupIfNeeded(mediaUrls);
+    }
+
+    private Set<String> collectMediaUrls(Project project) {
+        Set<String> urls = new LinkedHashSet<>();
+        addIfNonBlank(urls, project.getThumbnailUrl());
+        if (project.getImages() != null) {
+            for (ProjectImage image : project.getImages()) {
+                if (image != null) {
+                    addIfNonBlank(urls, image.getImageUrl());
+                }
+            }
+        }
+        return urls;
+    }
+
+    private void addIfNonBlank(Collection<String> target, String value) {
+        if (value != null && !value.isBlank()) {
+            target.add(value.trim());
+        }
+    }
+
+    private void publishCleanupIfNeeded(Set<String> candidateUrls) {
+        if (eventPublisher != null && candidateUrls != null && !candidateUrls.isEmpty()) {
+            eventPublisher.publishEvent(new MediaCleanupRequestedEvent(candidateUrls));
+        }
+    }
+
+    private void pinMediaIfSupported(Collection<String> urls) {
+        if (mediaAssetLifecycleService != null && urls != null && !urls.isEmpty()) {
+            mediaAssetLifecycleService.pinAssetsForCurrentTransaction(urls);
+        }
     }
 
     // Internal: Find a project by ID

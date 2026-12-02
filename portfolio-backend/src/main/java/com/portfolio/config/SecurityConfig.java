@@ -181,7 +181,7 @@ public class SecurityConfig {
         );
 
         config.setExposedHeaders(
-            List.of("Cache-Control", "Content-Disposition", "Content-Type")
+            List.of("Cache-Control", "Content-Disposition", "Content-Type", "Retry-After")
         );
 
         config.setAllowCredentials(true);

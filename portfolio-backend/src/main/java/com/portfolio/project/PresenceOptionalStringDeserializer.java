@@ -16,10 +16,19 @@ public class PresenceOptionalStringDeserializer extends JsonDeserializer<Optiona
 
     @Override
     public Optional<String> deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
-        if (p.currentToken() == JsonToken.VALUE_NULL) {
+        JsonToken token = p.currentToken();
+        if (token == JsonToken.VALUE_NULL) {
             return Optional.empty();
         }
-        return Optional.ofNullable(p.getValueAsString());
+        if (token == JsonToken.VALUE_STRING) {
+            return Optional.of(p.getText());
+        }
+        return ctxt.reportInputMismatch(
+            Optional.class,
+            "Expected a string or null value for optional text field '%s', but received token %s",
+            p.currentName(),
+            token
+        );
     }
 
     @Override

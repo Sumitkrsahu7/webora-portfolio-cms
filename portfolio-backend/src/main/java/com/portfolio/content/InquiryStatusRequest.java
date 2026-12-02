@@ -9,5 +9,10 @@ public record InquiryStatusRequest(
         regexp = "NEW|READ|REPLIED",
         message = "Status must be NEW, READ or REPLIED"
     )
-    String status
-) {}
+    String status,
+    Long version
+) {
+    public InquiryStatusRequest(String status) {
+        this(status, null);
+    }
+}

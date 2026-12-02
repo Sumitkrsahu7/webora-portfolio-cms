@@ -46,6 +46,9 @@ Thumbs.db
 *.tmp
 *.temp
 
+# Audit reports and screenshots
+/audit/
+
 docker-compose.yml
 scripts/start-local.ps1
 
