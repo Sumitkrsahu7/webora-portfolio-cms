@@ -15,5 +15,17 @@ public record ServicePolicyRequest(
     @NotBlank @Size(max = 2000) String summary,
     @Size(max = 12000) String bulletPointsJson,
     int displayOrder,
-    boolean published
-) {}
+    boolean published,
+    Long version
+) {
+    public ServicePolicyRequest(
+        String title,
+        String policyType,
+        String summary,
+        String bulletPointsJson,
+        int displayOrder,
+        boolean published
+    ) {
+        this(title, policyType, summary, bulletPointsJson, displayOrder, published, null);
+    }
+}

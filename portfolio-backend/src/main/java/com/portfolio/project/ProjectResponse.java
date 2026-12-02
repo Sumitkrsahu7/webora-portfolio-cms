@@ -29,7 +29,8 @@ public record ProjectResponse(
     Set<String> technologies,
     List<ProjectImageResponse> images,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static ProjectResponse from(Project p) {
         return new ProjectResponse(
@@ -56,7 +57,8 @@ public record ProjectResponse(
                 .map(ProjectImageResponse::from)
                 .toList(),
             p.getCreatedAt(),
-            p.getUpdatedAt()
+            p.getUpdatedAt(),
+            p.getVersion()
         );
     }
 }

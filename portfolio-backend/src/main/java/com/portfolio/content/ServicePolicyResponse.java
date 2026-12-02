@@ -12,7 +12,8 @@ public record ServicePolicyResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static ServicePolicyResponse from(ServicePolicy p) {
         return new ServicePolicyResponse(
@@ -24,7 +25,8 @@ public record ServicePolicyResponse(
             p.getDisplayOrder(),
             p.isPublished(),
             p.getCreatedAt(),
-            p.getUpdatedAt()
+            p.getUpdatedAt(),
+            p.getVersion()
         );
     }
 }

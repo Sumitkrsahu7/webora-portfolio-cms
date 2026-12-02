@@ -2,8 +2,10 @@ package com.portfolio.content;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.portfolio.config.BrandProperties;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -12,30 +14,95 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class InquiryNotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(InquiryNotificationService.class);
+    private static final Duration DEFAULT_CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(8);
 
     private final BrandProperties brandProperties;
     private final ObjectMapper objectMapper;
     private final boolean enabled;
     private final String webhookUrl;
+    private final Duration requestTimeout;
+    private final boolean ownsHttpClient;
+    private volatile HttpClient httpClient;
 
+    @Autowired
     public InquiryNotificationService(
         BrandProperties brandProperties,
         ObjectMapper objectMapper,
         @Value("${app.notifications.inquiry.enabled:false}") boolean enabled,
         @Value("${app.notifications.inquiry.webhook-url:}") String webhookUrl
     ) {
+        this(
+            brandProperties,
+            objectMapper,
+            enabled,
+            webhookUrl,
+            null,
+            DEFAULT_REQUEST_TIMEOUT,
+            true
+        );
+    }
+
+    public InquiryNotificationService(
+        BrandProperties brandProperties,
+        ObjectMapper objectMapper,
+        boolean enabled,
+        String webhookUrl,
+        HttpClient httpClient,
+        Duration requestTimeout
+    ) {
+        this(brandProperties, objectMapper, enabled, webhookUrl, httpClient, requestTimeout, false);
+    }
+
+    private InquiryNotificationService(
+        BrandProperties brandProperties,
+        ObjectMapper objectMapper,
+        boolean enabled,
+        String webhookUrl,
+        HttpClient httpClient,
+        Duration requestTimeout,
+        boolean ownsHttpClient
+    ) {
         this.brandProperties = brandProperties;
         this.objectMapper = objectMapper;
         this.enabled = enabled;
         this.webhookUrl = webhookUrl == null ? "" : webhookUrl.trim();
+        this.httpClient = httpClient;
+        this.requestTimeout = requestTimeout != null ? requestTimeout : DEFAULT_REQUEST_TIMEOUT;
+        this.ownsHttpClient = ownsHttpClient;
+    }
+
+    @PreDestroy
+    void shutdownHttpClient() {
+        HttpClient client = this.httpClient;
+        if (ownsHttpClient && client != null) {
+            client.close();
+        }
+    }
+
+    private HttpClient resolveHttpClient() {
+        HttpClient existing = this.httpClient;
+        if (existing != null) {
+            return existing;
+        }
+        synchronized (this) {
+            if (this.httpClient == null) {
+                this.httpClient = HttpClient.newBuilder()
+                    .connectTimeout(DEFAULT_CONNECT_TIMEOUT)
+                    .build();
+            }
+            return this.httpClient;
+        }
     }
 
     /**
@@ -65,6 +132,19 @@ public class InquiryNotificationService {
             return;
         }
 
+        URI targetUri;
+        try {
+            targetUri = URI.create(webhookUrl);
+            String scheme = targetUri.getScheme() == null ? "" : targetUri.getScheme().toLowerCase(Locale.ROOT);
+            if (!"https".equals(scheme) && !"http".equals(scheme)) {
+                log.warn("Inquiry notification webhook has unsupported URI scheme for ref={}", refCode);
+                return;
+            }
+        } catch (IllegalArgumentException ex) {
+            log.warn("Inquiry notification webhook URL configuration is invalid for ref={}", refCode);
+            return;
+        }
+
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("brand", brandProperties.getName());
@@ -83,21 +163,24 @@ public class InquiryNotificationService {
 
             String json = objectMapper.writeValueAsString(payload);
             HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(webhookUrl))
-                .timeout(Duration.ofSeconds(8))
+                .uri(targetUri)
+                .timeout(requestTimeout)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
 
-            HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = resolveHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) {
                 log.warn("Inquiry webhook returned HTTP {} for ref={}", response.statusCode(), refCode);
             }
+        } catch (HttpTimeoutException ex) {
+            log.warn("Inquiry webhook timed out for ref={}", refCode);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            log.warn("Inquiry webhook delivery interrupted for ref={}", refCode);
         } catch (Exception ex) {
-            log.warn("Failed to deliver inquiry notification for ref={}: {}", refCode, ex.getMessage());
+            // Log exception type only so webhook URL query tokens or credentials are never exposed.
+            log.warn("Failed to deliver inquiry notification for ref={} ({})", refCode, ex.getClass().getSimpleName());
         }
     }
 }

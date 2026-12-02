@@ -11,6 +11,7 @@ import {
 import {
   getExperiences,
   getProfile,
+  resolveDocumentUrl,
   subscribeApiCache,
   type Experience,
   type SiteProfile,
@@ -82,7 +83,7 @@ export default function ExperiencePage() {
           </Link>
           {isSafeExternalUrl(profile?.resumeUrl, true) && (
             <a
-              href={profile!.resumeUrl!.trim()}
+              href={resolveDocumentUrl(profile?.resumeUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="button secondary"

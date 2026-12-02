@@ -6,6 +6,14 @@ import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { ADMIN_BRAND } from './brand.config';
 import { ADMIN_TOKEN_KEY, AdminSessionService } from './admin-session.service';
+import {
+  DifferentiatorPillarItem,
+  normalizeProjectGallery,
+  parseDifferentiatorsJson,
+  resolveAdminAssetUrl,
+  serializeDifferentiatorsJson,
+  utf8ByteLength
+} from './contract-utils';
 import { ExperiencesPanelComponent } from './components/experiences-panel.component';
 import { TeamMembersPanelComponent } from './components/team-members-panel.component';
 import { ProcessStepsPanelComponent } from './components/process-steps-panel.component';
@@ -40,11 +48,13 @@ interface Project {
   images?: ProjectImage[];
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 interface ProjectImage {
+  id?: string;
   imageUrl: string;
-  altText?: string;
+  altText?: string | null;
   displayOrder?: number;
 }
 
@@ -52,6 +62,10 @@ interface ProjectPage {
   content: Project[];
   totalElements: number;
   totalPages: number;
+  number?: number;
+  size?: number;
+  first?: boolean;
+  last?: boolean;
 }
 
 interface Skill {
@@ -63,6 +77,7 @@ interface Skill {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 interface ServiceItem {
@@ -83,6 +98,7 @@ interface ServiceItem {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 interface SiteProfile {
@@ -108,6 +124,7 @@ interface SiteProfile {
   footerTagline?: string;
   logoUrl?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 interface Testimonial {
@@ -125,6 +142,7 @@ interface Testimonial {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 interface Inquiry {
@@ -147,6 +165,25 @@ interface Inquiry {
   status: 'NEW' | 'READ' | 'REPLIED';
   createdAt: string;
   updatedAt: string;
+  version?: number;
+}
+
+interface InquiryPage {
+  content: Inquiry[];
+  totalElements: number;
+  totalPages: number;
+  number?: number;
+  size?: number;
+  first?: boolean;
+  last?: boolean;
+}
+
+interface InquirySummary {
+  total: number;
+  quotes: number;
+  newCount: number;
+  readCount: number;
+  repliedCount: number;
 }
 
 interface AdminProfile {
@@ -202,7 +239,18 @@ interface Administrator {
           />
 
           @if (error) {
-            <div class="alert error">{{ error }}</div>
+            <div class="alert error" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span>{{ error }}</span>
+              @if (conflictReloadPending) {
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="reloadConflictedView()"
+                >
+                  Reload latest version
+                </button>
+              }
+            </div>
           }
 
           <button class="primary full" type="submit" [disabled]="busy">
@@ -415,7 +463,18 @@ interface Administrator {
           </header>
 
           @if (error) {
-            <div class="alert error">{{ error }}</div>
+            <div class="alert error" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span>{{ error }}</span>
+              @if (conflictReloadPending) {
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="reloadConflictedView()"
+                >
+                  Reload latest version
+                </button>
+              }
+            </div>
           }
 
           @if (success) {
@@ -440,7 +499,7 @@ interface Administrator {
             <section class="stats-grid">
               <article class="stat-card">
                 <span>TOTAL PROJECTS</span>
-                <strong>{{ projects.length }}</strong>
+                <strong>{{ overviewProjectsTotal }}</strong>
                 <small>{{ publishedCount }} published · {{ draftCount }} drafts</small>
               </article>
 
@@ -470,8 +529,8 @@ interface Administrator {
 
               <article class="stat-card">
                 <span>TOTAL INQUIRIES</span>
-                <strong>{{ inquiries.length }}</strong>
-                <small>{{ newInquiriesCount }} awaiting attention</small>
+                <strong>{{ inquirySummary.total }}</strong>
+                <small>{{ inquirySummary.newCount }} awaiting attention</small>
               </article>
             </section>
 
@@ -547,14 +606,14 @@ interface Administrator {
   </button>
 </section>
 
-@if (inquiries.length === 0) {
+@if (overviewInquiries.length === 0) {
   <div class="empty-state">
     No inquiries received yet. Messages submitted through your contact form
     will appear here.
   </div>
 } @else {
   <div class="project-list">
-    @for (item of recentInquiries; track item.id) {
+    @for (item of overviewInquiries; track item.id) {
       <div class="project-row">
         <div class="project-thumb">
           <span>✉</span>
@@ -611,6 +670,7 @@ interface Administrator {
 
               <select
                 [(ngModel)]="statusFilter"
+                (ngModelChange)="onProjectStatusFilterChange()"
                 name="statusFilter"
               >
                 <option value="ALL">All statuses</option>
@@ -718,10 +778,43 @@ interface Administrator {
                 </table>
               </div>
 
-              <p class="result-count">
-                Showing {{ filteredProjects.length }} of
-                {{ projects.length }} projects
-              </p>
+              <div class="pagination-bar">
+                <p class="result-count">
+                  Showing {{ filteredProjects.length }} on page {{ projectPage + 1 }} of {{ Math.max(projectTotalPages, 1) }}
+                  ({{ projectTotalElements }} total projects)
+                </p>
+
+                <div class="pagination-controls">
+                  <select
+                    aria-label="Projects per page"
+                    [(ngModel)]="projectPageSize"
+                    (ngModelChange)="onProjectPageSizeChange()"
+                    name="projectPageSize"
+                  >
+                    <option [ngValue]="10">10 / page</option>
+                    <option [ngValue]="20">20 / page</option>
+                    <option [ngValue]="50">50 / page</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="changeProjectPage(-1)"
+                    [disabled]="projectPage <= 0"
+                  >
+                    ← Prev
+                  </button>
+
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="changeProjectPage(1)"
+                    [disabled]="projectTotalPages <= 1 || projectPage + 1 >= projectTotalPages"
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
             }
           }
 
@@ -757,6 +850,9 @@ interface Administrator {
                       maxlength="160"
                       placeholder="e.g. Portfolio CMS"
                     />
+                    @if (fieldErrors['title']) {
+                      <small class="field-error">{{ fieldErrors['title'] }}</small>
+                    }
                   </div>
 
                   <div class="field">
@@ -768,6 +864,9 @@ interface Administrator {
                       maxlength="180"
                       placeholder="portfolio-cms"
                     />
+                    @if (fieldErrors['slug']) {
+                      <small class="field-error">{{ fieldErrors['slug'] }}</small>
+                    }
                   </div>
 
                   <div class="field full-field">
@@ -780,6 +879,9 @@ interface Administrator {
                       rows="2"
                       placeholder="A short summary of this project"
                     ></textarea>
+                    @if (fieldErrors['shortDescription']) {
+                      <small class="field-error">{{ fieldErrors['shortDescription'] }}</small>
+                    }
                   </div>
 
                   <div class="field full-field">
@@ -922,8 +1024,107 @@ interface Administrator {
                       (ngModelChange)="imagePreview = ''"
                       placeholder="https://... or /api/public/uploads/..."
                     />
+                    @if (fieldErrors['thumbnailUrl']) {
+                      <small class="field-error">{{ fieldErrors['thumbnailUrl'] }}</small>
+                    }
                   </div>
                 </div>
+              </div>
+
+              <div class="form-panel">
+                <h3>Project gallery (optional, up to 10 screens)</h3>
+                <p class="muted" style="margin-bottom: 12px;">
+                  Add secondary screenshots shown on the case study page. Do not duplicate the main thumbnail.
+                </p>
+
+                <div class="gallery-toolbar">
+                  <div class="field gallery-url-input">
+                    <label>Gallery image URL</label>
+                    <input
+                      name="newGalleryImageUrl"
+                      [(ngModel)]="newGalleryImageUrl"
+                      placeholder="https://... or /api/public/uploads/..."
+                    />
+                  </div>
+
+                  <div class="field gallery-url-input">
+                    <label>Caption / Alt text</label>
+                    <input
+                      name="newGalleryAltText"
+                      [(ngModel)]="newGalleryAltText"
+                      maxlength="200"
+                      placeholder="Dashboard analytics view"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    class="secondary"
+                    (click)="addGalleryImageByUrl()"
+                    [disabled]="(form.images?.length || 0) >= 10 || !newGalleryImageUrl.trim()"
+                  >
+                    ＋ Add image
+                  </button>
+
+                  <label class="secondary" style="cursor: pointer; padding: 8px 12px; display: inline-flex; align-items: center;">
+                    <span>{{ galleryUploading ? 'Uploading...' : 'Upload file' }}</span>
+                    <input
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+                      (change)="onGalleryFileSelected($event)"
+                      [disabled]="galleryUploading || (form.images?.length || 0) >= 10"
+                      style="display: none;"
+                    />
+                  </label>
+                </div>
+
+                @if ((form.images?.length || 0) > 0) {
+                  <div class="gallery-list">
+                    @for (img of form.images; track img.imageUrl; let i = $index) {
+                      <div class="gallery-item-card">
+                        <img
+                          class="gallery-item-thumb"
+                          [src]="assetUrl(img.imageUrl)"
+                          [alt]="img.altText || 'Gallery image'"
+                        />
+                        <div class="gallery-item-fields">
+                          <span class="gallery-item-url">{{ img.imageUrl }}</span>
+                          <input
+                            [name]="'galleryAlt_' + i"
+                            [(ngModel)]="img.altText"
+                            maxlength="200"
+                            placeholder="Optional caption / alt text"
+                          />
+                        </div>
+                        <div class="gallery-item-actions">
+                          <button
+                            type="button"
+                            class="text-button"
+                            (click)="moveGalleryImage(i, -1)"
+                            [disabled]="i === 0"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            class="text-button"
+                            (click)="moveGalleryImage(i, 1)"
+                            [disabled]="i === (form.images?.length || 1) - 1"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            class="danger-button"
+                            (click)="removeGalleryImage(i)"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
 
               <div class="form-panel">
@@ -995,7 +1196,18 @@ interface Administrator {
               </div>
 
               @if (error) {
-                <div class="alert error">{{ error }}</div>
+                <div class="alert error" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                  <span>{{ error }}</span>
+                  @if (conflictReloadPending) {
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="reloadConflictedView()"
+                    >
+                      Reload latest version
+                    </button>
+                  }
+                </div>
               }
 
               <div class="form-actions">
@@ -1804,7 +2016,38 @@ interface Administrator {
               [(ngModel)]="profileForm.websiteUrl"
               placeholder="https://..."
             />
+            @if (fieldErrors['websiteUrl']) {
+              <small class="field-error">{{ fieldErrors['websiteUrl'] }}</small>
+            }
           </div>
+        </div>
+
+        <h3>About page pillars (optional, up to 4 cards)</h3>
+
+        <div class="pillars-editor-grid">
+          @for (pillar of profilePillars; track $index; let i = $index) {
+            <div class="pillar-editor-card">
+              <div class="field">
+                <label>Pillar {{ pillar.code }} Title</label>
+                <input
+                  [name]="'pillarTitle_' + i"
+                  [(ngModel)]="pillar.title"
+                  maxlength="120"
+                  placeholder="e.g. Transparent INR Scoping"
+                />
+              </div>
+              <div class="field">
+                <label>Description</label>
+                <textarea
+                  [name]="'pillarDesc_' + i"
+                  [(ngModel)]="pillar.description"
+                  rows="2"
+                  maxlength="500"
+                  placeholder="Concise explanation shown on the About page..."
+                ></textarea>
+              </div>
+            </div>
+          }
         </div>
 
         <div class="form-actions">
@@ -2073,16 +2316,23 @@ interface Administrator {
       <input
         type="text"
         [(ngModel)]="inquirySearchTerm"
+        (ngModelChange)="onInquirySearchChange()"
         placeholder="Search by name, email, company, package or subject..."
       />
 
-      <select [(ngModel)]="inquiryTypeFilter">
+      <select
+        [(ngModel)]="inquiryTypeFilter"
+        (ngModelChange)="onInquiryFilterChange()"
+      >
         <option value="ALL">All types</option>
         <option value="QUOTE">Quote requests</option>
         <option value="GENERAL">General inquiries</option>
       </select>
 
-      <select [(ngModel)]="inquiryFilter">
+      <select
+        [(ngModel)]="inquiryFilter"
+        (ngModelChange)="onInquiryFilterChange()"
+      >
         <option value="ALL">All statuses</option>
         <option value="NEW">New</option>
         <option value="READ">Read</option>
@@ -2093,29 +2343,29 @@ interface Administrator {
     <div class="inquiry-summary">
       <div class="inquiry-stat">
         <span>Total</span>
-        <strong>{{ inquiries.length }}</strong>
+        <strong>{{ inquirySummary.total }}</strong>
       </div>
       <div class="inquiry-stat">
         <span>Quotes</span>
-        <strong>{{ quoteInquiriesCount }}</strong>
+        <strong>{{ inquirySummary.quotes }}</strong>
       </div>
       <div class="inquiry-stat">
         <span>New</span>
-        <strong>{{ newInquiriesCount }}</strong>
+        <strong>{{ inquirySummary.newCount }}</strong>
       </div>
       <div class="inquiry-stat">
         <span>Read</span>
-        <strong>{{ readInquiriesCount }}</strong>
+        <strong>{{ inquirySummary.readCount }}</strong>
       </div>
       <div class="inquiry-stat">
         <span>Replied</span>
-        <strong>{{ repliedInquiriesCount }}</strong>
+        <strong>{{ inquirySummary.repliedCount }}</strong>
       </div>
     </div>
 
     @if (contentLoading) {
       <div class="empty-state">Loading inquiries...</div>
-    } @else if (filteredInquiries.length === 0) {
+    } @else if (inquiries.length === 0) {
       <div class="empty-state">
         <h3>No inquiries found</h3>
         <p>Messages and quote requests submitted through your website will appear here.</p>
@@ -2123,7 +2373,7 @@ interface Administrator {
     } @else {
       <div class="inquiry-list">
 
-        @for (item of filteredInquiries; track item.id) {
+        @for (item of inquiries; track item.id) {
           <article
             class="inquiry-card"
             [class.inquiry-selected]="selectedInquiryId === item.id"
@@ -2289,6 +2539,44 @@ interface Administrator {
         }
 
       </div>
+
+      <div class="pagination-bar">
+        <p class="result-count">
+          Showing {{ inquiries.length }} on page {{ inquiryPage + 1 }} of {{ Math.max(inquiryTotalPages, 1) }}
+          ({{ inquiryTotalElements }} matching inquiries)
+        </p>
+
+        <div class="pagination-controls">
+          <select
+            aria-label="Inquiries per page"
+            [(ngModel)]="inquiryPageSize"
+            (ngModelChange)="onInquiryPageSizeChange()"
+            name="inquiryPageSize"
+          >
+            <option [ngValue]="10">10 / page</option>
+            <option [ngValue]="20">20 / page</option>
+            <option [ngValue]="50">50 / page</option>
+          </select>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="changeInquiryPage(-1)"
+            [disabled]="inquiryPage <= 0"
+          >
+            ← Prev
+          </button>
+
+          <button
+            type="button"
+            class="secondary"
+            (click)="changeInquiryPage(1)"
+            [disabled]="inquiryTotalPages <= 1 || inquiryPage + 1 >= inquiryTotalPages"
+          >
+            Next →
+          </button>
+        </div>
+      </div>
     }
 
   </section>
@@ -2341,6 +2629,9 @@ interface Administrator {
                     maxlength="255"
                     required
                   />
+                  @if (fieldErrors['email']) {
+                    <small class="field-error">{{ fieldErrors['email'] }}</small>
+                  }
 
                   <label for="administratorPassword">Temporary password</label>
                   <input
@@ -2354,6 +2645,9 @@ interface Administrator {
                     maxlength="64"
                     required
                   />
+                  @if (fieldErrors['password']) {
+                    <small class="field-error">{{ fieldErrors['password'] }}</small>
+                  }
 
                   <p class="administrator-help">
                     Share the password securely with the new administrator.
@@ -2518,12 +2812,34 @@ export class AppComponent {
     }
   }
 
+  readonly Math = Math;
+
   projects: Project[] = [];
+  overviewProjects: Project[] = [];
+  overviewProjectsTotal = 0;
+  projectPage = 0;
+  projectPageSize = 10;
+  projectTotalElements = 0;
+  projectTotalPages = 0;
   skills: Skill[] = [];
   services: ServiceItem[] = [];
   profileForm: SiteProfile = this.emptyProfile();
+  profilePillars: DifferentiatorPillarItem[] = parseDifferentiatorsJson(null);
   testimonials: Testimonial[] = [];
   inquiries: Inquiry[] = [];
+  overviewInquiries: Inquiry[] = [];
+  inquiryPage = 0;
+  inquiryPageSize = 20;
+  inquiryTotalElements = 0;
+  inquiryTotalPages = 0;
+  inquirySummary: InquirySummary = {
+    total: 0,
+    quotes: 0,
+    newCount: 0,
+    readCount: 0,
+    repliedCount: 0
+  };
+  private inquirySearchTimer: ReturnType<typeof setTimeout> | null = null;
   inquirySearchTerm = '';
   inquiryFilter = 'ALL';
   inquiryTypeFilter: 'ALL' | 'QUOTE' | 'GENERAL' = 'ALL';
@@ -2544,6 +2860,8 @@ testimonialFilter = 'ALL';
 
   error = '';
   success = '';
+  conflictReloadPending = false;
+  fieldErrors: Record<string, string> = {};
 
   searchTerm = '';
   statusFilter = 'ALL';
@@ -2558,6 +2876,9 @@ testimonialFilter = 'ALL';
   selectedFile: File | null = null;
   imagePreview = '';
   technologyText = '';
+  newGalleryImageUrl = '';
+  newGalleryAltText = '';
+  galleryUploading = false;
 
   showSkillForm = false;
   showServiceForm = false;
@@ -2624,23 +2945,24 @@ testimonialFilter = 'ALL';
 loadOverviewData(): void {
   if (!this.token) return;
 
-  this.loadProjects();
+  this.loadProjectsOverview();
   this.loadSkills();
   this.loadServices();
   this.loadTestimonials();
-  this.loadInquiries();
+  this.loadInquiriesSummary();
+  this.loadOverviewInquiries();
 }
 
   get publishedCount(): number {
-    return this.projects.filter(p => p.status === 'PUBLISHED').length;
+    return this.overviewProjects.filter(p => p.status === 'PUBLISHED').length;
   }
 
   get draftCount(): number {
-    return this.projects.filter(p => p.status === 'DRAFT').length;
+    return this.overviewProjects.filter(p => p.status === 'DRAFT').length;
   }
 
   get featuredCount(): number {
-    return this.projects.filter(p => p.featured).length;
+    return this.overviewProjects.filter(p => p.featured).length;
   }
 
   get publishedSkillsCount(): number {
@@ -2837,6 +3159,22 @@ get repliedInquiriesCount(): number {
     this.services = [];
     this.testimonials = [];
     this.inquiries = [];
+    this.overviewInquiries = [];
+    this.inquiryPage = 0;
+    this.inquiryPageSize = 20;
+    this.inquiryTotalElements = 0;
+    this.inquiryTotalPages = 0;
+    this.inquirySummary = {
+      total: 0,
+      quotes: 0,
+      newCount: 0,
+      readCount: 0,
+      repliedCount: 0
+    };
+    if (this.inquirySearchTimer) {
+      clearTimeout(this.inquirySearchTimer);
+      this.inquirySearchTimer = null;
+    }
     this.administrators = [];
 
     this.form = this.emptyProject();
@@ -2880,10 +3218,34 @@ get repliedInquiriesCount(): number {
     this.administratorSaving = false;
     this.error = sessionMessage;
     this.success = '';
+    this.conflictReloadPending = false;
 
     if (typeof window !== 'undefined' && window.history?.replaceState) {
       window.history.replaceState(null, '', window.location.pathname);
     }
+  }
+
+  loadProjectsOverview(): void {
+    if (!this.token) return;
+
+    this.loading = true;
+    this.http.get<ProjectPage>(
+      `${API_URL}/admin/projects?page=0&size=100`,
+      { headers: this.authHeaders() }
+    ).subscribe({
+      next: response => {
+        this.overviewProjects = response.content || [];
+        this.overviewProjectsTotal = response.totalElements ?? this.overviewProjects.length;
+        if (this.view === 'overview') {
+          this.projects = this.overviewProjects;
+        }
+        this.loading = false;
+      },
+      error: err => {
+        this.loading = false;
+        this.error = this.errorMessage(err, 'Could not load projects.');
+      }
+    });
   }
 
   loadProjects(): void {
@@ -2892,26 +3254,52 @@ get repliedInquiriesCount(): number {
     this.loading = true;
     this.error = '';
 
+    const statusParam =
+      this.statusFilter === 'PUBLISHED' || this.statusFilter === 'DRAFT'
+        ? `&status=${this.statusFilter}`
+        : '';
+
     this.http.get<ProjectPage>(
-      `${API_URL}/admin/projects?page=0&size=100`,
+      `${API_URL}/admin/projects?page=${this.projectPage}&size=${this.projectPageSize}${statusParam}`,
       { headers: this.authHeaders() }
     ).subscribe({
       next: response => {
-        this.projects = response.content || [];
+        const content = response.content || [];
+        const totalPages = response.totalPages ?? 0;
+        if (this.projectPage > 0 && content.length === 0 && totalPages > 0) {
+          this.projectPage = Math.max(0, totalPages - 1);
+          this.loadProjects();
+          return;
+        }
+        this.projects = content;
+        this.projectTotalElements = response.totalElements ?? content.length;
+        this.projectTotalPages = totalPages;
         this.loading = false;
       },
       error: err => {
         this.loading = false;
-
-        if (err.status === 401) {
-          this.logout();
-          this.error =
-            'Your session expired or access was denied. Please sign in again.';
-        } else {
-          this.error = this.errorMessage(err, 'Could not load projects.');
-        }
+        this.error = this.errorMessage(err, 'Could not load projects.');
       }
     });
+  }
+
+  onProjectStatusFilterChange(): void {
+    this.projectPage = 0;
+    this.loadProjects();
+  }
+
+  onProjectPageSizeChange(): void {
+    this.projectPage = 0;
+    this.loadProjects();
+  }
+
+  changeProjectPage(delta: number): void {
+    const next = this.projectPage + delta;
+    if (next < 0 || (this.projectTotalPages > 0 && next >= this.projectTotalPages)) {
+      return;
+    }
+    this.projectPage = next;
+    this.loadProjects();
   }
 
   navigate(
@@ -2940,6 +3328,7 @@ get repliedInquiriesCount(): number {
     this.mobileMenu = false;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
 
     if (view === 'projects') {
       this.loadProjects();
@@ -2970,6 +3359,7 @@ get repliedInquiriesCount(): number {
 
       this.selectedInquiryId = '';
 
+      this.loadInquiriesSummary();
       this.loadInquiries();
 
     }
@@ -2986,6 +3376,9 @@ get repliedInquiriesCount(): number {
     this.technologyText = '';
     this.selectedFile = null;
     this.imagePreview = '';
+    this.newGalleryImageUrl = '';
+    this.newGalleryAltText = '';
+    this.fieldErrors = {};
     this.error = '';
     this.success = '';
     this.view = 'editor';
@@ -2993,20 +3386,131 @@ get repliedInquiriesCount(): number {
 
   editProject(project: Project): void {
     this.editingId = project.id;
+    const sortedGallery = [...(project.images || [])]
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+      .map(img => ({
+        id: img.id,
+        imageUrl: img.imageUrl,
+        altText: img.altText ?? '',
+        displayOrder: img.displayOrder ?? 0
+      }));
     this.form = {
       ...project,
       clientName: project.clientName ?? '',
       roleSummary: project.roleSummary ?? '',
       problemStatement: project.problemStatement ?? '',
       solutionSummary: project.solutionSummary ?? '',
-      outcomeMetrics: project.outcomeMetrics ?? ''
+      outcomeMetrics: project.outcomeMetrics ?? '',
+      images: sortedGallery
     };
     this.technologyText = (project.technologies || []).join(', ');
     this.selectedFile = null;
     this.imagePreview = '';
+    this.newGalleryImageUrl = '';
+    this.newGalleryAltText = '';
+    this.fieldErrors = {};
     this.error = '';
     this.success = '';
     this.view = 'editor';
+  }
+
+  addGalleryImageByUrl(): void {
+    const url = this.newGalleryImageUrl.trim();
+    if (!url) return;
+    const current = this.form.images || [];
+    if (current.length >= 10) {
+      this.error = 'A project can include at most 10 gallery images.';
+      return;
+    }
+    if (this.form.thumbnailUrl && url === this.form.thumbnailUrl.trim()) {
+      this.error = 'This URL is already used as the main project thumbnail.';
+      return;
+    }
+    if (current.some(img => img.imageUrl.trim() === url)) {
+      this.error = 'This image URL is already in the project gallery.';
+      return;
+    }
+    this.error = '';
+    this.form.images = [
+      ...current,
+      {
+        imageUrl: url,
+        altText: this.newGalleryAltText.trim(),
+        displayOrder: current.length
+      }
+    ];
+    this.newGalleryImageUrl = '';
+    this.newGalleryAltText = '';
+  }
+
+  onGalleryFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] || null;
+    if (!file) return;
+
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      this.error = 'Choose a PNG, JPG or WEBP image for the gallery.';
+      input.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.error = 'Image size must not exceed 5 MB.';
+      input.value = '';
+      return;
+    }
+    if ((this.form.images?.length || 0) >= 10) {
+      this.error = 'A project can include at most 10 gallery images.';
+      input.value = '';
+      return;
+    }
+
+    this.galleryUploading = true;
+    this.error = '';
+    const data = new FormData();
+    data.append('file', file);
+
+    this.http.post<{ url: string }>(
+      `${API_URL}/admin/uploads`,
+      data,
+      { headers: this.authHeaders() }
+    ).subscribe({
+      next: res => {
+        this.galleryUploading = false;
+        const current = this.form.images || [];
+        this.form.images = [
+          ...current,
+          {
+            imageUrl: res.url,
+            altText: this.newGalleryAltText.trim(),
+            displayOrder: current.length
+          }
+        ];
+        this.newGalleryAltText = '';
+        input.value = '';
+        this.success = 'Gallery image uploaded. Save the project to keep changes.';
+      },
+      error: err => {
+        this.galleryUploading = false;
+        input.value = '';
+        this.error = this.errorMessage(err, 'Gallery image upload failed.');
+      }
+    });
+  }
+
+  moveGalleryImage(index: number, delta: number): void {
+    const current = [...(this.form.images || [])];
+    const target = index + delta;
+    if (target < 0 || target >= current.length) return;
+    const [item] = current.splice(index, 1);
+    current.splice(target, 0, item);
+    this.form.images = current.map((entry, idx) => ({ ...entry, displayOrder: idx }));
+  }
+
+  removeGalleryImage(index: number): void {
+    const current = [...(this.form.images || [])];
+    current.splice(index, 1);
+    this.form.images = current.map((entry, idx) => ({ ...entry, displayOrder: idx }));
   }
 
   onFileSelected(event: Event): void {
@@ -3117,10 +3621,14 @@ get repliedInquiriesCount(): number {
       technologies: this.technologyText
         .split(',')
         .map(value => value.trim())
-        .filter(Boolean)
+        .filter(Boolean),
+      images: normalizeProjectGallery(this.form.images),
+      version: this.editingId ? (this.form.version ?? null) : null
     };
 
     this.busy = true;
+    this.conflictReloadPending = false;
+    this.fieldErrors = {};
 
     const request = this.editingId
       ? this.http.put<Project>(
@@ -3137,6 +3645,8 @@ get repliedInquiriesCount(): number {
     request.subscribe({
       next: () => {
         this.busy = false;
+        this.conflictReloadPending = false;
+        this.fieldErrors = {};
 
         this.success = this.editingId
           ? 'Project updated successfully.'
@@ -3144,9 +3654,12 @@ get repliedInquiriesCount(): number {
 
         this.view = 'projects';
         this.loadProjects();
+        this.loadProjectsOverview();
       },
       error: err => {
         this.busy = false;
+        this.conflictReloadPending = err?.status === 409;
+        this.fieldErrors = this.adminSession.extractFieldErrors(err);
         this.error = this.errorMessage(err, 'Could not save the project.');
       }
     });
@@ -3164,17 +3677,20 @@ get repliedInquiriesCount(): number {
       return;
     }
 
+    this.conflictReloadPending = false;
     this.http.patch<Project>(
       `${API_URL}/admin/projects/${project.id}/status`,
-      { status: newStatus },
+      { status: newStatus, version: project.version ?? null },
       { headers: this.authHeaders() }
     ).subscribe({
       next: () => {
         this.success =
           `Project ${newStatus.toLowerCase()} successfully.`;
         this.loadProjects();
+        this.loadProjectsOverview();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.errorMessage(
           err,
           'Could not change project status.'
@@ -3199,6 +3715,7 @@ get repliedInquiriesCount(): number {
       next: () => {
         this.success = 'Project deleted successfully.';
         this.loadProjects();
+        this.loadProjectsOverview();
       },
       error: err => {
         this.error = this.errorMessage(
@@ -3292,10 +3809,12 @@ get repliedInquiriesCount(): number {
       category: this.skillForm.category?.trim() || null,
       proficiency,
       displayOrder: Number(this.skillForm.displayOrder) || 0,
-      published: this.skillForm.published
+      published: this.skillForm.published,
+      version: this.editingSkillId ? (this.skillForm.version ?? null) : null
     };
 
     this.busy = true;
+    this.conflictReloadPending = false;
 
     const request = this.editingSkillId
       ? this.http.put<Skill>(
@@ -3312,6 +3831,7 @@ get repliedInquiriesCount(): number {
     request.subscribe({
       next: () => {
         this.busy = false;
+        this.conflictReloadPending = false;
 
         this.success = this.editingSkillId
           ? 'Skill updated successfully.'
@@ -3322,6 +3842,7 @@ get repliedInquiriesCount(): number {
       },
       error: err => {
         this.busy = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.errorMessage(err, 'Could not save the skill.');
       }
     });
@@ -3335,7 +3856,8 @@ get repliedInquiriesCount(): number {
       category: skill.category,
       proficiency: skill.proficiency,
       displayOrder: skill.displayOrder,
-      published
+      published,
+      version: skill.version ?? null
     };
 
     this.http.put(
@@ -3504,10 +4026,12 @@ editService(service: ServiceItem): void {
       startingPriceLabel: this.serviceForm.startingPriceLabel?.trim() || null,
       deliveryTimeline: this.serviceForm.deliveryTimeline?.trim() || null,
       ctaLabel: this.serviceForm.ctaLabel?.trim() || null,
-      overviewDetails: this.serviceForm.overviewDetails?.trim() || null
+      overviewDetails: this.serviceForm.overviewDetails?.trim() || null,
+      version: this.editingServiceId ? (this.serviceForm.version ?? null) : null
     };
 
     this.busy = true;
+    this.conflictReloadPending = false;
 
     const request = this.editingServiceId
       ? this.http.put<ServiceItem>(
@@ -3524,6 +4048,7 @@ editService(service: ServiceItem): void {
     request.subscribe({
       next: () => {
         this.busy = false;
+        this.conflictReloadPending = false;
 
         this.success = this.editingServiceId
           ? 'Service updated successfully.'
@@ -3534,6 +4059,7 @@ editService(service: ServiceItem): void {
       },
       error: err => {
         this.busy = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.errorMessage(err, 'Could not save the service.');
       }
     });
@@ -3556,7 +4082,8 @@ editService(service: ServiceItem): void {
       startingPriceLabel: service.startingPriceLabel || null,
       deliveryTimeline: service.deliveryTimeline || null,
       ctaLabel: service.ctaLabel || null,
-      overviewDetails: service.overviewDetails || null
+      overviewDetails: service.overviewDetails || null,
+      version: service.version ?? null
     };
 
     this.http.put(
@@ -3858,6 +4385,7 @@ loadProfile(): void {
         logoUrl: response.logoUrl ?? ''
       };
 
+      this.profilePillars = parseDifferentiatorsJson(this.profileForm.differentiatorsJson);
       this.contentLoading = false;
     },
     error: err => {
@@ -3874,30 +4402,36 @@ saveProfile(): void {
   this.busy = true;
   this.error = '';
   this.success = '';
+  this.fieldErrors = {};
+
+  const differentiatorsJson = serializeDifferentiatorsJson(this.profilePillars);
+  this.profileForm.differentiatorsJson = differentiatorsJson || '';
 
   const payload = {
     name: this.profileForm.name.trim(),
-    headline: this.profileForm.headline,
-    bio: this.profileForm.bio,
-    email: this.profileForm.email || null,
-    phone: this.profileForm.phone,
-    location: this.profileForm.location,
-    avatarUrl: this.profileForm.avatarUrl,
-    resumeUrl: this.profileForm.resumeUrl,
-    githubUrl: this.profileForm.githubUrl,
-    linkedinUrl: this.profileForm.linkedinUrl,
-    websiteUrl: this.profileForm.websiteUrl,
-    companyTagline: this.profileForm.companyTagline || null,
-    companyStory: this.profileForm.companyStory || null,
-    differentiatorsJson: this.profileForm.differentiatorsJson || null,
+    headline: this.profileForm.headline?.trim() || null,
+    bio: this.profileForm.bio?.trim() || null,
+    email: this.profileForm.email?.trim() || null,
+    phone: this.profileForm.phone?.trim() || null,
+    location: this.profileForm.location?.trim() || null,
+    avatarUrl: this.profileForm.avatarUrl?.trim() || null,
+    resumeUrl: this.profileForm.resumeUrl?.trim() || null,
+    githubUrl: this.profileForm.githubUrl?.trim() || null,
+    linkedinUrl: this.profileForm.linkedinUrl?.trim() || null,
+    websiteUrl: this.profileForm.websiteUrl?.trim() || null,
+    companyTagline: this.profileForm.companyTagline?.trim() || null,
+    companyStory: this.profileForm.companyStory?.trim() || null,
+    differentiatorsJson,
     whatsappNumber: this.profileForm.whatsappNumber?.trim() || null,
     supportEmail: this.profileForm.supportEmail?.trim() || null,
     businessHours: this.profileForm.businessHours?.trim() || null,
     responseSla: this.profileForm.responseSla?.trim() || null,
     footerTagline: this.profileForm.footerTagline?.trim() || null,
-    logoUrl: this.profileForm.logoUrl?.trim() || null
+    logoUrl: this.profileForm.logoUrl?.trim() || null,
+    version: this.profileForm.version ?? null
   };
 
+  this.conflictReloadPending = false;
   this.http.put<SiteProfile>(
     `${API_URL}/admin/profile`,
     payload,
@@ -3908,12 +4442,17 @@ saveProfile(): void {
         ...this.profileForm,
         ...response
       };
+      this.profilePillars = parseDifferentiatorsJson(response.differentiatorsJson);
 
       this.busy = false;
+      this.conflictReloadPending = false;
+      this.fieldErrors = {};
       this.success = 'Profile updated successfully.';
     },
     error: err => {
       this.busy = false;
+      this.conflictReloadPending = err?.status === 409;
+      this.fieldErrors = this.adminSession.extractFieldErrors(err);
       this.error = this.errorMessage(
         err,
         'Could not save profile.'
@@ -4042,9 +4581,11 @@ saveTestimonial(): void {
     thumbnailUrl: isVideo ? (this.testimonialForm.thumbnailUrl?.trim() || null) : null,
     projectTitle: this.testimonialForm.projectTitle?.trim() || null,
     displayOrder: Number(this.testimonialForm.displayOrder),
-    published: this.testimonialForm.published
+    published: this.testimonialForm.published,
+    version: this.editingTestimonialId ? (this.testimonialForm.version ?? null) : null
   };
 
+  this.conflictReloadPending = false;
   const request = this.editingTestimonialId
     ? this.http.put<Testimonial>(
         `${API_URL}/admin/testimonials/${this.editingTestimonialId}`,
@@ -4060,6 +4601,7 @@ saveTestimonial(): void {
   request.subscribe({
     next: () => {
       this.busy = false;
+      this.conflictReloadPending = false;
       this.showTestimonialForm = false;
       this.editingTestimonialId = '';
       this.testimonialForm = this.emptyTestimonial();
@@ -4068,6 +4610,7 @@ saveTestimonial(): void {
     },
     error: err => {
       this.busy = false;
+      this.conflictReloadPending = err?.status === 409;
       this.error = this.errorMessage(
         err,
         'Could not save testimonial.'
@@ -4090,7 +4633,8 @@ toggleTestimonialStatus(item: Testimonial): void {
     thumbnailUrl: item.thumbnailUrl || null,
     projectTitle: item.projectTitle || null,
     displayOrder: item.displayOrder,
-    published: !item.published
+    published: !item.published,
+    version: item.version ?? null
   };
 
   this.http.put<Testimonial>(
@@ -4167,16 +4711,127 @@ get filteredInquiries(): Inquiry[] {
   });
 }
 
+loadInquiriesSummary(): void {
+  if (!this.token) return;
+
+  this.http.get<InquirySummary>(
+    `${API_URL}/admin/inquiries/summary`,
+    { headers: this.authHeaders() }
+  ).subscribe({
+    next: summary => {
+      if (summary) {
+        this.inquirySummary = {
+          total: summary.total ?? 0,
+          quotes: summary.quotes ?? 0,
+          newCount: summary.newCount ?? 0,
+          readCount: summary.readCount ?? 0,
+          repliedCount: summary.repliedCount ?? 0
+        };
+      }
+    },
+    error: err => {
+      if (err.status === 401) {
+        this.logout();
+        this.error = 'Your session expired. Please sign in again.';
+      }
+    }
+  });
+}
+
+loadOverviewInquiries(): void {
+  if (!this.token) return;
+
+  this.http.get<InquiryPage | Inquiry[]>(
+    `${API_URL}/admin/inquiries?page=0&size=5`,
+    { headers: this.authHeaders() }
+  ).subscribe({
+    next: response => {
+      const items = Array.isArray(response)
+        ? response
+        : response?.content || [];
+      this.overviewInquiries = items.slice(0, 5);
+    },
+    error: err => {
+      if (err.status === 401) {
+        this.logout();
+        this.error = 'Your session expired. Please sign in again.';
+      }
+    }
+  });
+}
+
+onInquirySearchChange(): void {
+  if (this.inquirySearchTimer) {
+    clearTimeout(this.inquirySearchTimer);
+  }
+  this.inquirySearchTimer = setTimeout(() => {
+    this.inquiryPage = 0;
+    this.loadInquiries();
+  }, 250);
+}
+
+onInquiryFilterChange(): void {
+  this.inquiryPage = 0;
+  this.loadInquiries();
+}
+
+onInquiryPageSizeChange(): void {
+  this.inquiryPage = 0;
+  this.loadInquiries();
+}
+
+changeInquiryPage(delta: number): void {
+  const next = this.inquiryPage + delta;
+  if (next < 0 || (this.inquiryTotalPages > 0 && next >= this.inquiryTotalPages)) {
+    return;
+  }
+  this.inquiryPage = next;
+  this.loadInquiries();
+}
+
 loadInquiries(): void {
   this.contentLoading = true;
   this.error = '';
 
-  this.http.get<Inquiry[]>(
-    `${API_URL}/admin/inquiries`,
+  const params = new URLSearchParams();
+  params.set('page', String(this.inquiryPage));
+  params.set('size', String(this.inquiryPageSize));
+  if (this.inquiryFilter !== 'ALL') {
+    params.set('status', this.inquiryFilter);
+  }
+  if (this.inquiryTypeFilter !== 'ALL') {
+    params.set('inquiryType', this.inquiryTypeFilter);
+  }
+  const term = this.inquirySearchTerm.trim();
+  if (term) {
+    params.set('search', term);
+  }
+
+  this.http.get<InquiryPage | Inquiry[]>(
+    `${API_URL}/admin/inquiries?${params.toString()}`,
     { headers: this.authHeaders() }
   ).subscribe({
     next: response => {
-      this.inquiries = response || [];
+      const content = Array.isArray(response)
+        ? response
+        : response?.content || [];
+      const totalPages = Array.isArray(response)
+        ? (content.length > 0 ? 1 : 0)
+        : (response?.totalPages ?? 0);
+      const totalElements = Array.isArray(response)
+        ? content.length
+        : (response?.totalElements ?? content.length);
+
+      if (this.inquiryPage > 0 && content.length === 0 && totalPages > 0) {
+        this.inquiryPage = Math.max(0, totalPages - 1);
+        this.loadInquiries();
+        return;
+      }
+
+      this.inquiries = content;
+      this.inquiryTotalPages = totalPages;
+      this.inquiryTotalElements = totalElements;
+
       const drafts: Record<string, string> = {};
       for (const item of this.inquiries) {
         drafts[item.id] = item.internalNotes || '';
@@ -4206,17 +4861,20 @@ updateInquiryStatus(
 ): void {
   this.error = '';
   this.success = '';
+  this.conflictReloadPending = false;
 
   this.http.patch(
     `${API_URL}/admin/inquiries/${inquiry.id}/status`,
-    { status },
+    { status, version: inquiry.version ?? null },
     { headers: this.authHeaders() }
   ).subscribe({
     next: () => {
       this.success = `Inquiry marked as ${status.toLowerCase()}.`;
+      this.loadInquiriesSummary();
       this.loadInquiries();
     },
     error: err => {
+      this.conflictReloadPending = err?.status === 409;
       this.error = this.errorMessage(
         err,
         'Could not update inquiry status.'
@@ -4228,11 +4886,15 @@ updateInquiryStatus(
 saveInquiryNotes(inquiry: Inquiry): void {
   this.error = '';
   this.success = '';
+  this.conflictReloadPending = false;
   this.busy = true;
 
   this.http.patch<Inquiry>(
     `${API_URL}/admin/inquiries/${inquiry.id}/notes`,
-    { internalNotes: this.inquiryNotesDraft[inquiry.id] || '' },
+    {
+      internalNotes: this.inquiryNotesDraft[inquiry.id] || '',
+      version: inquiry.version ?? null
+    },
     { headers: this.authHeaders() }
   ).subscribe({
     next: updated => {
@@ -4243,6 +4905,7 @@ saveInquiryNotes(inquiry: Inquiry): void {
     },
     error: err => {
       this.busy = false;
+      this.conflictReloadPending = err?.status === 409;
       this.error = this.errorMessage(
         err,
         'Could not save internal notes.'
@@ -4277,6 +4940,7 @@ deleteInquiry(inquiry: Inquiry): void {
         this.selectedInquiryId = '';
       }
 
+      this.loadInquiriesSummary();
       this.loadInquiries();
     },
     error: err => {
@@ -4324,17 +4988,20 @@ deleteInquiry(inquiry: Inquiry): void {
   createAdministrator(): void {
     this.error = '';
     this.success = '';
+    this.fieldErrors = {};
 
     const email = this.administratorEmail.trim().toLowerCase();
     const password = this.administratorPassword;
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.error = 'Enter a valid email address.';
+      this.fieldErrors['email'] = 'Enter a valid email address.';
+      this.error = this.fieldErrors['email'];
       return;
     }
 
-    if (password.length < 12 || password.length > 64) {
-      this.error = 'Password must contain between 12 and 64 characters.';
+    if (password.length < 12 || password.length > 64 || utf8ByteLength(password) > 72) {
+      this.fieldErrors['password'] = 'Password must be 12-64 characters and at most 72 UTF-8 bytes.';
+      this.error = this.fieldErrors['password'];
       return;
     }
 
@@ -4349,11 +5016,13 @@ deleteInquiry(inquiry: Inquiry): void {
         this.administratorEmail = '';
         this.administratorPassword = '';
         this.administratorSaving = false;
+        this.fieldErrors = {};
         this.success = 'Administrator account created successfully.';
         this.loadAdministrators();
       },
       error: err => {
         this.administratorSaving = false;
+        this.fieldErrors = this.adminSession.extractFieldErrors(err);
         this.error = this.errorMessage(
           err,
           'Could not create the administrator account.'
@@ -4402,21 +5071,119 @@ deleteInquiry(inquiry: Inquiry): void {
   // SHARED UTILITIES
 
   assetUrl(url?: string | null): string {
-  if (!url) return '';
-
-  if (/^https?:\/\//i.test(url)) {
-    return url;
+    return resolveAdminAssetUrl(url, API_ORIGIN);
   }
 
-  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
-}
+  reloadConflictedView(): void {
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
 
-  private errorMessage(err: any, fallback: string): string {
-    return (
-      err?.error?.message ||
-      err?.error?.detail ||
-      err?.message ||
-      fallback
-    );
+    if (this.view === 'editor' && this.editingId) {
+      this.http.get<Project>(
+        `${API_URL}/admin/projects/${this.editingId}`,
+        { headers: this.authHeaders() }
+      ).subscribe({
+        next: fresh => {
+          this.editProject(fresh);
+          this.success = 'Reloaded latest project version.';
+        },
+        error: err => {
+          this.error = this.errorMessage(err, 'Could not reload the latest project.');
+        }
+      });
+      return;
+    }
+
+    if (this.view === 'profile') {
+      this.loadProfile();
+      return;
+    }
+
+    if (this.view === 'projects') {
+      this.loadProjects();
+      return;
+    }
+
+    if (this.view === 'skills') {
+      const targetId = this.showSkillForm ? this.editingSkillId : '';
+      this.http.get<Skill[]>(
+        `${API_URL}/admin/skills`,
+        { headers: this.authHeaders() }
+      ).subscribe({
+        next: freshList => {
+          this.skills = freshList || [];
+          const latest = targetId ? this.skills.find(s => s.id === targetId) : undefined;
+          if (latest) {
+            this.editSkill(latest);
+            this.success = 'Reloaded latest skill version.';
+          } else {
+            this.cancelSkillForm();
+            this.success = 'Reloaded latest skills list.';
+          }
+        },
+        error: err => {
+          this.error = this.errorMessage(err, 'Could not reload latest skills.');
+        }
+      });
+      return;
+    }
+
+    if (this.view === 'services') {
+      const targetId = this.showServiceForm ? this.editingServiceId : '';
+      this.http.get<ServiceItem[]>(
+        `${API_URL}/admin/services`,
+        { headers: this.authHeaders() }
+      ).subscribe({
+        next: freshList => {
+          this.services = freshList || [];
+          const latest = targetId ? this.services.find(s => s.id === targetId) : undefined;
+          if (latest) {
+            this.editService(latest);
+            this.success = 'Reloaded latest service version.';
+          } else {
+            this.cancelServiceForm();
+            this.success = 'Reloaded latest services list.';
+          }
+        },
+        error: err => {
+          this.error = this.errorMessage(err, 'Could not reload latest services.');
+        }
+      });
+      return;
+    }
+
+    if (this.view === 'testimonials') {
+      const targetId = this.showTestimonialForm ? this.editingTestimonialId : '';
+      this.http.get<Testimonial[]>(
+        `${API_URL}/admin/testimonials`,
+        { headers: this.authHeaders() }
+      ).subscribe({
+        next: freshList => {
+          this.testimonials = freshList || [];
+          const latest = targetId ? this.testimonials.find(t => t.id === targetId) : undefined;
+          if (latest) {
+            this.editTestimonial(latest);
+            this.success = 'Reloaded latest testimonial version.';
+          } else {
+            this.cancelTestimonialEdit();
+            this.success = 'Reloaded latest testimonials list.';
+          }
+        },
+        error: err => {
+          this.error = this.errorMessage(err, 'Could not reload latest testimonials.');
+        }
+      });
+      return;
+    }
+
+    if (this.view === 'inquiries') {
+      this.loadInquiriesSummary();
+      this.loadInquiries();
+    }
+  }
+
+  private errorMessage(err: unknown, fallback: string): string {
+    return this.adminSession.extractErrorMessage(err, fallback);
   }
 }

@@ -26,7 +26,8 @@ public record SiteProfileRequest(
     @Size(max = 160) String businessHours,
     @Size(max = 160) String responseSla,
     @Size(max = 255) String footerTagline,
-    @Size(max = 2048) @OptionalSafeUrl String logoUrl
+    @Size(max = 2048) @OptionalSafeUrl String logoUrl,
+    Long version
 ) {
     public SiteProfileRequest(
         String name,
@@ -44,7 +45,37 @@ public record SiteProfileRequest(
         this(
             name, headline, bio, email, phone, location,
             avatarUrl, resumeUrl, githubUrl, linkedinUrl, websiteUrl,
-            null, null, null, null, null, null, null, null, null
+            null, null, null, null, null, null, null, null, null, null
+        );
+    }
+
+    public SiteProfileRequest(
+        String name,
+        String headline,
+        String bio,
+        String email,
+        String phone,
+        String location,
+        String avatarUrl,
+        String resumeUrl,
+        String githubUrl,
+        String linkedinUrl,
+        String websiteUrl,
+        String companyTagline,
+        String companyStory,
+        String differentiatorsJson,
+        String whatsappNumber,
+        String supportEmail,
+        String businessHours,
+        String responseSla,
+        String footerTagline,
+        String logoUrl
+    ) {
+        this(
+            name, headline, bio, email, phone, location,
+            avatarUrl, resumeUrl, githubUrl, linkedinUrl, websiteUrl,
+            companyTagline, companyStory, differentiatorsJson, whatsappNumber,
+            supportEmail, businessHours, responseSla, footerTagline, logoUrl, null
         );
     }
 }

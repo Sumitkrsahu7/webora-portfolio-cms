@@ -1,6 +1,7 @@
 
 package com.portfolio.project;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import org.hibernate.annotations.BatchSize;
 import java.time.Instant;
@@ -14,7 +15,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "projects")
 @BatchSize(size = 25)
-public class Project {
+public class Project extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -94,6 +95,10 @@ public class Project {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     protected Project() {
     }
@@ -178,6 +183,7 @@ public class Project {
         if (newImages != null) {
             newImages.forEach(this::addImage);
         }
+        this.updatedAt = Instant.now();
     }
 
     public UUID getId() {
@@ -266,5 +272,9 @@ public class Project {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Long getVersion() {
+        return version;
     }
 }

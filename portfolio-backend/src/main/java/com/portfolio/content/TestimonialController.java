@@ -12,25 +12,34 @@ import java.util.UUID;
 public class TestimonialController {
 
     private final TestimonialRepository repository;
+    private final ContentManagementService contentService;
 
-    public TestimonialController(TestimonialRepository repository) {
+    public TestimonialController(
+        TestimonialRepository repository,
+        ContentManagementService contentService
+    ) {
         this.repository = repository;
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/testimonials")
     public List<TestimonialResponse> getPublicTestimonials() {
-        return repository.findByPublishedTrueOrderByDisplayOrderAscCreatedAtDesc()
-            .stream()
-            .map(TestimonialResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findByPublishedTrueOrderByDisplayOrderAscCreatedAtDesc()
+                .stream()
+                .map(TestimonialResponse::from)
+                .toList()
+        );
     }
 
     @GetMapping("/api/admin/testimonials")
     public List<TestimonialResponse> getAdminTestimonials() {
-        return repository.findAllByOrderByDisplayOrderAscCreatedAtDesc()
-            .stream()
-            .map(TestimonialResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findAllByOrderByDisplayOrderAscCreatedAtDesc()
+                .stream()
+                .map(TestimonialResponse::from)
+                .toList()
+        );
     }
 
     @PostMapping("/api/admin/testimonials")
@@ -38,8 +47,7 @@ public class TestimonialController {
     public TestimonialResponse create(
         @Valid @RequestBody TestimonialRequest request
     ) {
-        Testimonial item = Testimonial.create(UUID.randomUUID(), request);
-        return TestimonialResponse.from(repository.save(item));
+        return contentService.createTestimonial(request);
     }
 
     @PutMapping("/api/admin/testimonials/{id}")
@@ -47,24 +55,12 @@ public class TestimonialController {
         @PathVariable UUID id,
         @Valid @RequestBody TestimonialRequest request
     ) {
-        Testimonial item = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Testimonial not found"
-            ));
-
-        item.update(request);
-        return TestimonialResponse.from(repository.save(item));
+        return contentService.updateTestimonial(id, request);
     }
 
     @DeleteMapping("/api/admin/testimonials/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Testimonial not found"
-            );
-        }
-
-        repository.deleteById(id);
+        contentService.deleteTestimonial(id);
     }
 }

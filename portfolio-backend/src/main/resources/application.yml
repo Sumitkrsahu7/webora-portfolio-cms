@@ -1,11 +1,14 @@
 server:
   port: ${PORT:8080}
+  shutdown: graceful
   forward-headers-strategy: native
   tomcat:
     max-http-form-post-size: 2MB
     max-swallow-size: 7MB
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   servlet:
     multipart:
       max-file-size: 5MB
@@ -14,8 +17,8 @@ spring:
     name: portfolio-backend
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:sqlserver://localhost:1433;databaseName=PortfolioCMS;encrypt=true;trustServerCertificate=true}
-    username: ${SPRING_DATASOURCE_USERNAME:portfolio_app}
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
 
@@ -31,7 +34,7 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: ${HIBERNATE_FORMAT_SQL:false}
 
   flyway:
     enabled: true
@@ -68,15 +71,28 @@ app:
     enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    role: ${BOOTSTRAP_ADMIN_ROLE:SUPER_ADMIN}
+
+  security:
+    login-rate-limit:
+      account-max-attempts: ${LOGIN_RATE_LIMIT_ACCOUNT_MAX:5}
+      ip-max-attempts: ${LOGIN_RATE_LIMIT_IP_MAX:15}
+      window-ms: ${LOGIN_RATE_LIMIT_WINDOW_MS:900000}
+      max-tracked-entries: ${LOGIN_RATE_LIMIT_MAX_ENTRIES:10000}
+    inquiry-rate-limit:
+      max-submissions: ${INQUIRY_RATE_LIMIT_MAX:6}
+      window-minutes: ${INQUIRY_RATE_LIMIT_WINDOW_MINUTES:10}
+      max-tracked-ips: ${INQUIRY_RATE_LIMIT_MAX_IPS:5000}
 
   upload:
-    provider: ${APP_UPLOAD_PROVIDER:local}
+    provider: ${APP_UPLOAD_PROVIDER:}
     dir: ${APP_UPLOAD_DIR:uploads}
 
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
+  timeout-seconds: ${CLOUDINARY_TIMEOUT_SECONDS:15}
 
 management:
   endpoints:
@@ -86,3 +102,19 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{requestId}] %logger{36} - %msg%n"

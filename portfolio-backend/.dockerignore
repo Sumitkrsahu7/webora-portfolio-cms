@@ -1,0 +1,10 @@
+target/
+uploads/
+.git/
+.gitignore
+.mvn/
+.env
+.env.*
+*.log
+*.iml
+.DS_Store

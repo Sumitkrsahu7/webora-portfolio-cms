@@ -69,7 +69,7 @@ public class AdminProjectController {
         @PathVariable UUID id,
         @Valid @RequestBody ProjectStatusRequest request
     ) {
-        return projectService.changeStatus(id, request.status());
+        return projectService.changeStatus(id, request.status(), request.version());
     }
 
     @DeleteMapping("/{id}")

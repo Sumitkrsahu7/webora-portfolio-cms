@@ -19,7 +19,8 @@ public record PricingPackageResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static PricingPackageResponse from(PricingPackage pkg) {
         return new PricingPackageResponse(
@@ -38,7 +39,8 @@ public record PricingPackageResponse(
             pkg.getDisplayOrder(),
             pkg.isPublished(),
             pkg.getCreatedAt(),
-            pkg.getUpdatedAt()
+            pkg.getUpdatedAt(),
+            pkg.getVersion()
         );
     }
 }

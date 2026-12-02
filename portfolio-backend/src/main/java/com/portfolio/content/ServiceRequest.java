@@ -18,7 +18,8 @@ public record ServiceRequest(
     @Size(max = 120) String startingPriceLabel,
     @Size(max = 120) String deliveryTimeline,
     @Size(max = 80) String ctaLabel,
-    @Size(max = 20000) String overviewDetails
+    @Size(max = 20000) String overviewDetails,
+    Long version
 ) {
     public ServiceRequest(
         String title,
@@ -28,6 +29,29 @@ public record ServiceRequest(
         boolean published
     ) {
         this(title, description, icon, displayOrder, published,
-            null, null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null, null);
+    }
+
+    public ServiceRequest(
+        String title,
+        String description,
+        String icon,
+        int displayOrder,
+        boolean published,
+        String slug,
+        String shortDescription,
+        String targetAudience,
+        String keyFeaturesJson,
+        String deliverablesJson,
+        String startingPriceLabel,
+        String deliveryTimeline,
+        String ctaLabel,
+        String overviewDetails
+    ) {
+        this(
+            title, description, icon, displayOrder, published, slug,
+            shortDescription, targetAudience, keyFeaturesJson, deliverablesJson,
+            startingPriceLabel, deliveryTimeline, ctaLabel, overviewDetails, null
+        );
     }
 }

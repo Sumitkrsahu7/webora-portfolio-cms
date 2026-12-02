@@ -1,14 +1,17 @@
 
 package com.portfolio.storage;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,9 +21,19 @@ import java.util.concurrent.TimeUnit;
 public class ImageController {
 
     private final ImageStorageService storageService;
+    private final MediaAssetLifecycleService mediaAssetLifecycleService;
 
     public ImageController(ImageStorageService storageService) {
+        this(storageService, null);
+    }
+
+    @Autowired
+    public ImageController(
+        ImageStorageService storageService,
+        @Nullable MediaAssetLifecycleService mediaAssetLifecycleService
+    ) {
         this.storageService = storageService;
+        this.mediaAssetLifecycleService = mediaAssetLifecycleService;
     }
 
     @PostMapping(
@@ -73,6 +86,10 @@ public class ImageController {
     @DeleteMapping("/api/admin/uploads/{filename:.+}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteImage(@PathVariable String filename) {
+        if (mediaAssetLifecycleService != null) {
+            mediaAssetLifecycleService.deleteManagedAssetIfUnreferenced(filename);
+            return;
+        }
         storageService.delete(filename);
     }
 

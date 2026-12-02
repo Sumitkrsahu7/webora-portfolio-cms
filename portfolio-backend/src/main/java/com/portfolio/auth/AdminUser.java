@@ -1,12 +1,13 @@
 package com.portfolio.auth;
 
+import com.portfolio.persistence.AbstractPersistableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "admin_users")
-public class AdminUser {
+public class AdminUser extends AbstractPersistableEntity {
 
     @Id
     private UUID id;
@@ -35,10 +36,17 @@ public class AdminUser {
     protected AdminUser() {}
 
     public AdminUser(String email, String passwordHash) {
+        this(email, passwordHash, "ADMIN");
+    }
+
+    public AdminUser(String email, String passwordHash, String role) {
+        if (!"ADMIN".equals(role) && !"SUPER_ADMIN".equals(role)) {
+            throw new IllegalArgumentException("Unsupported admin role: " + role);
+        }
         this.id = UUID.randomUUID();
         this.email = email;
         this.passwordHash = passwordHash;
-        this.role = "ADMIN";
+        this.role = role;
         this.enabled = true;
     }
 

@@ -11,7 +11,8 @@ public record FaqResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static FaqResponse from(Faq faq) {
         return new FaqResponse(
@@ -22,7 +23,8 @@ public record FaqResponse(
             faq.getDisplayOrder(),
             faq.isPublished(),
             faq.getCreatedAt(),
-            faq.getUpdatedAt()
+            faq.getUpdatedAt(),
+            faq.getVersion()
         );
     }
 }

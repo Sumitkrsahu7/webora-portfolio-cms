@@ -25,12 +25,25 @@ public class OptionalSafeUrlValidator implements ConstraintValidator<OptionalSaf
         }
 
         String trimmed = value.trim();
-        if (trimmed.contains("\r") || trimmed.contains("\n") || trimmed.contains(" ")) {
-            return false;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char ch = trimmed.charAt(i);
+            // Reject backslashes (which browsers can normalize to '/') alongside control/whitespace chars.
+            if (ch == '\\' || Character.isISOControl(ch) || Character.isWhitespace(ch)) {
+                return false;
+            }
         }
 
-        if (allowRelative && trimmed.startsWith("/") && !trimmed.startsWith("//")) {
-            return true;
+        if (trimmed.startsWith("/")) {
+            if (!allowRelative || trimmed.startsWith("//")) {
+                return false;
+            }
+            try {
+                URI relativeUri = URI.create(trimmed);
+                return relativeUri.getScheme() == null
+                    && relativeUri.getRawAuthority() == null;
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
         }
 
         try {

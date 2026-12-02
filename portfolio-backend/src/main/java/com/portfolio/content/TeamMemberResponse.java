@@ -15,7 +15,8 @@ public record TeamMemberResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static TeamMemberResponse from(TeamMember member) {
         return new TeamMemberResponse(
@@ -30,7 +31,8 @@ public record TeamMemberResponse(
             member.getDisplayOrder(),
             member.isPublished(),
             member.getCreatedAt(),
-            member.getUpdatedAt()
+            member.getUpdatedAt(),
+            member.getVersion()
         );
     }
 }

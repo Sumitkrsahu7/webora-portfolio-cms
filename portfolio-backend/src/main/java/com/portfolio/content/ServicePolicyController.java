@@ -1,5 +1,6 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.OptimisticLockValidator;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,32 +13,43 @@ import java.util.UUID;
 public class ServicePolicyController {
 
     private final ServicePolicyRepository repository;
+    private final ContentManagementService contentService;
 
-    public ServicePolicyController(ServicePolicyRepository repository) {
+    public ServicePolicyController(
+        ServicePolicyRepository repository,
+        ContentManagementService contentService
+    ) {
         this.repository = repository;
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/policies")
     public List<ServicePolicyResponse> getPublicPolicies() {
-        return repository.findByPublishedTrueOrderByDisplayOrderAscTitleAsc()
-            .stream()
-            .map(ServicePolicyResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findByPublishedTrueOrderByDisplayOrderAscTitleAsc()
+                .stream()
+                .map(ServicePolicyResponse::from)
+                .toList()
+        );
     }
 
     @GetMapping("/api/admin/policies")
     public List<ServicePolicyResponse> getAdminPolicies() {
-        return repository.findAllByOrderByDisplayOrderAscTitleAsc()
-            .stream()
-            .map(ServicePolicyResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findAllByOrderByDisplayOrderAscTitleAsc()
+                .stream()
+                .map(ServicePolicyResponse::from)
+                .toList()
+        );
     }
 
     @PostMapping("/api/admin/policies")
     @ResponseStatus(HttpStatus.CREATED)
     public ServicePolicyResponse createPolicy(@Valid @RequestBody ServicePolicyRequest request) {
-        ServicePolicy policy = ServicePolicy.create(UUID.randomUUID(), request);
-        return ServicePolicyResponse.from(repository.save(policy));
+        return contentService.executeWrite(() -> {
+            ServicePolicy policy = ServicePolicy.create(UUID.randomUUID(), request);
+            return ServicePolicyResponse.from(repository.save(policy));
+        });
     }
 
     @PutMapping("/api/admin/policies/{id}")
@@ -45,22 +57,31 @@ public class ServicePolicyController {
         @PathVariable UUID id,
         @Valid @RequestBody ServicePolicyRequest request
     ) {
-        ServicePolicy policy = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Service policy not found"
-            ));
-        policy.update(request);
-        return ServicePolicyResponse.from(repository.save(policy));
+        return contentService.executeWrite(() -> {
+            ServicePolicy policy = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Service policy not found"
+                ));
+            OptimisticLockValidator.assertMatchesIfProvided(
+                ServicePolicy.class,
+                id,
+                request.version(),
+                policy.getVersion()
+            );
+            policy.update(request);
+            return ServicePolicyResponse.from(repository.saveAndFlush(policy));
+        });
     }
 
     @DeleteMapping("/api/admin/policies/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePolicy(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Service policy not found"
-            );
-        }
-        repository.deleteById(id);
+        contentService.executeWriteVoid(() -> {
+            ServicePolicy policy = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Service policy not found"
+                ));
+            repository.delete(policy);
+        });
     }
 }

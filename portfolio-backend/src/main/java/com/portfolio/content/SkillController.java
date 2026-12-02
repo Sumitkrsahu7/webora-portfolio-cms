@@ -1,5 +1,6 @@
 package com.portfolio.content;
 
+import com.portfolio.persistence.OptimisticLockValidator;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,25 +13,34 @@ import java.util.UUID;
 public class SkillController {
 
     private final SkillRepository repository;
+    private final ContentManagementService contentService;
 
-    public SkillController(SkillRepository repository) {
+    public SkillController(
+        SkillRepository repository,
+        ContentManagementService contentService
+    ) {
         this.repository = repository;
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/skills")
     public List<SkillResponse> getPublicSkills() {
-        return repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
-            .stream()
-            .map(SkillResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
+                .stream()
+                .map(SkillResponse::from)
+                .toList()
+        );
     }
 
     @GetMapping("/api/admin/skills")
     public List<SkillResponse> getAdminSkills() {
-        return repository.findAllByOrderByDisplayOrderAscNameAsc()
-            .stream()
-            .map(SkillResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findAllByOrderByDisplayOrderAscNameAsc()
+                .stream()
+                .map(SkillResponse::from)
+                .toList()
+        );
     }
 
     @PostMapping("/api/admin/skills")
@@ -38,8 +48,10 @@ public class SkillController {
     public SkillResponse createSkill(
         @Valid @RequestBody SkillRequest request
     ) {
-        Skill skill = Skill.create(UUID.randomUUID(), request);
-        return SkillResponse.from(repository.save(skill));
+        return contentService.executeWrite(() -> {
+            Skill skill = Skill.create(UUID.randomUUID(), request);
+            return SkillResponse.from(repository.save(skill));
+        });
     }
 
     @PutMapping("/api/admin/skills/{id}")
@@ -47,24 +59,33 @@ public class SkillController {
         @PathVariable UUID id,
         @Valid @RequestBody SkillRequest request
     ) {
-        Skill skill = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Skill not found"
-            ));
+        return contentService.executeWrite(() -> {
+            Skill skill = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Skill not found"
+                ));
+            OptimisticLockValidator.assertMatchesIfProvided(
+                Skill.class,
+                id,
+                request.version(),
+                skill.getVersion()
+            );
 
-        skill.update(request);
-        return SkillResponse.from(repository.save(skill));
+            skill.update(request);
+            return SkillResponse.from(repository.saveAndFlush(skill));
+        });
     }
 
     @DeleteMapping("/api/admin/skills/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSkill(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Skill not found"
-            );
-        }
+        contentService.executeWriteVoid(() -> {
+            Skill skill = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Skill not found"
+                ));
 
-        repository.deleteById(id);
+            repository.delete(skill);
+        });
     }
 }

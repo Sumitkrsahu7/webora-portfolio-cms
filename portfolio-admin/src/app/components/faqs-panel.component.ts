@@ -16,6 +16,7 @@ export interface FaqItem {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 @Component({
@@ -32,7 +33,19 @@ export interface FaqItem {
     </div>
 
     @if (error) {
-      <div class="alert error">{{ error }}</div>
+      <div class="alert error">
+        <span>{{ error }}</span>
+        @if (conflictReloadPending) {
+          <button
+            class="secondary"
+            type="button"
+            style="margin-left: 12px;"
+            (click)="reloadLatest()"
+          >
+            Reload latest version
+          </button>
+        }
+      </div>
     }
     @if (success) {
       <div class="alert success">{{ success }}</div>
@@ -146,6 +159,7 @@ export class FaqsPanelComponent implements OnInit {
   saving = false;
   error = '';
   success = '';
+  conflictReloadPending = false;
 
   constructor(
     private readonly http: HttpClient,
@@ -169,6 +183,7 @@ export class FaqsPanelComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.error = '';
+    this.conflictReloadPending = false;
     this.http.get<FaqItem[]>(`${API_URL}/admin/faqs`).subscribe({
       next: (data) => {
         this.items = data || [];
@@ -176,11 +191,7 @@ export class FaqsPanelComponent implements OnInit {
       },
       error: (err) => {
         this.loading = false;
-        if (err.status === 401) {
-          this.session.notifyUnauthorized();
-          return;
-        }
-        this.error = 'Could not load FAQs.';
+        this.error = this.session.extractErrorMessage(err, 'Could not load FAQs.');
       },
     });
   }
@@ -191,6 +202,7 @@ export class FaqsPanelComponent implements OnInit {
     this.showForm = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
   }
 
   edit(item: FaqItem): void {
@@ -199,37 +211,78 @@ export class FaqsPanelComponent implements OnInit {
     this.showForm = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
   }
 
   cancel(): void {
     this.showForm = false;
     this.editingId = '';
+    this.conflictReloadPending = false;
+  }
+
+  reloadLatest(): void {
+    const targetId = this.editingId;
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
+    if (!this.showForm || !targetId) {
+      this.load();
+      return;
+    }
+
+    this.http.get<FaqItem[]>(`${API_URL}/admin/faqs`).subscribe({
+      next: (data) => {
+        this.items = data || [];
+        const latest = this.items.find((f) => f.id === targetId);
+        if (latest) {
+          this.edit(latest);
+          this.success = 'Reloaded latest saved version.';
+        } else {
+          this.cancel();
+          this.error = 'This FAQ was deleted on the server.';
+        }
+      },
+      error: (err) => {
+        this.error = this.session.extractErrorMessage(err, 'Could not reload latest FAQ.');
+      },
+    });
   }
 
   save(): void {
     this.saving = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
+
+    const payload = {
+      question: this.form.question.trim(),
+      answer: this.form.answer.trim(),
+      category: this.form.category.trim(),
+      displayOrder: Number(this.form.displayOrder) || 1,
+      published: Boolean(this.form.published),
+      version: this.editingId ? (this.form.version ?? null) : null,
+    };
 
     const req$ = this.editingId
-      ? this.http.put<FaqItem>(`${API_URL}/admin/faqs/${this.editingId}`, this.form)
-      : this.http.post<FaqItem>(`${API_URL}/admin/faqs`, this.form);
+      ? this.http.put<FaqItem>(`${API_URL}/admin/faqs/${this.editingId}`, payload)
+      : this.http.post<FaqItem>(`${API_URL}/admin/faqs`, payload);
 
     req$.subscribe({
       next: () => {
         this.saving = false;
         this.showForm = false;
         this.editingId = '';
+        this.conflictReloadPending = false;
         this.success = 'FAQ saved successfully.';
         this.load();
       },
       error: (err) => {
         this.saving = false;
-        if (err.status === 401) {
-          this.session.notifyUnauthorized();
-          return;
-        }
-        this.error = 'Could not save FAQ. Ensure question, answer, and display order >= 1 are provided.';
+        this.conflictReloadPending = err?.status === 409;
+        this.error = this.session.extractErrorMessage(
+          err,
+          'Could not save FAQ. Ensure question, answer, and display order >= 1 are provided.'
+        );
       },
     });
   }
@@ -244,11 +297,7 @@ export class FaqsPanelComponent implements OnInit {
         this.load();
       },
       error: (err) => {
-        if (err.status === 401) {
-          this.session.notifyUnauthorized();
-          return;
-        }
-        this.error = 'Could not delete FAQ.';
+        this.error = this.session.extractErrorMessage(err, 'Could not delete FAQ.');
       },
     });
   }

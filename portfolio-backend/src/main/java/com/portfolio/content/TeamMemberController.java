@@ -12,25 +12,34 @@ import java.util.UUID;
 public class TeamMemberController {
 
     private final TeamMemberRepository repository;
+    private final ContentManagementService contentService;
 
-    public TeamMemberController(TeamMemberRepository repository) {
+    public TeamMemberController(
+        TeamMemberRepository repository,
+        ContentManagementService contentService
+    ) {
         this.repository = repository;
+        this.contentService = contentService;
     }
 
     @GetMapping("/api/public/team")
     public List<TeamMemberResponse> getPublicTeam() {
-        return repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
-            .stream()
-            .map(TeamMemberResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
+                .stream()
+                .map(TeamMemberResponse::from)
+                .toList()
+        );
     }
 
     @GetMapping("/api/admin/team")
     public List<TeamMemberResponse> getAdminTeam() {
-        return repository.findAllByOrderByDisplayOrderAscNameAsc()
-            .stream()
-            .map(TeamMemberResponse::from)
-            .toList();
+        return contentService.executeReadOnly(() ->
+            repository.findAllByOrderByDisplayOrderAscNameAsc()
+                .stream()
+                .map(TeamMemberResponse::from)
+                .toList()
+        );
     }
 
     @PostMapping("/api/admin/team")
@@ -38,8 +47,7 @@ public class TeamMemberController {
     public TeamMemberResponse createTeamMember(
         @Valid @RequestBody TeamMemberRequest request
     ) {
-        TeamMember member = TeamMember.create(UUID.randomUUID(), request);
-        return TeamMemberResponse.from(repository.save(member));
+        return contentService.createTeamMember(request);
     }
 
     @PutMapping("/api/admin/team/{id}")
@@ -47,23 +55,12 @@ public class TeamMemberController {
         @PathVariable UUID id,
         @Valid @RequestBody TeamMemberRequest request
     ) {
-        TeamMember member = repository.findById(id)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Team member not found"
-            ));
-
-        member.update(request);
-        return TeamMemberResponse.from(repository.save(member));
+        return contentService.updateTeamMember(id, request);
     }
 
     @DeleteMapping("/api/admin/team/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTeamMember(@PathVariable UUID id) {
-        if (!repository.existsById(id)) {
-            throw new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Team member not found"
-            );
-        }
-        repository.deleteById(id);
+        contentService.deleteTeamMember(id);
     }
 }

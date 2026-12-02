@@ -23,6 +23,7 @@ export interface PricingPackageItem {
   ctaLabel: string;
   displayOrder: number;
   published: boolean;
+  version?: number;
 }
 
 export type PolicyType = 'SEPARATE_COSTS' | 'SUPPORT_INCLUDED' | 'SUPPORT_EXCLUDED' | 'GENERAL';
@@ -35,6 +36,7 @@ export interface ServicePolicyItem {
   bulletPointsJson: string;
   displayOrder: number;
   published: boolean;
+  version?: number;
 }
 
 @Component({
@@ -62,7 +64,19 @@ export interface ServicePolicyItem {
     </div>
 
     @if (error) {
-      <div class="alert error">{{ error }}</div>
+      <div class="alert error">
+        <span>{{ error }}</span>
+        @if (conflictReloadPending) {
+          <button
+            class="secondary"
+            type="button"
+            style="margin-left: 12px;"
+            (click)="reloadLatest()"
+          >
+            Reload latest version
+          </button>
+        }
+      </div>
     }
     @if (success) {
       <div class="alert success">{{ success }}</div>
@@ -490,6 +504,7 @@ export class PricingPoliciesPanelComponent implements OnInit {
   saving = false;
   error = '';
   success = '';
+  conflictReloadPending = false;
 
   showPkgForm = false;
   editingPkgId = '';
@@ -539,6 +554,7 @@ export class PricingPoliciesPanelComponent implements OnInit {
   loadAll(): void {
     this.loading = true;
     this.error = '';
+    this.conflictReloadPending = false;
     this.http.get<PricingPackageItem[]>(`${API_URL}/admin/pricing`).subscribe({
       next: data => {
         this.packages = data || [];
@@ -578,6 +594,7 @@ export class PricingPoliciesPanelComponent implements OnInit {
     this.pkgFeaturesText = '';
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showPkgForm = true;
   }
 
@@ -587,14 +604,66 @@ export class PricingPoliciesPanelComponent implements OnInit {
     this.pkgFeaturesText = this.jsonToLines(pkg.featuresJson);
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showPkgForm = true;
   }
 
   cancelPkgEdit(): void {
     this.showPkgForm = false;
     this.editingPkgId = '';
+    this.conflictReloadPending = false;
     this.pkgForm = this.emptyPackage();
     this.pkgFeaturesText = '';
+  }
+
+  reloadLatest(): void {
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
+
+    if (this.activeTab === 'packages' && this.showPkgForm && this.editingPkgId) {
+      const targetId = this.editingPkgId;
+      this.http.get<PricingPackageItem[]>(`${API_URL}/admin/pricing`).subscribe({
+        next: data => {
+          this.packages = data || [];
+          const latest = this.packages.find(p => p.id === targetId);
+          if (latest) {
+            this.editPackage(latest);
+            this.success = 'Reloaded latest saved pricing package.';
+          } else {
+            this.cancelPkgEdit();
+            this.error = 'This pricing package was deleted on the server.';
+          }
+        },
+        error: err => {
+          this.error = this.session.extractErrorMessage(err, 'Could not reload latest pricing package.');
+        }
+      });
+      return;
+    }
+
+    if (this.activeTab === 'policies' && this.showPolicyForm && this.editingPolicyId) {
+      const targetId = this.editingPolicyId;
+      this.http.get<ServicePolicyItem[]>(`${API_URL}/admin/policies`).subscribe({
+        next: data => {
+          this.policies = data || [];
+          const latest = this.policies.find(p => p.id === targetId);
+          if (latest) {
+            this.editPolicy(latest);
+            this.success = 'Reloaded latest saved policy.';
+          } else {
+            this.cancelPolicyEdit();
+            this.error = 'This policy was deleted on the server.';
+          }
+        },
+        error: err => {
+          this.error = this.session.extractErrorMessage(err, 'Could not reload latest policy.');
+        }
+      });
+      return;
+    }
+
+    this.loadAll();
   }
 
   savePackage(): void {
@@ -615,11 +684,13 @@ export class PricingPoliciesPanelComponent implements OnInit {
       highlighted: Boolean(this.pkgForm.highlighted),
       ctaLabel: this.pkgForm.ctaLabel.trim() || null,
       displayOrder: Number(this.pkgForm.displayOrder) || 0,
-      published: Boolean(this.pkgForm.published)
+      published: Boolean(this.pkgForm.published),
+      version: this.editingPkgId ? (this.pkgForm.version ?? null) : null
     };
     this.saving = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     const req$ = this.editingPkgId
       ? this.http.put<PricingPackageItem>(`${API_URL}/admin/pricing/${this.editingPkgId}`, payload)
       : this.http.post<PricingPackageItem>(`${API_URL}/admin/pricing`, payload);
@@ -628,11 +699,13 @@ export class PricingPoliciesPanelComponent implements OnInit {
         this.saving = false;
         this.showPkgForm = false;
         this.editingPkgId = '';
+        this.conflictReloadPending = false;
         this.success = 'Pricing package saved successfully.';
         this.loadAll();
       },
       error: err => {
         this.saving = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not save pricing package.');
       }
     });
@@ -640,15 +713,30 @@ export class PricingPoliciesPanelComponent implements OnInit {
 
   togglePackage(pkg: PricingPackageItem): void {
     if (!pkg.id) return;
+    this.conflictReloadPending = false;
     this.http.put<PricingPackageItem>(`${API_URL}/admin/pricing/${pkg.id}`, {
-      ...pkg,
-      published: !pkg.published
+      name: pkg.name,
+      slug: pkg.slug,
+      categoryLabel: pkg.categoryLabel || null,
+      priceLabel: pkg.priceLabel,
+      billingNote: pkg.billingNote || null,
+      idealFor: pkg.idealFor || null,
+      featuresJson: pkg.featuresJson || null,
+      excludedNote: pkg.excludedNote || null,
+      supportPeriodLabel: pkg.supportPeriodLabel || null,
+      highlighted: Boolean(pkg.highlighted),
+      ctaLabel: pkg.ctaLabel || null,
+      displayOrder: pkg.displayOrder,
+      published: !pkg.published,
+      version: pkg.version ?? null
     }).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success = `Package ${!pkg.published ? 'published' : 'unpublished'} successfully.`;
         this.loadAll();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not update package.');
       }
     });
@@ -673,6 +761,7 @@ export class PricingPoliciesPanelComponent implements OnInit {
     this.policyBulletsText = '';
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showPolicyForm = true;
   }
 
@@ -682,12 +771,14 @@ export class PricingPoliciesPanelComponent implements OnInit {
     this.policyBulletsText = this.jsonToLines(pol.bulletPointsJson);
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showPolicyForm = true;
   }
 
   cancelPolicyEdit(): void {
     this.showPolicyForm = false;
     this.editingPolicyId = '';
+    this.conflictReloadPending = false;
     this.policyForm = this.emptyPolicy();
     this.policyBulletsText = '';
   }
@@ -703,11 +794,13 @@ export class PricingPoliciesPanelComponent implements OnInit {
       summary: this.policyForm.summary.trim(),
       bulletPointsJson: this.linesToJson(this.policyBulletsText),
       displayOrder: Number(this.policyForm.displayOrder) || 0,
-      published: Boolean(this.policyForm.published)
+      published: Boolean(this.policyForm.published),
+      version: this.editingPolicyId ? (this.policyForm.version ?? null) : null
     };
     this.saving = true;
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     const req$ = this.editingPolicyId
       ? this.http.put<ServicePolicyItem>(`${API_URL}/admin/policies/${this.editingPolicyId}`, payload)
       : this.http.post<ServicePolicyItem>(`${API_URL}/admin/policies`, payload);
@@ -716,11 +809,13 @@ export class PricingPoliciesPanelComponent implements OnInit {
         this.saving = false;
         this.showPolicyForm = false;
         this.editingPolicyId = '';
+        this.conflictReloadPending = false;
         this.success = 'Policy saved successfully.';
         this.loadAll();
       },
       error: err => {
         this.saving = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not save policy.');
       }
     });
@@ -728,15 +823,23 @@ export class PricingPoliciesPanelComponent implements OnInit {
 
   togglePolicy(pol: ServicePolicyItem): void {
     if (!pol.id) return;
+    this.conflictReloadPending = false;
     this.http.put<ServicePolicyItem>(`${API_URL}/admin/policies/${pol.id}`, {
-      ...pol,
-      published: !pol.published
+      title: pol.title,
+      policyType: pol.policyType,
+      summary: pol.summary,
+      bulletPointsJson: pol.bulletPointsJson || null,
+      displayOrder: pol.displayOrder,
+      published: !pol.published,
+      version: pol.version ?? null
     }).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success = `Policy ${!pol.published ? 'published' : 'unpublished'} successfully.`;
         this.loadAll();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not update policy.');
       }
     });

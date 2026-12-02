@@ -21,6 +21,7 @@ export interface TeamMember {
   published: boolean;
   createdAt?: string;
   updatedAt?: string;
+  version?: number;
 }
 
 @Component({
@@ -43,7 +44,19 @@ export interface TeamMember {
     </section>
 
     @if (error) {
-      <div class="alert error">{{ error }}</div>
+      <div class="alert error">
+        <span>{{ error }}</span>
+        @if (conflictReloadPending) {
+          <button
+            class="secondary"
+            type="button"
+            style="margin-left: 12px;"
+            (click)="reloadLatest()"
+          >
+            Reload latest version
+          </button>
+        }
+      </div>
     }
 
     @if (success) {
@@ -352,6 +365,7 @@ export class TeamMembersPanelComponent implements OnInit {
   editingId = '';
   error = '';
   success = '';
+  conflictReloadPending = false;
   searchTerm = '';
   statusFilter: 'ALL' | 'PUBLISHED' | 'DRAFT' = 'ALL';
   selectedFile: File | null = null;
@@ -384,6 +398,7 @@ export class TeamMembersPanelComponent implements OnInit {
   load(): void {
     this.loading = true;
     this.error = '';
+    this.conflictReloadPending = false;
 
     this.http.get<TeamMember[]>(`${API_URL}/admin/team`).subscribe({
       next: data => {
@@ -404,6 +419,7 @@ export class TeamMembersPanelComponent implements OnInit {
     this.previewUrl = '';
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
@@ -421,6 +437,7 @@ export class TeamMembersPanelComponent implements OnInit {
     this.previewUrl = '';
     this.error = '';
     this.success = '';
+    this.conflictReloadPending = false;
     this.showForm = true;
   }
 
@@ -429,7 +446,36 @@ export class TeamMembersPanelComponent implements OnInit {
     this.editingId = '';
     this.selectedFile = null;
     this.previewUrl = '';
+    this.conflictReloadPending = false;
     this.form = this.emptyForm();
+  }
+
+  reloadLatest(): void {
+    const targetId = this.editingId;
+    this.conflictReloadPending = false;
+    this.error = '';
+    this.success = '';
+    if (!this.showForm || !targetId) {
+      this.load();
+      return;
+    }
+
+    this.http.get<TeamMember[]>(`${API_URL}/admin/team`).subscribe({
+      next: data => {
+        this.members = data || [];
+        const latest = this.members.find(m => m.id === targetId);
+        if (latest) {
+          this.edit(latest);
+          this.success = 'Reloaded latest saved version.';
+        } else {
+          this.cancelEdit();
+          this.error = 'This team member was deleted on the server.';
+        }
+      },
+      error: err => {
+        this.error = this.session.extractErrorMessage(err, 'Could not reload latest team member.');
+      }
+    });
   }
 
   onAvatarSelected(event: Event): void {
@@ -501,10 +547,12 @@ export class TeamMembersPanelComponent implements OnInit {
       linkedinUrl: this.form.linkedinUrl.trim() || null,
       githubUrl: this.form.githubUrl.trim() || null,
       displayOrder: Number(this.form.displayOrder) || 0,
-      published: Boolean(this.form.published)
+      published: Boolean(this.form.published),
+      version: this.editingId ? (this.form.version ?? null) : null
     };
 
     this.saving = true;
+    this.conflictReloadPending = false;
     const req$ = this.editingId
       ? this.http.put<TeamMember>(`${API_URL}/admin/team/${this.editingId}`, payload)
       : this.http.post<TeamMember>(`${API_URL}/admin/team`, payload);
@@ -515,11 +563,13 @@ export class TeamMembersPanelComponent implements OnInit {
         this.showForm = false;
         this.editingId = '';
         this.previewUrl = '';
+        this.conflictReloadPending = false;
         this.success = 'Team member saved successfully.';
         this.load();
       },
       error: err => {
         this.saving = false;
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not save team member.');
       }
     });
@@ -527,6 +577,7 @@ export class TeamMembersPanelComponent implements OnInit {
 
   togglePublished(member: TeamMember): void {
     if (!member.id) return;
+    this.conflictReloadPending = false;
     const payload = {
       name: member.name,
       roleTitle: member.roleTitle,
@@ -536,15 +587,18 @@ export class TeamMembersPanelComponent implements OnInit {
       linkedinUrl: member.linkedinUrl || null,
       githubUrl: member.githubUrl || null,
       displayOrder: member.displayOrder,
-      published: !member.published
+      published: !member.published,
+      version: member.version ?? null
     };
 
     this.http.put<TeamMember>(`${API_URL}/admin/team/${member.id}`, payload).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success = `Team member ${payload.published ? 'published' : 'unpublished'} successfully.`;
         this.load();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.session.extractErrorMessage(err, 'Could not update team member status.');
       }
     });

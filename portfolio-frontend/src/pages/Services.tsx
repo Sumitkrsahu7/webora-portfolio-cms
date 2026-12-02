@@ -24,7 +24,9 @@ import {
   type ServiceItem,
 } from '../api'
 import ProcessSection from '../components/ProcessSection'
-import { Reveal, SpotlightCard, TextReveal } from '../motion'
+import GuidedProjectStarter from '../components/GuidedProjectStarter'
+import { getServiceEducation } from '../data/serviceEducation'
+import { Reveal, TextReveal } from '../motion'
 
 const serviceIconMap: Record<string, LucideIcon> = {
   code: Code2,
@@ -117,9 +119,9 @@ export default function Services() {
     <>
       <section className="page-section">
         <div className="page-heading">
-          <p className="eyebrow">SERVICES &amp; CAPABILITIES</p>
+          <p className="eyebrow">SERVICES &amp; SOLUTIONS</p>
           <TextReveal
-            text="Software solutions built for clarity, scale & reliability."
+            text="Clear digital services built around real business goals."
             as="h1"
             className="page-title"
             immediate
@@ -127,7 +129,7 @@ export default function Services() {
           />
           <Reveal delayMs={150} immediate>
             <p className="page-intro">
-              From high-converting company websites and online stores to bespoke web applications and ongoing support, every engagement follows a structured delivery plan.
+              Every service is explained in plain language—who it is for, what problem it solves, and how it helps your business. Select any service to read the full guide.
             </p>
           </Reveal>
         </div>
@@ -147,17 +149,19 @@ export default function Services() {
         )}
 
         {!loading && !error && services.length > 0 && (
-          <div className="services-page-grid">
+          <div className="services-catalogue-list">
             {services.map((service, index) => {
               const Icon = resolveServiceIcon(service.icon)
+              const edu = getServiceEducation(service.slug, service.title)
               const features = parseJsonStringList(service.keyFeaturesJson).slice(0, 3)
+              const deliverables = features.length > 0 ? features : edu.typicalDeliverables.slice(0, 3)
               const routeSlug = service.slug || service.id
 
               return (
-                <Reveal key={service.id} delayMs={index * 55}>
-                  <SpotlightCard className="service-business-card">
-                    <div className="service-card-top">
-                      <span className="service-index">
+                <Reveal key={service.id} delayMs={index * 55} className="service-catalogue-row">
+                  <div className="service-row-lead">
+                    <div className="service-row-head">
+                      <span className="service-row-num">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <div className="service-icon-box" aria-hidden="true">
@@ -166,49 +170,62 @@ export default function Services() {
                     </div>
 
                     <h2>{service.title}</h2>
+                    <p>{service.shortDescription || service.description}</p>
 
-                    <p className="service-summary">
-                      {service.shortDescription || service.description}
-                    </p>
+                    <div className="editorial-work-context">
+                      <strong>Who needs this:</strong>{' '}
+                      {service.targetAudience || edu.whyNeeded[0]}
+                    </div>
+                  </div>
 
-                    {features.length > 0 && (
-                      <ul className="service-feature-preview">
-                        {features.map((feat) => (
-                          <li key={feat}>{feat}</li>
-                        ))}
-                      </ul>
-                    )}
+                  <div className="service-row-details">
+                    <div>
+                      <p className="eyebrow" style={{ marginBottom: '10px' }}>WHAT THIS IMPROVES</p>
+                      <p style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--text-secondary)' }}>
+                        {edu.businessBenefits[0]}
+                      </p>
 
-                    <div className="service-card-meta">
-                      {service.startingPriceLabel && (
-                        <span className="service-pill">{service.startingPriceLabel}</span>
-                      )}
-                      {service.deliveryTimeline && (
-                        <span className="service-pill muted-pill">
-                          <Clock size={12} /> {service.deliveryTimeline}
-                        </span>
+                      {deliverables.length > 0 && (
+                        <ul className="service-feature-preview">
+                          {deliverables.map((feat) => (
+                            <li key={feat}>{feat}</li>
+                          ))}
+                        </ul>
                       )}
                     </div>
 
-                    <div className="service-card-actions">
-                      <Link
-                        className="button secondary small-btn"
-                        to={`/services/${routeSlug}`}
-                        onPointerEnter={() => service.slug && prefetchService(service.slug)}
-                        onFocus={() => service.slug && prefetchService(service.slug)}
-                      >
-                        {service.ctaLabel || 'Explore Service'} <ArrowUpRight size={15} />
-                      </Link>
+                    <div>
+                      <div className="service-card-meta">
+                        {service.startingPriceLabel && (
+                          <span className="service-pill">{service.startingPriceLabel}</span>
+                        )}
+                        {service.deliveryTimeline && (
+                          <span className="service-pill muted-pill">
+                            <Clock size={12} /> {service.deliveryTimeline}
+                          </span>
+                        )}
+                      </div>
 
-                      <Link
-                        className="text-link"
-                        to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-                        onPointerEnter={() => prefetchRouteData('/request-quote')}
-                      >
-                        Request Quote
-                      </Link>
+                      <div className="service-card-actions">
+                        <Link
+                          className="button primary small-btn"
+                          to={`/services/${routeSlug}`}
+                          onPointerEnter={() => service.slug && prefetchService(service.slug)}
+                          onFocus={() => service.slug && prefetchService(service.slug)}
+                        >
+                          {service.ctaLabel || 'Explore This Service'} <ArrowUpRight size={15} />
+                        </Link>
+
+                        <Link
+                          className="text-link"
+                          to={`/request-quote?service=${encodeURIComponent(service.title)}`}
+                          onPointerEnter={() => prefetchRouteData('/request-quote')}
+                        >
+                          Request Quote
+                        </Link>
+                      </div>
                     </div>
-                  </SpotlightCard>
+                  </div>
                 </Reveal>
               )
             })}
@@ -216,6 +233,7 @@ export default function Services() {
         )}
       </section>
 
+      <GuidedProjectStarter />
       <ProcessSection />
     </>
   )

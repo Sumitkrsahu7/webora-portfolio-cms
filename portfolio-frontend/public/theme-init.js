@@ -5,7 +5,7 @@
     document.documentElement.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'light' ? '#F6F7F9' : '#08080c');
+      meta.setAttribute('content', theme === 'light' ? '#FAF9F6' : '#0A0B0E');
     }
   } catch (e) {
     document.documentElement.dataset.theme = 'dark';

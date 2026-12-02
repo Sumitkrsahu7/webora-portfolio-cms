@@ -25,7 +25,8 @@ public record SiteProfileResponse(
     String responseSla,
     String footerTagline,
     String logoUrl,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static SiteProfileResponse from(SiteProfile p) {
         return new SiteProfileResponse(
@@ -50,7 +51,8 @@ public record SiteProfileResponse(
             p.getResponseSla(),
             p.getFooterTagline(),
             p.getLogoUrl(),
-            p.getUpdatedAt()
+            p.getUpdatedAt(),
+            p.getVersion()
         );
     }
 }

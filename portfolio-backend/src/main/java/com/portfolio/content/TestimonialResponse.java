@@ -17,7 +17,8 @@ public record TestimonialResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static TestimonialResponse from(Testimonial item) {
         return new TestimonialResponse(
@@ -34,7 +35,8 @@ public record TestimonialResponse(
             item.getDisplayOrder(),
             item.isPublished(),
             item.getCreatedAt(),
-            item.getUpdatedAt()
+            item.getUpdatedAt(),
+            item.getVersion()
         );
     }
 }

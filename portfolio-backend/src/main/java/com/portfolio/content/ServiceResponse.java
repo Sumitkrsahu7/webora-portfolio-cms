@@ -20,7 +20,8 @@ public record ServiceResponse(
     int displayOrder,
     boolean published,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    Long version
 ) {
     public static ServiceResponse from(ServiceItem item) {
         return new ServiceResponse(
@@ -40,7 +41,8 @@ public record ServiceResponse(
             item.getDisplayOrder(),
             item.isPublished(),
             item.getCreatedAt(),
-            item.getUpdatedAt()
+            item.getUpdatedAt(),
+            item.getVersion()
         );
     }
 }

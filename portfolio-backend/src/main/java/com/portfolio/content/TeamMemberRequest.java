@@ -13,5 +13,23 @@ public record TeamMemberRequest(
     @Size(max = 2048) @OptionalSafeUrl(allowRelative = false) String linkedinUrl,
     @Size(max = 2048) @OptionalSafeUrl(allowRelative = false) String githubUrl,
     int displayOrder,
-    boolean published
-) {}
+    boolean published,
+    Long version
+) {
+    public TeamMemberRequest(
+        String name,
+        String roleTitle,
+        String specialty,
+        String bio,
+        String avatarUrl,
+        String linkedinUrl,
+        String githubUrl,
+        int displayOrder,
+        boolean published
+    ) {
+        this(
+            name, roleTitle, specialty, bio, avatarUrl,
+            linkedinUrl, githubUrl, displayOrder, published, null
+        );
+    }
+}
