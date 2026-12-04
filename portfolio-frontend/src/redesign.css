@@ -491,12 +491,10 @@ body {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(10, 11, 14, 0.55) 0%,
-    rgba(10, 11, 14, 0.08) 45%,
-    transparent 100%
-  );
+  background: linear-gradient(to top,
+      rgba(10, 11, 14, 0.55) 0%,
+      rgba(10, 11, 14, 0.08) 45%,
+      transparent 100%);
   pointer-events: none;
   transition: opacity 280ms ease;
 }
@@ -970,7 +968,7 @@ body {
 
 .agency-footer-inner {
   max-width: 1240px;
-  margin: 0 auto;
+  margin: 0 50px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px 16px;
@@ -1051,6 +1049,7 @@ body {
    Responsive Breakpoints (Mobile-first -> 640px -> 768px -> 1024px)
    ========================================================================== */
 @media (min-width: 640px) {
+
   .agency-hero-actions,
   .starter-result-actions {
     flex-direction: row;
@@ -1585,11 +1584,11 @@ body {
    ========================================================================== */
 
 /* Prevent grid/flex children from overflowing or overlapping across viewports */
-.agency-hero-grid > *,
-.starter-interactive > *,
-.trust-band-inner > *,
-.cs-hero > *,
-.service-catalogue-row > * {
+.agency-hero-grid>*,
+.starter-interactive>*,
+.trust-band-inner>*,
+.cs-hero>*,
+.service-catalogue-row>* {
   min-width: 0;
 }
 
@@ -1684,11 +1683,11 @@ body {
     display: none;
   }
 
-  .services-grid > *,
-  .editorial-work-grid > *,
-  .reviews-grid > *,
-  .process-grid > *,
-  .why-architectural-grid > * {
+  .services-grid>*,
+  .editorial-work-grid>*,
+  .reviews-grid>*,
+  .process-grid>*,
+  .why-architectural-grid>* {
     flex: 0 0 min(312px, 84vw);
     scroll-snap-align: center;
     min-width: 0;
@@ -2420,8 +2419,13 @@ body {
    ========================================================================== */
 
 @keyframes cdSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .service-card-adv {
@@ -2465,14 +2469,12 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: conic-gradient(
-    from 0deg,
-    var(--accent),
-    var(--accent-teal),
-    var(--accent-coral),
-    var(--accent-light),
-    var(--accent)
-  );
+  background: conic-gradient(from 0deg,
+      var(--accent),
+      var(--accent-teal),
+      var(--accent-coral),
+      var(--accent-light),
+      var(--accent));
   padding: 2px;
   opacity: 0.85;
   animation: cdSpin 9s linear infinite;
@@ -2568,6 +2570,7 @@ body {
     opacity: 0;
     transform: translate3d(0, 8px, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -2581,6 +2584,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .service-cd-ring,
   .spin-slow-icon,
   .studio-hub-panel,
@@ -2719,15 +2723,35 @@ body {
 }
 
 @keyframes animeFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -4px, 0); }
+
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
 }
 
 @keyframes animeWave {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-10deg); }
-  50% { transform: rotate(8deg); }
-  75% { transform: rotate(-8deg); }
+
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-10deg);
+  }
+
+  50% {
+    transform: rotate(8deg);
+  }
+
+  75% {
+    transform: rotate(-8deg);
+  }
 }
 
 .anime-float-group {
@@ -2820,7 +2844,7 @@ body {
   will-change: transform, opacity;
 }
 
-.card-stack-layer > * {
+.card-stack-layer>* {
   height: 100%;
 }
 
@@ -2921,6 +2945,7 @@ body {
    15. Consistent Box Widths Across Mobile & All Viewports
    ========================================================================== */
 @media (max-width: 767px) {
+
   .agency-hero,
   .section,
   .case-study-shell,
