@@ -68,7 +68,7 @@ interface CacheEntry<T> {
   expiresAt: number
 }
 
-const SESSION_STORAGE_PREFIX = 'webora_api_cache_'
+const SESSION_STORAGE_PREFIX = 'velanture_api_cache_'
 const FRESH_TTL_MS = 60_000   // 60s fresh window matching backend Cache-Control max-age=60
 const STALE_TTL_MS = 300_000  // 5m stale-while-revalidate window matching backend swr=300
 const FETCH_TIMEOUT_MS = 20_000

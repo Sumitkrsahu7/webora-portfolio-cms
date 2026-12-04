@@ -2775,7 +2775,7 @@ export class AppComponent {
 
   @ViewChild('serviceEditor')
   serviceEditor?: ElementRef<HTMLElement>;
-  token = localStorage.getItem('webora_admin_token') || '';
+  token = localStorage.getItem('velanture_admin_token') || '';
   currentAdminEmail = '';
   currentAdminRole = '';
 

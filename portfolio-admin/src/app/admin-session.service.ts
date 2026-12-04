@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
 import { parseAdminErrorPayload } from './contract-utils';
 
-export const ADMIN_TOKEN_KEY = 'webora_admin_token';
+export const ADMIN_TOKEN_KEY = 'velanture_admin_token';
 
 @Injectable({ providedIn: 'root' })
 export class AdminSessionService {

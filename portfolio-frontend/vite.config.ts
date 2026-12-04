@@ -19,7 +19,7 @@ const SITEMAP_PATHS = [
 
 function brandHtmlAndSitemapPlugin(mode: string): Plugin {
   const env = loadEnv(mode, '.', 'VITE_')
-  const brandName = (env.VITE_BRAND_NAME || 'WEBORA').trim()
+  const brandName = (env.VITE_BRAND_NAME || 'VELANTURE').trim()
   const brandTagline = (env.VITE_BRAND_TAGLINE || 'A Collaborative Digital Solutions Team').trim()
   const brandDescription = (
     env.VITE_BRAND_DESCRIPTION ||
@@ -29,7 +29,7 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
   const rawSiteUrl = (env.VITE_BRAND_WEBSITE_URL || '').trim().replace(/\/+$/, '')
   const canonicalOrigin = /^https:\/\//i.test(rawSiteUrl)
     ? rawSiteUrl
-    : 'https://webora.vercel.app'
+    : 'https://velanture.vercel.app'
 
   return {
     name: 'brand-html-and-sitemap',

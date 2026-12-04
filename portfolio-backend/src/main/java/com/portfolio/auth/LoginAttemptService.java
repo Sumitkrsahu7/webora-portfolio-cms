@@ -27,11 +27,13 @@ public class LoginAttemptService {
     private final Clock clock;
     private final int maxAccountAttempts;
     private final int maxIpAttempts;
+    private final int maxGlobalEmailAttempts;
     private final long windowMs;
     private final int maxTrackedEntries;
 
     private final Map<AttemptKey, AttemptWindow> accountAttempts = new LinkedHashMap<>();
     private final Map<String, AttemptWindow> ipAttempts = new LinkedHashMap<>();
+    private final Map<String, AttemptWindow> globalEmailAttempts = new LinkedHashMap<>();
 
     public LoginAttemptService() {
         this(
@@ -63,6 +65,7 @@ public class LoginAttemptService {
         this.clock = clock;
         this.maxAccountAttempts = Math.max(1, maxAccountAttempts);
         this.maxIpAttempts = Math.max(this.maxAccountAttempts, maxIpAttempts);
+        this.maxGlobalEmailAttempts = Math.max(this.maxAccountAttempts * 2, this.maxIpAttempts);
         this.windowMs = Math.max(1_000L, windowMs);
         this.maxTrackedEntries = Math.max(10, maxTrackedEntries);
     }
@@ -75,6 +78,7 @@ public class LoginAttemptService {
         long now = clock.millis();
         removeExpiredWindows(ipAttempts, now);
         removeExpiredWindows(accountAttempts, now);
+        removeExpiredWindows(globalEmailAttempts, now);
 
         String normalizedIp = normalizeIp(clientIp);
         String normalizedEmail = normalizeEmail(email);
@@ -85,8 +89,11 @@ public class LoginAttemptService {
             maxAccountAttempts,
             now
         );
+        long globalEmailRetry = normalizedEmail.isEmpty()
+            ? 0
+            : retryAfterForWindow(globalEmailAttempts.get(normalizedEmail), maxGlobalEmailAttempts, now);
 
-        return Math.max(ipRetry, accountRetry);
+        return Math.max(ipRetry, Math.max(accountRetry, globalEmailRetry));
     }
 
     public synchronized void recordFailure(String email) {
@@ -97,6 +104,7 @@ public class LoginAttemptService {
         long now = clock.millis();
         removeExpiredWindows(ipAttempts, now);
         removeExpiredWindows(accountAttempts, now);
+        removeExpiredWindows(globalEmailAttempts, now);
 
         String normalizedIp = normalizeIp(clientIp);
         String normalizedEmail = normalizeEmail(email);
@@ -111,6 +119,9 @@ public class LoginAttemptService {
 
         incrementBucket(ipAttempts, normalizedIp, maxIpAttempts, now);
         incrementBucket(accountAttempts, accountKey, maxAccountAttempts, now);
+        if (!normalizedEmail.isEmpty()) {
+            incrementBucket(globalEmailAttempts, normalizedEmail, maxGlobalEmailAttempts, now);
+        }
     }
 
     public synchronized void reset(String email) {
@@ -121,9 +132,14 @@ public class LoginAttemptService {
         long now = clock.millis();
         removeExpiredWindows(ipAttempts, now);
         removeExpiredWindows(accountAttempts, now);
+        removeExpiredWindows(globalEmailAttempts, now);
 
         String normalizedIp = normalizeIp(clientIp);
         String normalizedEmail = normalizeEmail(email);
+
+        if (!normalizedEmail.isEmpty()) {
+            globalEmailAttempts.remove(normalizedEmail);
+        }
 
         AttemptWindow clearedAccount = accountAttempts.remove(new AttemptKey(normalizedIp, normalizedEmail));
         if (clearedAccount != null && clearedAccount.failedAttempts > 0) {

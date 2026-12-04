@@ -1,5 +1,5 @@
 # ==============================================================================
-# WEBORA Portfolio CMS - Backend Startup Helper
+# VELANTURE Portfolio CMS - Backend Startup Helper
 # Automatically loads .env and starts the Spring Boot backend
 # ==============================================================================
 
@@ -16,7 +16,7 @@ $backendDir = Join-Path $rootDir "portfolio-backend"
 $envFile = Join-Path $rootDir ".env"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Starting WEBORA Portfolio CMS Backend (Spring Boot 3.5) " -ForegroundColor Cyan
+Write-Host "  Starting VELANTURE Portfolio CMS Backend (Spring Boot 3.5) " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Load .env if present

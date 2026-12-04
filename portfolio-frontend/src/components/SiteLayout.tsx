@@ -5,9 +5,11 @@ import { assetUrl, getProfile, prefetchRouteData, subscribeApiCache, type SitePr
 import { BRAND } from '../config/brand'
 import { useRouteSeo } from '../hooks/useRouteSeo'
 import { useTheme } from '../hooks/useTheme'
+import { useViewportOrientation } from '../hooks/useViewportOrientation'
 import { ScrollProgress, Magnetic } from '../motion'
 import { isSafeExternalUrl } from '../utils'
 import CommandPalette from './CommandPalette'
+import AnimeAssistant from './AnimeAssistant'
 
 const navigation = [
   { label: 'Home', path: '/' },
@@ -24,6 +26,7 @@ export default function SiteLayout({
   children: React.ReactNode
 }) {
   useRouteSeo()
+  useViewportOrientation()
   const { theme, toggleTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -96,7 +99,7 @@ export default function SiteLayout({
               style={{ height: '26px', width: 'auto', objectFit: 'contain' }}
             />
           ) : (
-            <>{BRAND.shortName.toLowerCase()}<span>.</span></>
+            <>{BRAND.shortName.toLowerCase()}</>
           )}
         </Link>
 
@@ -171,7 +174,7 @@ export default function SiteLayout({
         <div className="agency-footer-inner">
           <div className="agency-footer-brand">
             <Link className="footer-brand" to="/">
-              {BRAND.shortName.toLowerCase()}<span>.</span>
+              {BRAND.shortName.toLowerCase()}
             </Link>
             <p>
               {profile?.footerTagline ||
@@ -237,6 +240,8 @@ export default function SiteLayout({
           </div>
         </div>
       </footer>
+
+      <AnimeAssistant />
     </>
   )
 }

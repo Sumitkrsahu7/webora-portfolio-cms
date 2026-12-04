@@ -26,6 +26,7 @@ spring:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
+      leak-detection-threshold: 10000
       pool-name: PortfolioHikariPool
 
   jpa:
@@ -50,8 +51,8 @@ springdoc:
 
 app:
   brand:
-    name: ${BRAND_NAME:WEBORA}
-    short-name: ${BRAND_SHORT_NAME:WEBORA}
+    name: ${BRAND_NAME:VELANTURE}
+    short-name: ${BRAND_SHORT_NAME:VELANTURE}
     tagline: ${BRAND_TAGLINE:A Collaborative Digital Solutions Team}
     support-email: ${BRAND_SUPPORT_EMAIL:}
     website-url: ${BRAND_WEBSITE_URL:}
