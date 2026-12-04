@@ -29,12 +29,12 @@ export function isSafeExternalUrl(url?: string | null, allowRelative = false): b
 export function resolveBackendUrl(path: string | null | undefined, apiOrigin: string): string {
   if (!path) return ''
   const trimmed = path.trim()
-  if (!trimmed || trimmed.startsWith('//')) return ''
+  if (!isSafeExternalUrl(trimmed, true)) return ''
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed
   }
   const normalizedOrigin = apiOrigin.replace(/\/+$/, '')
-  return `${normalizedOrigin}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`
+  return `${normalizedOrigin}${trimmed}`
 }
 
 export interface ParsedApiError {

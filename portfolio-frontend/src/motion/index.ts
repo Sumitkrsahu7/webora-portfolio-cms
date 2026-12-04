@@ -1,5 +1,5 @@
 export { useReducedMotion, isFinePointer } from './useReducedMotion'
 export { Reveal, type RevealVariant } from './Reveal'
 export { TextReveal } from './TextReveal'
-export { Magnetic, SpotlightCard } from './Interactions'
+export { Magnetic, SpotlightCard, Tilt3D } from './Interactions'
 export { ScrollProgress } from './ScrollPrimitives'

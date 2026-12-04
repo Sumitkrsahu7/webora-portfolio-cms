@@ -1,9 +1,14 @@
 # ==============================================================================
-# WEBORA Portfolio CMS - Backend Startup Helper
+# VELANTURE Portfolio CMS - Backend Startup Helper
 # Automatically loads .env and starts the Spring Boot backend
 # ==============================================================================
 
 $ErrorActionPreference = "Stop"
+
+# Production / Render guard: this local convenience script must never be used in hosted production or staging.
+if ($env:RENDER -eq "true" -or $env:SPRING_PROFILES_ACTIVE -match "(?i)\b(prod|production|staging)\b") {
+    throw "Refusing to run scripts/start-backend.ps1 in RENDER/prod/staging context. Configure explicit environment variables directly."
+}
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = (Resolve-Path (Join-Path $scriptDir "..")).Path
@@ -11,7 +16,7 @@ $backendDir = Join-Path $rootDir "portfolio-backend"
 $envFile = Join-Path $rootDir ".env"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Starting WEBORA Portfolio CMS Backend (Spring Boot 3.5) " -ForegroundColor Cyan
+Write-Host "  Starting VELANTURE Portfolio CMS Backend (Spring Boot 3.5) " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Load .env if present
@@ -64,9 +69,17 @@ if ($currentJwt -and -not $currentJwt.StartsWith("replace_with")) {
     }
 }
 if (-not $isJwtValid) {
-    $fallbackJwt = "d2Vib3JhLXNlY3VyZS1qd3Qtc2VjcmV0LWtleS0yMDI2LXN1cGVyLXN0cm9uZw=="
-    Write-Host "[warn] Invalid or missing JWT_SECRET. Using secure local development secret." -ForegroundColor Yellow
-    [System.Environment]::SetEnvironmentVariable("JWT_SECRET", $fallbackJwt, "Process")
+    $rngBytes = New-Object byte[] 32
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try {
+        $rng.GetBytes($rngBytes)
+    } finally {
+        $rng.Dispose()
+    }
+    $ephemeralJwt = [System.Convert]::ToBase64String($rngBytes)
+    [Array]::Clear($rngBytes, 0, $rngBytes.Length)
+    Write-Host "[warn] JWT_SECRET is missing or weak; generated an ephemeral 256-bit dev-only secret in memory (admin tokens will invalidate on restart)." -ForegroundColor Yellow
+    [System.Environment]::SetEnvironmentVariable("JWT_SECRET", $ephemeralJwt, "Process")
 }
 
 $activeDbUrl = [System.Environment]::GetEnvironmentVariable("SPRING_DATASOURCE_URL", "Process")

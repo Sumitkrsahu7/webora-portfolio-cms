@@ -35,7 +35,17 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
-    private static final String CSP_POLICY =
+    private static final String STRICT_CSP_POLICY =
+        "default-src 'self'; " +
+        "script-src 'self'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: https://res.cloudinary.com; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self'; " +
+        "frame-ancestors 'none'; " +
+        "form-action 'self';";
+
+    private static final String SWAGGER_CSP_POLICY =
         "default-src 'self'; " +
         "script-src 'self' 'unsafe-inline'; " +
         "style-src 'self' 'unsafe-inline'; " +
@@ -72,7 +82,7 @@ public class SecurityConfig {
                     .includeSubDomains(false)
                 )
                 .contentSecurityPolicy(csp -> csp
-                    .policyDirectives(CSP_POLICY)
+                    .policyDirectives(swaggerEnabled ? SWAGGER_CSP_POLICY : STRICT_CSP_POLICY)
                 )
                 .addHeaderWriter(
                     new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY)

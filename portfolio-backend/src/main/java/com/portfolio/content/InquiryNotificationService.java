@@ -10,7 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -136,8 +138,12 @@ public class InquiryNotificationService {
         try {
             targetUri = URI.create(webhookUrl);
             String scheme = targetUri.getScheme() == null ? "" : targetUri.getScheme().toLowerCase(Locale.ROOT);
-            if (!"https".equals(scheme) && !"http".equals(scheme)) {
-                log.warn("Inquiry notification webhook has unsupported URI scheme for ref={}", refCode);
+            if (!"https".equals(scheme)) {
+                log.warn("Inquiry notification webhook must use HTTPS for ref={}", refCode);
+                return;
+            }
+            if (isBlockedWebhookHost(targetUri.getHost())) {
+                log.warn("Inquiry notification webhook host is restricted for ref={}", refCode);
                 return;
             }
         } catch (IllegalArgumentException ex) {
@@ -182,5 +188,38 @@ public class InquiryNotificationService {
             // Log exception type only so webhook URL query tokens or credentials are never exposed.
             log.warn("Failed to deliver inquiry notification for ref={} ({})", refCode, ex.getClass().getSimpleName());
         }
+    }
+
+    private static boolean isBlockedWebhookHost(String host) {
+        if (host == null || host.isBlank()) {
+            return true;
+        }
+        String normalized = host.trim().toLowerCase(Locale.ROOT);
+        if ("localhost".equals(normalized)
+            || normalized.endsWith(".local")
+            || normalized.endsWith(".internal")
+            || "0.0.0.0".equals(normalized)
+            || "::1".equals(normalized)
+            || "[::1]".equals(normalized)
+            || normalized.startsWith("127.")
+            || normalized.startsWith("10.")
+            || normalized.startsWith("169.254.")
+            || normalized.startsWith("192.168.")) {
+            return true;
+        }
+        try {
+            for (InetAddress address : InetAddress.getAllByName(normalized)) {
+                if (address.isAnyLocalAddress()
+                    || address.isLoopbackAddress()
+                    || address.isLinkLocalAddress()
+                    || address.isSiteLocalAddress()
+                    || address.isMulticastAddress()) {
+                    return true;
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Allow unresolvable external hostnames in offline unit-test stubs; real sends will fail safely.
+        }
+        return false;
     }
 }

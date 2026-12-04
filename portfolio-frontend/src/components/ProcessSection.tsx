@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Compass,
+  HeartHandshake,
+  Map,
+  Palette,
+  Rocket,
+  Sparkles,
+} from 'lucide-react'
 import { getProcessSteps, subscribeApiCache, type ProcessStep } from '../api'
-import { Reveal, SpotlightCard, TextReveal } from '../motion'
+import { SpotlightCard, TextReveal, Tilt3D } from '../motion'
+
+const STAGE_ICONS = [Compass, Map, Palette, Code2, Rocket, HeartHandshake]
 
 const DEFAULT_PROCESS_STEPS: Array<{
   stepNumber: number
@@ -11,43 +24,44 @@ const DEFAULT_PROCESS_STEPS: Array<{
   {
     stepNumber: 1,
     title: 'Discovery',
-    description: 'We align on your business goals, target users, operational pain points, and technical constraints.',
+    description: 'Pinpoint business goals, user journeys, and bottlenecks—zero jargon.',
     deliverableHint: 'Requirement Brief',
   },
   {
     stepNumber: 2,
-    title: 'Planning & Strategy',
-    description: 'Scope definition, transparent INR estimate, milestone breakdown, and technology selection.',
-    deliverableHint: 'Architecture & Scope Plan',
+    title: 'Strategy & Scope',
+    description: 'Clear milestones, transparent INR estimate, and the right tech stack.',
+    deliverableHint: 'Architecture Plan',
   },
   {
     stepNumber: 3,
-    title: 'UI/UX Design',
-    description: 'Clean information architecture, responsive layouts, and intuitive user flows before coding begins.',
-    deliverableHint: 'Interactive Wireframes & UI System',
+    title: '3D & UI/UX Design',
+    description: 'Interactive wireframes, orientation-safe layouts, and visual polish.',
+    deliverableHint: 'Interactive UI System',
   },
   {
     stepNumber: 4,
-    title: 'Engineering & Development',
-    description: 'Modular frontend, validated APIs, database schema migrations, and CMS integration built cleanly.',
-    deliverableHint: 'Staging Build & CMS Setup',
+    title: 'Engineering',
+    description: 'Modular frontend, validated APIs, and CMS integration built to scale.',
+    deliverableHint: 'Staging Build & CMS',
   },
   {
     stepNumber: 5,
     title: 'QA & Launch',
-    description: 'Cross-device testing, security validation, performance tuning, and production deployment.',
-    deliverableHint: 'Live Production Release',
+    description: 'Cross-device testing, security checks, and fast production rollout.',
+    deliverableHint: 'Live Release',
   },
   {
     stepNumber: 6,
-    title: 'Post-Launch Support',
-    description: 'Six months of included basic support for bug fixes and minor updates, with long-term options.',
-    deliverableHint: '6-Month Basic Support Window',
+    title: '6-Month Support',
+    description: 'Included post-launch care for fixes, tweaks, and smooth growth.',
+    deliverableHint: '6-Month Care Window',
   },
 ]
 
 export default function ProcessSection() {
   const [steps, setSteps] = useState<ProcessStep[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -55,9 +69,7 @@ export default function ProcessSection() {
       .then((data) => {
         if (active) setSteps(data.filter((s) => s.published))
       })
-      .catch(() => {
-        // Fallback to standard 6-stage workflow below
-      })
+      .catch(() => {})
 
     const unsub = subscribeApiCache<ProcessStep[]>('/public/process-steps', (data) => {
       if (active) setSteps(data.filter((s) => s.published))
@@ -74,34 +86,97 @@ export default function ProcessSection() {
       ? [...steps].sort((a, b) => a.stepNumber - b.stepNumber)
       : DEFAULT_PROCESS_STEPS
 
+  const safeIndex = Math.min(activeIndex, Math.max(0, displaySteps.length - 1))
+  const current = displaySteps[safeIndex]
+  const ActiveIcon = STAGE_ICONS[safeIndex % STAGE_ICONS.length]
+
   return (
     <section className="process-section section" aria-labelledby="process-heading">
-      <p className="eyebrow">HOW WE DELIVER</p>
-
-      <TextReveal
-        text="A structured 6-stage path from idea to launch & support."
-        as="h2"
-        accentLastWords={4}
-      />
-
-      <div className="process-six-grid">
-        {displaySteps.map((step, index) => (
-          <Reveal key={step.stepNumber + step.title} delayMs={index * 55}>
-            <SpotlightCard className="process-stage-card">
-              <div className="process-stage-top">
-                <span className="process-stage-num">
-                  {String(step.stepNumber).padStart(2, '0')}
-                </span>
-                {step.deliverableHint && (
-                  <span className="process-stage-hint">{step.deliverableHint}</span>
-                )}
-              </div>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </SpotlightCard>
-          </Reveal>
-        ))}
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">
+            <Sparkles size={13} aria-hidden="true" /> HOW WE DELIVER
+          </p>
+          <TextReveal
+            text="Six sharp stages from idea to launch."
+            as="h2"
+            accentLastWords={3}
+          />
+        </div>
+        <div className="process-nav-arrows" aria-label="Step navigation">
+          <button
+            type="button"
+            className="process-arrow-btn"
+            aria-label="Previous stage"
+            onClick={() =>
+              setActiveIndex((prev) => (prev - 1 + displaySteps.length) % displaySteps.length)
+            }
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <span className="process-counter">
+            {String(safeIndex + 1).padStart(2, '0')} / {String(displaySteps.length).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            className="process-arrow-btn"
+            aria-label="Next stage"
+            onClick={() => setActiveIndex((prev) => (prev + 1) % displaySteps.length)}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
+
+      {/* Interactive Stage Pill Selector */}
+      <div className="process-stepper-rail" role="tablist" aria-label="Delivery stages">
+        {displaySteps.map((step, index) => {
+          const Icon = STAGE_ICONS[index % STAGE_ICONS.length]
+          const isActive = index === safeIndex
+          return (
+            <button
+              key={step.stepNumber + step.title}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              className={`process-step-pill ${isActive ? 'is-active' : ''}`}
+              onClick={() => setActiveIndex(index)}
+            >
+              <span className="process-pill-num">{String(step.stepNumber).padStart(2, '0')}</span>
+              <Icon size={15} aria-hidden="true" />
+              <span className="process-pill-title">{step.title}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* 3D Active Stage Showcase */}
+      {current && (
+        <Tilt3D maxTilt={4.5} perspective={1100} scale={1.008}>
+          <SpotlightCard className="process-stage-showcase" key={current.stepNumber}>
+            <div className="process-showcase-left">
+              <div className="process-icon-orb" aria-hidden="true">
+                <ActiveIcon size={24} />
+              </div>
+              <div>
+                <span className="process-stage-kicker">
+                  STAGE {String(current.stepNumber).padStart(2, '0')}
+                </span>
+                <h3>{current.title}</h3>
+              </div>
+            </div>
+
+            <p className="process-showcase-desc">{current.description}</p>
+
+            {current.deliverableHint && (
+              <div className="process-deliverable-chip">
+                <span>Deliverable</span>
+                <strong>{current.deliverableHint}</strong>
+              </div>
+            )}
+          </SpotlightCard>
+        </Tilt3D>
+      )}
     </section>
   )
 }

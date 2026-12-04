@@ -4,8 +4,8 @@
  * CMS-managed content (services, projects, pricing, team, FAQs, testimonials) remains in the Admin CMS.
  */
 export const BRAND = {
-  name: (import.meta.env.VITE_BRAND_NAME || 'WEBORA').trim(),
-  shortName: (import.meta.env.VITE_BRAND_SHORT_NAME || import.meta.env.VITE_BRAND_NAME || 'WEBORA').trim(),
+  name: (import.meta.env.VITE_BRAND_NAME || 'VELANTURE').trim(),
+  shortName: (import.meta.env.VITE_BRAND_SHORT_NAME || import.meta.env.VITE_BRAND_NAME || 'VELANTURE').trim(),
   tagline: (
     import.meta.env.VITE_BRAND_TAGLINE ||
     'A Collaborative Digital Solutions Team'
@@ -23,6 +23,6 @@ export const BRAND = {
   copyrightHolder: (
     import.meta.env.VITE_BRAND_COPYRIGHT_HOLDER ||
     import.meta.env.VITE_BRAND_NAME ||
-    'WEBORA'
+    'VELANTURE'
   ).trim(),
 } as const

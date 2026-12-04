@@ -200,10 +200,11 @@ button, a {
   max-width: 1440px;
   height: 84px;
   margin: auto;
-  padding: 0 7%;
+  padding: 0 clamp(16px, 4vw, 64px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 18px;
   border-bottom: 1px solid var(--border);
   background: var(--header-bg);
 }
@@ -230,6 +231,8 @@ button, a {
   font-size: 27px;
   font-weight: 800;
   letter-spacing: -1.8px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand span, .footer-brand span {
@@ -239,12 +242,13 @@ button, a {
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 38px;
+  gap: clamp(16px, 2.1vw, 34px);
   color: var(--muted);
   font-size: 13px;
 }
 
 .main-nav a {
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -256,6 +260,7 @@ button, a {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .theme-toggle-btn {
@@ -287,6 +292,8 @@ button, a {
   border-radius: 6px;
   color: var(--text-secondary);
   font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -482,13 +489,15 @@ button, a {
 .header-cta {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 17px;
+  gap: 8px;
+  padding: 11px 16px;
   border: 1px solid rgba(165, 139, 255, 0.45);
   border-radius: 4px;
   color: var(--accent-light);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
@@ -1297,6 +1306,29 @@ button, a {
     margin-top: 40px;
     padding-top: 20px;
     border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 1140px) {
+  .cmd-trigger-label,
+  .cmd-trigger-kbd {
+    display: none;
+  }
+
+  .cmd-trigger-btn,
+  .theme-toggle-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .main-nav {
+    gap: 18px;
+  }
+
+  .header-cta {
+    padding: 10px 14px;
   }
 }
 

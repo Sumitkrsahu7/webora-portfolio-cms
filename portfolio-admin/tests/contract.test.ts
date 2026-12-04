@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import test from 'node:test'
 import {
   formatTechnologiesCsv,
+  isSafeAdminUrl,
   normalizeProjectGallery,
   parseAdminErrorPayload,
   parseDifferentiatorsJson,
@@ -79,7 +80,17 @@ test('utf8ByteLength enforces BCrypt 72-byte limit and interceptor stays registe
     resolveAdminAssetUrl('/api/public/uploads/test.png', 'http://localhost:8080/'),
     'http://localhost:8080/api/public/uploads/test.png',
   )
+  assert.equal(resolveAdminAssetUrl('javascript:alert(1)', 'http://localhost:8080'), '')
+  assert.equal(resolveAdminAssetUrl('data:text/html,<script>', 'http://localhost:8080'), '')
+  assert.equal(resolveAdminAssetUrl('/api/public/uploads\\evil.png', 'http://localhost:8080'), '')
+  assert.equal(isSafeAdminUrl('https://res.cloudinary.com/demo/image/upload/v1/a.png'), true)
+  assert.equal(isSafeAdminUrl('https://example.com/\npath', false), false)
 
   const mainTs = fs.readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
   assert.match(mainTs, /withInterceptors\(\[authInterceptor\]\)/)
+
+  const vercelJson = fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')
+  assert.match(vercelJson, /Content-Security-Policy-Report-Only/)
+  assert.match(vercelJson, /X-Content-Type-Options/)
+  assert.match(vercelJson, /X-Frame-Options/)
 })

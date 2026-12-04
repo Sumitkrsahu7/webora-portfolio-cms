@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:8080/api',
-  brandName: 'WEBORA',
-  brandShortName: 'WEBORA'
+  brandName: 'VELANTURE',
+  brandShortName: 'VELANTURE'
 };

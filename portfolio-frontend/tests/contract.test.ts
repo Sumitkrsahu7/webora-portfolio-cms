@@ -32,6 +32,9 @@ test('resolveBackendUrl resolves relative upload paths cleanly against backend o
     'https://res.cloudinary.com/demo/raw/upload/cv.pdf',
   )
   assert.equal(resolveBackendUrl('//evil.com/x', 'https://api.webora.test'), '')
+  assert.equal(resolveBackendUrl('javascript:alert(1)', 'https://api.webora.test'), '')
+  assert.equal(resolveBackendUrl('data:text/html,<script>alert(1)</script>', 'https://api.webora.test'), '')
+  assert.equal(resolveBackendUrl('/api/public/uploads\\evil.png', 'https://api.webora.test'), '')
 })
 
 test('parseApiErrorPayload preserves field errors, Retry-After countdown, and fallback messages', () => {
@@ -96,17 +99,20 @@ test('PageResponse contract supports >100 published projects without truncation'
       title: `Project ${idx + 97}`,
       slug: `project-${idx + 97}`,
       shortDescription: 'Scalable digital platform',
-      description: 'Full description',
+      fullDescription: 'Full description',
       featured: false,
       status: 'PUBLISHED',
       technologies: ['React', 'Spring Boot'],
     })),
-    page: 8,
+    number: 8,
     size: 12,
     totalElements: 105,
     totalPages: 9,
+    first: false,
+    last: true,
   }
   assert.equal(samplePage.totalElements > 100, true)
+  assert.equal(samplePage.number, 8)
   assert.equal(samplePage.totalPages, 9)
   assert.equal(samplePage.content[0].slug, 'project-97')
 })

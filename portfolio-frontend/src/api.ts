@@ -1,5 +1,5 @@
 import type { Project } from './types'
-import { parseApiErrorPayload, resolveBackendUrl } from './utils'
+import { isSafeExternalUrl, parseApiErrorPayload, resolveBackendUrl } from './utils'
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api'
@@ -23,7 +23,7 @@ export function resolveDocumentUrl(path?: string | null): string {
 export function assetUrl(path?: string, width?: number): string {
   if (!path) return ''
   const trimmed = path.trim()
-  if (!trimmed) return ''
+  if (!trimmed || !isSafeExternalUrl(trimmed, true)) return ''
 
   if (/^https?:\/\//i.test(trimmed)) {
     try {
@@ -68,7 +68,7 @@ interface CacheEntry<T> {
   expiresAt: number
 }
 
-const SESSION_STORAGE_PREFIX = 'webora_api_cache_'
+const SESSION_STORAGE_PREFIX = 'velanture_api_cache_'
 const FRESH_TTL_MS = 60_000   // 60s fresh window matching backend Cache-Control max-age=60
 const STALE_TTL_MS = 300_000  // 5m stale-while-revalidate window matching backend swr=300
 const FETCH_TIMEOUT_MS = 20_000

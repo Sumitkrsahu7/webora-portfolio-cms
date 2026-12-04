@@ -11,7 +11,7 @@ import {
   Globe,
   Layers3,
 } from 'lucide-react'
-import { assetUrl, getProject, getProjects } from '../api'
+import { assetUrl, getProject, getProjectsPaged } from '../api'
 import CtaBand from '../components/CtaBand'
 import { BRAND } from '../config/brand'
 import { setDocumentSeo } from '../hooks/useRouteSeo'
@@ -40,6 +40,34 @@ export default function ProjectDetail() {
           title: `${data.title} — ${BRAND.name}`,
           description: data.shortDescription || data.fullDescription || BRAND.description,
         })
+
+        return getProjectsPaged({
+          category: data.category || undefined,
+          page: 0,
+          size: 6,
+        })
+          .then(async (paged) => {
+            if (!active) return
+            const sameCat = paged.content.filter((item) => item.status === 'PUBLISHED')
+            if (sameCat.length >= 3 || !data.category) {
+              setAllProjects(sameCat)
+              return
+            }
+            const general = await getProjectsPaged({ page: 0, size: 4 })
+            if (active) {
+              const merged = [...sameCat]
+              for (const candidate of general.content) {
+                if (
+                  candidate.status === 'PUBLISHED' &&
+                  !merged.some((existing) => existing.id === candidate.id)
+                ) {
+                  merged.push(candidate)
+                }
+              }
+              setAllProjects(merged)
+            }
+          })
+          .catch(() => {})
       })
       .catch(() => {
         if (active) setError('This project could not be found.')
@@ -47,14 +75,6 @@ export default function ProjectDetail() {
       .finally(() => {
         if (active) setLoading(false)
       })
-
-    getProjects()
-      .then((list) => {
-        if (active) {
-          setAllProjects(list.filter((item) => item.status === 'PUBLISHED'))
-        }
-      })
-      .catch(() => {})
 
     return () => {
       active = false

@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.brand")
 public class BrandProperties {
 
-    private String name = "WEBORA";
-    private String shortName = "WEBORA";
+    private String name = "VELANTURE";
+    private String shortName = "VELANTURE";
     private String tagline = "A Collaborative Digital Solutions Team";
     private String supportEmail = "";
     private String websiteUrl = "";
@@ -16,7 +16,7 @@ public class BrandProperties {
     }
 
     public void setName(String name) {
-        this.name = (name == null || name.isBlank()) ? "WEBORA" : name.trim();
+        this.name = (name == null || name.isBlank()) ? "VELANTURE" : name.trim();
     }
 
     public String getShortName() {
