@@ -1,5 +1,5 @@
 import type { Project } from './types'
-import { parseApiErrorPayload, resolveBackendUrl } from './utils'
+import { isSafeExternalUrl, parseApiErrorPayload, resolveBackendUrl } from './utils'
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api'
@@ -23,7 +23,7 @@ export function resolveDocumentUrl(path?: string | null): string {
 export function assetUrl(path?: string, width?: number): string {
   if (!path) return ''
   const trimmed = path.trim()
-  if (!trimmed) return ''
+  if (!trimmed || !isSafeExternalUrl(trimmed, true)) return ''
 
   if (/^https?:\/\//i.test(trimmed)) {
     try {

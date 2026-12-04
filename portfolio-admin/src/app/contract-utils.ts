@@ -222,15 +222,35 @@ export function serializeDifferentiatorsJson(items: DifferentiatorPillarItem[]):
   return cleaned.length > 0 ? JSON.stringify(cleaned) : null;
 }
 
+export function isSafeAdminUrl(url?: string | null, allowRelative = false): boolean {
+  if (!url) return false;
+  const trimmed = url.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F\s]/.test(trimmed)) return false;
+
+  if (trimmed.startsWith('/')) {
+    if (!allowRelative || trimmed.startsWith('//') || trimmed.includes('\\')) {
+      return false;
+    }
+    return true;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function resolveAdminAssetUrl(url: string | null | undefined, apiOrigin: string): string {
   if (!url) return '';
   const trimmed = url.trim();
-  if (!trimmed || trimmed.startsWith('//')) return '';
+  if (!isSafeAdminUrl(trimmed, true)) return '';
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
   }
   const normalizedOrigin = apiOrigin.replace(/\/+$/, '');
-  return `${normalizedOrigin}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+  return `${normalizedOrigin}${trimmed}`;
 }
 
 export function utf8ByteLength(value: string): number {

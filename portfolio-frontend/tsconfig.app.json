@@ -5,7 +5,8 @@
     "module": "ESNext", "skipLibCheck": true, "moduleResolution": "bundler",
     "allowImportingTsExtensions": true, "verbatimModuleSyntax": true, "moduleDetection": "force",
     "noEmit": true, "jsx": "react-jsx", "strict": true, "noUnusedLocals": true,
-    "noUnusedParameters": true, "noFallthroughCasesInSwitch": true
+    "noUnusedParameters": true, "noFallthroughCasesInSwitch": true,
+    "typeRoots": ["./node_modules/@types"]
   },
   "include": ["src"]
 }

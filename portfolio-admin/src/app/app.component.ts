@@ -8,6 +8,7 @@ import { ADMIN_BRAND } from './brand.config';
 import { ADMIN_TOKEN_KEY, AdminSessionService } from './admin-session.service';
 import {
   DifferentiatorPillarItem,
+  isSafeAdminUrl,
   normalizeProjectGallery,
   parseDifferentiatorsJson,
   resolveAdminAssetUrl,
@@ -3850,6 +3851,7 @@ get repliedInquiriesCount(): number {
 
   toggleSkillStatus(skill: Skill): void {
     const published = !skill.published;
+    this.conflictReloadPending = false;
 
     const payload = {
       name: skill.name,
@@ -3866,11 +3868,13 @@ get repliedInquiriesCount(): number {
       { headers: this.authHeaders() }
     ).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success =
           `Skill ${published ? 'published' : 'unpublished'} successfully.`;
         this.loadSkills();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.errorMessage(
           err,
           'Could not update skill status.'
@@ -4067,6 +4071,7 @@ editService(service: ServiceItem): void {
 
   toggleServiceStatus(service: ServiceItem): void {
     const published = !service.published;
+    this.conflictReloadPending = false;
 
     const payload = {
       title: service.title,
@@ -4092,11 +4097,13 @@ editService(service: ServiceItem): void {
       { headers: this.authHeaders() }
     ).subscribe({
       next: () => {
+        this.conflictReloadPending = false;
         this.success =
           `Service ${published ? 'published' : 'unpublished'} successfully.`;
         this.loadServices();
       },
       error: err => {
+        this.conflictReloadPending = err?.status === 409;
         this.error = this.errorMessage(
           err,
           'Could not update service status.'
@@ -4621,6 +4628,7 @@ saveTestimonial(): void {
 
 toggleTestimonialStatus(item: Testimonial): void {
   if (!item.id) return;
+  this.conflictReloadPending = false;
 
   const payload = {
     name: item.name,
@@ -4643,10 +4651,12 @@ toggleTestimonialStatus(item: Testimonial): void {
     { headers: this.authHeaders() }
   ).subscribe({
     next: () => {
+      this.conflictReloadPending = false;
       this.success = `Testimonial ${payload.published ? 'published' : 'unpublished'} successfully.`;
       this.loadTestimonials();
     },
     error: err => {
+      this.conflictReloadPending = err?.status === 409;
       this.error = this.errorMessage(
         err,
         'Could not update testimonial status.'
@@ -4915,13 +4925,7 @@ saveInquiryNotes(inquiry: Inquiry): void {
 }
 
 isSafeUrl(url?: string | null): boolean {
-  if (!url || !url.trim()) return false;
-  try {
-    const parsed = new URL(url.trim());
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
+  return isSafeAdminUrl(url, false);
 }
 
 deleteInquiry(inquiry: Inquiry): void {
