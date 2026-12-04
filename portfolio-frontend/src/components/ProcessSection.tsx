@@ -53,9 +53,9 @@ const DEFAULT_PROCESS_STEPS: Array<{
   },
   {
     stepNumber: 6,
-    title: '6-Month Support',
-    description: 'Included post-launch care for fixes, tweaks, and smooth growth.',
-    deliverableHint: '6-Month Care Window',
+    title: '45-Day Post-Deploy',
+    description: 'Included post-deploy care for fixes, tweaks, and smooth growth.',
+    deliverableHint: '45-Day Post-Deploy Support',
   },
 ]
 

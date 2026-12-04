@@ -28,7 +28,7 @@ const DEFAULT_PACKAGES: Omit<PricingPackage, 'id' | 'createdAt' | 'updatedAt'>[]
       'SSL & production deployment setup',
     ]),
     excludedNote: 'Domain registration, hosting renewals, and custom CMS panels billed separately.',
-    supportPeriodLabel: '6 Months Basic Support Included',
+    supportPeriodLabel: '45 Days Post-Deploy Support Included',
     highlighted: false,
     ctaLabel: 'Choose Static Plan',
     displayOrder: 1,
@@ -49,7 +49,7 @@ const DEFAULT_PACKAGES: Omit<PricingPackage, 'id' | 'createdAt' | 'updatedAt'>[]
       'Performance & asset optimization',
     ]),
     excludedNote: 'Domain, cloud hosting, and paid third-party integrations remain under client ownership.',
-    supportPeriodLabel: '6 Months Basic Support Included',
+    supportPeriodLabel: '45 Days Post-Deploy Support Included',
     highlighted: true,
     ctaLabel: 'Request Business Quote',
     displayOrder: 2,
@@ -70,7 +70,7 @@ const DEFAULT_PACKAGES: Omit<PricingPackage, 'id' | 'createdAt' | 'updatedAt'>[]
       'Cross-browser QA & speed tuning',
     ]),
     excludedNote: 'Third-party API subscriptions, cloud hosting plans, and domain renewals billed separately.',
-    supportPeriodLabel: '6 Months Basic Support Included',
+    supportPeriodLabel: '45 Days Post-Deploy Support Included',
     highlighted: false,
     ctaLabel: 'Request Advanced Quote',
     displayOrder: 3,
@@ -91,7 +91,7 @@ const DEFAULT_PACKAGES: Omit<PricingPackage, 'id' | 'createdAt' | 'updatedAt'>[]
       'Dedicated architecture planning',
     ]),
     excludedNote: 'External infrastructure, payment gateway fees, and domain/DNS costs billed separately.',
-    supportPeriodLabel: '6 Months Basic Support Included',
+    supportPeriodLabel: '45 Days Post-Deploy Support Included',
     highlighted: false,
     ctaLabel: 'Scope Custom Project',
     displayOrder: 4,
@@ -115,10 +115,10 @@ const DEFAULT_POLICIES: Omit<ServicePolicy, 'id' | 'createdAt' | 'updatedAt'>[] 
     published: true,
   },
   {
-    title: '6 Months Basic Support (Included)',
+    title: '45 Days Post-Deploy Support (Included)',
     policyType: 'SUPPORT_INCLUDED',
     summary:
-      'Every launched website or software engagement includes a complimentary 6-month basic support window starting from production handover.',
+      'Every launched website or software engagement includes a complimentary 45-day post-deploy support window starting from production handover.',
     bulletPointsJson: JSON.stringify([
       'Fixing functional bugs within originally delivered features',
       'Minor text, pricing label, and image updates via CMS or config',
@@ -137,7 +137,7 @@ const DEFAULT_POLICIES: Omit<ServicePolicy, 'id' | 'createdAt' | 'updatedAt'>[] 
       'Building brand-new pages, e-commerce modules, or workflow features',
       'Complete visual redesigns after final sign-off',
       'Troubleshooting third-party provider outages or unpaid hosting renewals',
-      'Major platform migrations or custom SLA retainers beyond 6 months',
+      'Major platform migrations or custom SLA retainers beyond 45 days',
     ]),
     displayOrder: 3,
     published: true,
@@ -214,7 +214,7 @@ export default function Pricing() {
         />
         <Reveal delayMs={150} immediate>
           <p className="page-intro">
-            Start with a right-sized static, business, or advanced package—with 6 months of basic post-launch support included and domain/hosting costs kept transparently in your name.
+            Start with a right-sized static, business, or advanced package—with 45 days of post-deploy support included and domain/hosting costs kept transparently in your name.
           </p>
         </Reveal>
         <div className="pricing-compare-note">
@@ -291,7 +291,7 @@ export default function Pricing() {
         <div className="section-subhead">
           <p className="eyebrow">SEPARATE COSTS &amp; SUPPORT TERMS</p>
           <h2>
-            What is separate &amp; how <span>6-month support works.</span>
+            What is separate &amp; how <span>45-day support works.</span>
           </h2>
         </div>
 
@@ -325,7 +325,7 @@ export default function Pricing() {
         showAllLink
         eyebrow="PRICING & SUPPORT FAQ"
         titlePrefix="Questions on billing & "
-        titleAccent="6-month support."
+        titleAccent="45-day support."
       />
     </section>
   )

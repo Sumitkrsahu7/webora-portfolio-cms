@@ -39,8 +39,8 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   {
     match: (p) => p === '/pricing',
     meta: {
-      title: `Pricing & 6-Month Support Policy — ${BRAND.name}`,
-      description: `Transparent INR website pricing from ₹4,000, clear domain and hosting ownership, and 6 months of basic support included with every ${BRAND.name} build.`,
+      title: `Pricing & 45-Day Support Policy — ${BRAND.name}`,
+      description: `Transparent INR website pricing from ₹4,000, clear domain and hosting ownership, and 45 days of post-deploy support included with every ${BRAND.name} build.`,
     },
   },
   {
@@ -103,7 +103,7 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     match: (p) => p === '/terms',
     meta: {
       title: `Terms & Engagement Guidelines — ${BRAND.name}`,
-      description: `Scope, milestone, hosting ownership, and 6-month basic support guidelines for ${BRAND.name} engagements.`,
+      description: `Scope, milestone, hosting ownership, and 45-day post-deploy support guidelines for ${BRAND.name} engagements.`,
     },
   },
 ]

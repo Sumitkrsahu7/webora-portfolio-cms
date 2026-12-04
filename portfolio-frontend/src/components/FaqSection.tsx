@@ -26,9 +26,9 @@ const FALLBACK_FAQS: FaqItem[] = [
   },
   {
     id: 'faq-support',
-    question: 'How does the 6-month basic support work after launch?',
+    question: 'How does the 45-day post-deploy support work after launch?',
     answer:
-      'Every launched website includes 6 months of basic post-launch support covering minor text or image guidance, CMS usage help, and bug fixes within the original scope. Major new modules or full redesigns are scoped separately.',
+      'Every launched website includes 45 days of post-deploy support covering minor text or image guidance, CMS usage help, and bug fixes within the original scope. Major new modules or full redesigns are scoped separately.',
     category: 'Support',
     displayOrder: 3,
     published: true,

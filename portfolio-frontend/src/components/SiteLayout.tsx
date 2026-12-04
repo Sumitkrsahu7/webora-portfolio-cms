@@ -6,6 +6,7 @@ import { BRAND } from '../config/brand'
 import { useRouteSeo } from '../hooks/useRouteSeo'
 import { useTheme } from '../hooks/useTheme'
 import { useViewportOrientation } from '../hooks/useViewportOrientation'
+import { useGlobalScrollReveal } from '../hooks/useGlobalScrollReveal'
 import { ScrollProgress, Magnetic } from '../motion'
 import { isSafeExternalUrl } from '../utils'
 import CommandPalette from './CommandPalette'
@@ -27,6 +28,7 @@ export default function SiteLayout({
 }) {
   useRouteSeo()
   useViewportOrientation()
+  useGlobalScrollReveal()
   const { theme, toggleTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)

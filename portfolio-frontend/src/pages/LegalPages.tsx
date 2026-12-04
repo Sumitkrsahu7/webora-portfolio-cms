@@ -97,9 +97,9 @@ export function Terms() {
         </article>
 
         <article className="legal-card">
-          <h2>3. 6-Month Basic Post-Launch Support</h2>
+          <h2>3. 45-Day Post-Deploy Support</h2>
           <p>
-            Launched websites and software builds include 6 months of basic support covering functional bug fixes within the originally delivered scope and minor CMS or configuration guidance. New feature modules, major redesigns, or external provider outages are scoped separately.
+            Launched websites and software builds include 45 days of post-deploy support covering functional bug fixes within the originally delivered scope and minor CMS or configuration guidance. New feature modules, major redesigns, or external provider outages are scoped separately.
           </p>
         </article>
 

@@ -40,7 +40,7 @@ const DEFAULT_PILLARS: DifferentiatorPillar[] = [
   },
   {
     code: '04',
-    title: '6-Month Basic Support Window',
+    title: '45-Day Post-Deploy Support',
     description:
       'Ongoing post-launch basic support covers bug fixes and minor operational adjustments cleanly without locking clients out of their platform.',
   },

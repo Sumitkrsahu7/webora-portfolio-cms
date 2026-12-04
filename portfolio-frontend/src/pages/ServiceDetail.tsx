@@ -314,7 +314,7 @@ export default function ServiceDetail() {
 
                 <div className="snapshot-row">
                   <span>Included Post-Launch Support</span>
-                  <strong>6 Months Basic Support</strong>
+                  <strong>45 Days Post-Deploy Support</strong>
                 </div>
 
                 <div className="snapshot-actions">
