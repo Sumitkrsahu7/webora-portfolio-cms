@@ -161,8 +161,8 @@ const WHY_VELANTURE = [
   },
   {
     code: '04',
-    title: '100% Yours + 6-Mo Care',
-    copy: 'Domains & hosting stay in your name + 6 months basic support.',
+    title: '100% Yours + 45-Day Care',
+    copy: 'Domains & hosting stay in your name + 45 days post-deploy support.',
     icon: ShieldCheck,
   },
 ]
@@ -486,7 +486,7 @@ export default function Home() {
             </Reveal>
 
             <p className="agency-hero-trust">
-              100% client-owned domains &amp; hosting · 6 months basic support included
+              100% client-owned domains &amp; hosting · 45 days post-deploy support included
             </p>
           </div>
 
@@ -664,7 +664,7 @@ export default function Home() {
             <div className="home-pricing-strip" style={{ marginTop: '20px' }}>
               <div>
                 <h3>Static sites from ₹4,000 · Dynamic CMS from ₹5,000</h3>
-                <p>100% client-owned domains &amp; hosting + 6 months basic support included.</p>
+                <p>100% client-owned domains &amp; hosting + 45 days post-deploy support included.</p>
               </div>
               <div className="home-pricing-actions">
                 <Link className="button primary" to="/pricing">

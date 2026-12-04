@@ -224,7 +224,7 @@ const EDUCATION_PROFILES: Record<string, ServiceEducationProfile> = {
       {
         question: 'Does every new website include post-launch support?',
         answer:
-          'Yes, launched builds include our 6-month basic post-launch support window for bug fixes within original scope and CMS guidance.',
+          'Yes, launched builds include our 45-day post-deploy support window for bug fixes within original scope and CMS guidance.',
       },
     ],
   },

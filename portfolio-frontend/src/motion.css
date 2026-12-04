@@ -39,7 +39,7 @@
 @keyframes routeEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -48,7 +48,7 @@
 }
 
 .route-stage {
-  animation: routeEnter 420ms var(--ease-out-expo) backwards;
+  animation: routeEnter 620ms var(--ease-out-expo) backwards;
 }
 
 /* Scroll-triggered reveal primitives */
@@ -555,5 +555,28 @@
 
   .tilt3d-surface::after {
     display: none !important;
+  }
+}
+
+/* Global scroll-down entrance animation across all pages */
+.scroll-reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0) scale(0.985);
+  transition:
+    opacity 780ms var(--ease-out-expo),
+    transform 840ms var(--ease-out-expo);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-item.is-in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

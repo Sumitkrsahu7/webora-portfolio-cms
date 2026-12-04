@@ -2916,3 +2916,43 @@ body {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   15. Consistent Box Widths Across Mobile & All Viewports
+   ========================================================================== */
+@media (max-width: 767px) {
+  .agency-hero,
+  .section,
+  .case-study-shell,
+  .page-shell,
+  .cta-band {
+    padding-inline: 16px !important;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cta-band {
+    width: calc(100% - 32px);
+    margin-inline: auto;
+    padding: 28px 18px !important;
+  }
+
+  .card-stack-viewport,
+  .home-pricing-strip,
+  .solve-solution-card,
+  .starter-shell,
+  .process-stage-showcase,
+  .faq-item,
+  .pricing-card,
+  .policy-card,
+  .contact-card,
+  .quote-aside-card,
+  .service-catalogue-row,
+  .team-card,
+  .why-bento-card,
+  .studio-hub-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+}

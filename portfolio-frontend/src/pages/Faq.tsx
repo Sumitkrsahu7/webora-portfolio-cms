@@ -17,7 +17,7 @@ export default function FaqPage() {
         />
         <Reveal delayMs={150} immediate>
           <p className="page-intro">
-            Everything you need to know about our INR packages, domain and hosting transparency, 6-month basic support, and project timelines.
+            Everything you need to know about our INR packages, domain and hosting transparency, 45-day post-deploy support, and project timelines.
           </p>
         </Reveal>
       </div>

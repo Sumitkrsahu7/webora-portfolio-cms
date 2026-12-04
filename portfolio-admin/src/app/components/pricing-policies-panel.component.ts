@@ -150,7 +150,7 @@ export interface ServicePolicyItem {
                   name="pkgSupport"
                   [(ngModel)]="pkgForm.supportPeriodLabel"
                   maxlength="120"
-                  placeholder="6 Months Basic Support Included"
+                  placeholder="45 Days Post-Deploy Support Included"
                 />
               </div>
 
@@ -286,7 +286,7 @@ export interface ServicePolicyItem {
           <p class="eyebrow">TRANSPARENCY &amp; TERMS</p>
           <h2>Manage separate costs &amp; support policies</h2>
           <p class="muted">
-            Clarify domain/hosting separation and 6-month basic support boundaries.
+            Clarify domain/hosting separation and 45-day post-deploy support boundaries.
           </p>
         </div>
 
@@ -307,7 +307,7 @@ export interface ServicePolicyItem {
                   [(ngModel)]="policyForm.title"
                   required
                   maxlength="160"
-                  placeholder="e.g. 6 Months Basic Support (Included)"
+                  placeholder="e.g. 45 Days Post-Deploy Support (Included)"
                 />
               </div>
 
@@ -315,7 +315,7 @@ export interface ServicePolicyItem {
                 <label>Policy Type *</label>
                 <select name="polType" [(ngModel)]="policyForm.policyType" required>
                   <option value="SEPARATE_COSTS">Separate Costs (Domain / Hosting)</option>
-                  <option value="SUPPORT_INCLUDED">6-Month Support Included</option>
+                  <option value="SUPPORT_INCLUDED">45-Day Post-Deploy Support Included</option>
                   <option value="SUPPORT_EXCLUDED">Support Exclusions</option>
                   <option value="GENERAL">General Policy</option>
                 </select>
@@ -532,7 +532,7 @@ export class PricingPoliciesPanelComponent implements OnInit {
       idealFor: '',
       featuresJson: '',
       excludedNote: '',
-      supportPeriodLabel: '6 Months Basic Support Included',
+      supportPeriodLabel: '45 Days Post-Deploy Support Included',
       highlighted: false,
       ctaLabel: 'Request Quote',
       displayOrder: this.packages.length + 1,

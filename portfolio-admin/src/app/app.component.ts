@@ -1716,7 +1716,7 @@ interface Administrator {
             name="serviceDeliverablesText"
             [(ngModel)]="serviceDeliverablesText"
             rows="4"
-            placeholder="Production website&#10;Admin CMS panel&#10;6 months basic support"
+            placeholder="Production website&#10;Admin CMS panel&#10;45 days post-deploy support"
           ></textarea>
         </div>
 
