@@ -606,6 +606,21 @@ body {
   color: var(--text-secondary);
 }
 
+.editorial-work-outcome {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: 0 !important;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  background: rgba(52, 211, 153, 0.08);
+  color: #6ee7b7 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: 1.3 !important;
+}
+
 .editorial-work-footer {
   margin-top: auto;
   padding-top: 10px;
@@ -618,23 +633,111 @@ body {
 /* ==========================================================================
    5. Services Catalogue & Customer Education Guides
    ========================================================================== */
+.services-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.services-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.services-filter-pill span {
+  font-family: var(--font-accent);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.services-filter-pill:hover {
+  border-color: rgba(161, 140, 255, 0.5);
+  color: var(--text-bright);
+}
+
+.services-filter-pill.active {
+  border-color: var(--accent);
+  background: rgba(161, 140, 255, 0.16);
+  color: var(--text-bright);
+}
+
+.services-filter-pill.active span {
+  color: var(--accent-light);
+}
+
 .services-catalogue-list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-top: 28px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--border);
-  overflow: hidden;
+  gap: 24px;
+  margin-top: 22px;
 }
 
 .service-catalogue-row {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
-  padding: 24px 20px;
-  background: var(--surface);
+  gap: 22px;
+  padding: 26px 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background:
+    radial-gradient(520px 220px at 95% 0%, rgba(161, 140, 255, 0.1), transparent 70%),
+    var(--surface);
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.service-catalogue-row:hover {
+  border-color: rgba(161, 140, 255, 0.38);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+
+.service-catalogue-row:nth-child(3n + 2) {
+  background:
+    radial-gradient(520px 220px at 95% 0%, rgba(20, 184, 166, 0.1), transparent 70%),
+    var(--surface);
+}
+
+.service-catalogue-row:nth-child(3n + 2):hover {
+  border-color: rgba(20, 184, 166, 0.42);
+}
+
+.service-catalogue-row:nth-child(3n) {
+  background:
+    radial-gradient(520px 220px at 95% 0%, rgba(244, 63, 94, 0.09), transparent 70%),
+    var(--surface);
+}
+
+.service-catalogue-row:nth-child(3n):hover {
+  border-color: rgba(244, 63, 94, 0.38);
+}
+
+.service-catalogue-row .service-row-lead,
+.service-catalogue-row .service-row-details {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 0.52s var(--ease-out-expo), transform 0.52s var(--ease-out-expo);
+}
+
+.service-catalogue-row .service-row-details {
+  transition-delay: 90ms;
+}
+
+.service-catalogue-row.is-visible .service-row-lead,
+.service-catalogue-row.is-visible .service-row-details {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
 .service-row-lead {
@@ -958,36 +1061,102 @@ body {
 }
 
 /* ==========================================================================
-   7. Rich Agency Footer
+   7. Rich Agency Footer (Card + Navigation Matrix)
    ========================================================================== */
 .agency-footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 48px 20px 32px;
+  padding: 36px 20px 148px;
 }
 
-.agency-footer-inner {
+.agency-footer-shell {
   max-width: 1240px;
-  margin: 0 50px;
+  margin: 0 auto;
+}
+
+.agency-footer-top {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px 16px;
+  grid-template-columns: 1fr;
+  gap: 28px;
 }
 
-.agency-footer-brand {
-  grid-column: 1 / -1;
+.footer-brand-panel {
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(420px 180px at 100% 0%, rgba(161, 140, 255, 0.1), transparent 70%),
+    color-mix(in srgb, var(--bg) 55%, var(--surface) 45%);
 }
 
-.agency-footer-brand p {
-  margin: 12px 0 0;
-  max-width: 320px;
+.footer-brand-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(52, 211, 153, 0.08);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.footer-brand-tagline {
+  margin: 14px 0 0;
+  max-width: 420px;
   font-size: 14.5px;
   line-height: 1.65;
   color: var(--text-muted);
 }
 
+.footer-connect-bar {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-email-chip,
+.footer-social-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.footer-email-chip:hover,
+.footer-social-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+
+.footer-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  padding: 4px 4px 0;
+}
+
 .agency-footer-col h3 {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-family: var(--font-accent);
   font-size: 11px;
   letter-spacing: 0.1em;
@@ -1001,14 +1170,14 @@ body {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .agency-footer-col a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 34px;
   font-size: 14.5px;
   color: var(--text-secondary);
   text-decoration: none;
@@ -1020,13 +1189,13 @@ body {
 
 .agency-footer-bottom {
   max-width: 1240px;
-  margin: 32px auto 0;
-  padding-top: 20px;
+  margin: 28px auto 0;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-size: 13.5px;
+  gap: 10px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -1111,16 +1280,18 @@ body {
   }
 
   .agency-footer {
-    padding: 48px 32px 32px;
+    padding: 52px 32px 36px;
   }
 
-  .agency-footer-inner {
-    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  .agency-footer-top {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 44px;
+    align-items: start;
+  }
+
+  .footer-nav-grid {
+    padding-top: 8px;
     gap: 32px;
-  }
-
-  .agency-footer-brand {
-    grid-column: auto;
   }
 
   .agency-footer-bottom {
@@ -2791,21 +2962,48 @@ body {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
 }
 
+.anime-avatar-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.anime-mobile-dest {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .anime-assistant-dock {
-    right: 10px;
-    bottom: 10px;
+    right: 12px;
+    bottom: 12px;
     gap: 6px;
   }
 
   .anime-speech-bubble {
-    max-width: 172px;
-    padding: 8px 10px;
+    display: none;
+  }
+
+  .anime-mobile-dest {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(161, 140, 255, 0.45);
+    background: rgba(15, 16, 24, 0.92);
+    color: var(--text-bright);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   }
 
   .anime-avatar-btn {
-    width: 60px;
-    height: 66px;
+    width: 54px;
+    height: 58px;
   }
 }
 
@@ -3104,28 +3302,6 @@ body {
 .hero-enable-3d-btn:hover {
   border-color: var(--accent);
   color: var(--accent-light);
-}
-
-@media (min-width: 900px) {
-  .editorial-work-grid > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .editorial-work-grid > :first-child .editorial-work-card {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-  }
-
-  .editorial-work-grid > :first-child .editorial-work-media {
-    margin: 14px;
-    max-height: 280px;
-    height: calc(100% - 28px);
-  }
-
-  .editorial-work-grid > :first-child .editorial-work-body {
-    padding: 28px;
-  }
 }
 
 /* ==========================================================================

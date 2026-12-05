@@ -329,7 +329,7 @@ export default function Home() {
 
   const displayServices = useStackedDeck ? services : services.slice(0, 6)
   const displayWork = useStackedDeck ? projects : projects.slice(0, 6)
-  const homeTestimonials = useStackedDeck ? testimonials : testimonials.slice(0, 6)
+  const homeTestimonials = testimonials.slice(0, 3)
 
   const renderServiceCard = (service: ServiceItem, index: number) => {
     const Icon = getServiceIcon(service.icon)
@@ -414,6 +414,10 @@ export default function Home() {
         </h3>
 
         <p>{project.shortDescription}</p>
+
+        {project.outcomeMetrics && (
+          <p className="editorial-work-outcome">{project.outcomeMetrics}</p>
+        )}
 
         <div className="editorial-work-footer">
           <Link className="text-link" to={`/projects/${project.slug}`}>
@@ -503,6 +507,15 @@ export default function Home() {
                 onFocus={() => prefetchRouteData('/our-work')}
               >
                 Explore Work <ArrowRight size={16} />
+              </Link>
+
+              <Link
+                className="text-link"
+                to="/pricing"
+                onPointerEnter={() => prefetchRouteData('/pricing')}
+                onFocus={() => prefetchRouteData('/pricing')}
+              >
+                See Pricing <ArrowUpRight size={15} />
               </Link>
             </div>
 
@@ -814,11 +827,22 @@ export default function Home() {
 
         {homeTestimonials.length > 0 && (
           <div className="home-testimonials-block">
-            <div className="section-subhead">
-              <p className="eyebrow">CLIENT FEEDBACK</p>
-              <h2>
-                Trusted by teams <span>shipping fast.</span>
-              </h2>
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">CLIENT FEEDBACK</p>
+                <h2>
+                  Trusted by teams <span>shipping fast.</span>
+                </h2>
+              </div>
+
+              <div className="home-reviews-actions">
+                <Link className="text-link" to="/reviews#write-review">
+                  Leave a Review <ArrowUpRight size={15} />
+                </Link>
+                <Link className="button secondary small-btn" to="/reviews">
+                  View All Reviews{testimonials.length > 3 ? ` (${testimonials.length})` : ''} <ArrowUpRight size={15} />
+                </Link>
+              </div>
             </div>
 
             {useStackedDeck ? (

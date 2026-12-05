@@ -370,8 +370,7 @@ export default function CommandPalette() {
         aria-expanded={open}
       >
         <Search size={13} />
-        <span className="cmd-trigger-label">Quick search...</span>
-        <kbd className="cmd-trigger-kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        <span className="cmd-trigger-label">Search</span>
       </button>
 
       {open && (

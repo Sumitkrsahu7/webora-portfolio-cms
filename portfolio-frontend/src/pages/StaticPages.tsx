@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
+  Copy,
   ShieldCheck,
+  Sparkles,
   Github,
   Linkedin,
   Globe,
@@ -269,6 +272,32 @@ export function Contact() {
     }
   }
 
+  const [copiedEmail, setCopiedEmail] = useState(false)
+
+  const QUICK_TOPICS = [
+    { label: 'New Website', subject: 'New Business Website Inquiry' },
+    { label: 'E-Commerce Store', subject: 'E-Commerce Storefront Inquiry' },
+    { label: 'Custom Web App', subject: 'Custom Web App / Dashboard Inquiry' },
+    { label: 'Redesign & Speed', subject: 'Website Redesign & Performance Audit' },
+    { label: 'General Question', subject: 'General Project Question' },
+  ]
+
+  function handleSelectTopic(subject: string) {
+    setForm((previous) => ({ ...previous, subject }))
+    setSuccess('')
+    setError('')
+    setFieldErrors((prev) => ({ ...prev, subject: undefined }))
+    const target = document.getElementById('contact-name')
+    if (target) target.focus()
+  }
+
+  function handleCopyEmail(email: string) {
+    navigator.clipboard?.writeText(email).then(() => {
+      setCopiedEmail(true)
+      window.setTimeout(() => setCopiedEmail(false), 2000)
+    }).catch(() => {})
+  }
+
   const primaryEmail = profile?.supportEmail?.trim() || profile?.email?.trim() || BRAND.email
   const phone = profile?.phone?.trim() || BRAND.phone
   const whatsappUrl = buildWhatsAppUrl(
@@ -278,17 +307,68 @@ export function Contact() {
 
   return (
     <section className="page-section">
-      <PageHeading
-        eyebrow="CONTACT OUR TEAM"
-        title={
-          <>
-            Have something
-            <br />
-            <span>in mind?</span>
-          </>
-        }
-        description="Even if you only have a rough idea, feel free to reach out. Describe what your business needs in plain language and our team will help you figure out the simplest next step."
-      />
+      <div className="contact-hero-grid">
+        <PageHeading
+          eyebrow="CONTACT OUR TEAM"
+          title={
+            <>
+              Have something
+              <br />
+              <span>in mind?</span>
+            </>
+          }
+          description="Even if you only have a rough idea, feel free to reach out. Describe what your business needs in plain language and our team will help you figure out the simplest next step."
+        />
+
+        <aside className="contact-quick-hub" aria-label="Quick topic selector and direct contact">
+          <div className="contact-quick-head">
+            <span className="eyebrow" style={{ marginBottom: 0 }}>
+              <Sparkles size={12} aria-hidden="true" /> QUICK START
+            </span>
+            <span className="contact-sla-pill">
+              {profile?.responseSla || 'Replies within 24h'}
+            </span>
+          </div>
+
+          <p className="contact-quick-label">
+            Pick a topic to pre-fill your enquiry subject:
+          </p>
+
+          <div className="contact-topic-chips" role="group" aria-label="Enquiry topic presets">
+            {QUICK_TOPICS.map((topic) => {
+              const active = form.subject === topic.subject
+              return (
+                <button
+                  key={topic.label}
+                  type="button"
+                  className={`contact-topic-chip ${active ? 'active' : ''}`}
+                  onClick={() => handleSelectTopic(topic.subject)}
+                >
+                  {topic.label}
+                </button>
+              )
+            })}
+          </div>
+
+          {primaryEmail && (
+            <div className="contact-copy-row">
+              <div>
+                <span>DIRECT EMAIL</span>
+                <strong>{primaryEmail}</strong>
+              </div>
+              <button
+                type="button"
+                className="contact-copy-btn"
+                onClick={() => handleCopyEmail(primaryEmail)}
+                aria-label="Copy email address"
+              >
+                {copiedEmail ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copiedEmail ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+          )}
+        </aside>
+      </div>
 
       <div className="quote-layout">
         <div className="contact-card">

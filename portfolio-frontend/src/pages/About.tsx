@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Github, Linkedin, ShieldCheck, Layers3, Clock, Compass } from 'lucide-react'
+import { ArrowUpRight, Github, Linkedin, ShieldCheck, Layers3, Clock, Compass, Users, Workflow, MapPin } from 'lucide-react'
 import {
   assetUrl,
   getProfile,
@@ -10,7 +10,7 @@ import {
   type TeamMember,
 } from '../api'
 import { BRAND } from '../config/brand'
-import { Reveal, TextReveal } from '../motion'
+import { Magnetic, Reveal, TextReveal } from '../motion'
 import { isSafeExternalUrl } from '../utils'
 
 interface DifferentiatorPillar {
@@ -103,40 +103,93 @@ export default function About() {
   }, [])
 
   const pillars = parsePillars(profile?.differentiatorsJson)
+  const rawStory =
+    profile?.companyStory ||
+    profile?.bio ||
+    `${BRAND.name} partners with startups, growing service businesses, and organizations to plan, design, build, and maintain websites, e-commerce storefronts, and custom web applications.`
+  const storyText = rawStory.replace(/\bwebora\b/gi, BRAND.name)
+  const introText = (
+    profile?.companyTagline ||
+    profile?.headline ||
+    `${BRAND.name} is a collaborative digital solutions team focused on practical software architecture, clear delivery, and dependable long-term support.`
+  ).replace(/\bwebora\b/gi, BRAND.name)
 
   return (
     <div className="page-section about-page">
       <section className="about-overview-block">
-        <div className="page-heading">
-          <p className="eyebrow">ABOUT {BRAND.shortName.toUpperCase()}</p>
-          <TextReveal
-            text="A collaborative team building reliable digital solutions."
-            as="h1"
-            className="page-title"
-            immediate
-            accentLastWords={3}
-          />
-          <Reveal delayMs={150} immediate>
-            <p className="page-intro">
-              {profile?.companyTagline ||
-                profile?.headline ||
-                `${BRAND.name} is a collaborative freelancing team focused on practical software architecture, clear delivery, and dependable long-term support.`}
-            </p>
-          </Reveal>
-        </div>
+        <div className="about-hero-banner">
+          <div className="about-hero-copy">
+            <p className="eyebrow">ABOUT {BRAND.shortName.toUpperCase()}</p>
+            <TextReveal
+              text="A collaborative team building reliable digital solutions."
+              as="h1"
+              className="about-hero-title"
+              immediate
+              accentLastWords={3}
+            />
+            <Reveal delayMs={150} immediate>
+              <p className="page-intro">{introText}</p>
+            </Reveal>
 
-        <div className="content-columns">
-          <div>
-            <h2>Who we are</h2>
-            <p>
-              {profile?.companyStory ||
-                profile?.bio ||
-                `${BRAND.name} partners with startups, growing service businesses, and organizations to plan, design, build, and maintain websites, e-commerce storefronts, and custom web applications.`}
-            </p>
+            <div className="agency-hero-actions" style={{ marginTop: '22px' }}>
+              <Magnetic strength={0.14}>
+                <Link className="button primary" to="/request-quote">
+                  Start a Project <ArrowUpRight size={16} />
+                </Link>
+              </Magnetic>
+              <Link className="button secondary" to="/our-work">
+                Explore Our Work
+              </Link>
+            </div>
           </div>
 
-          <div>
-            <h2>How our team works with clients</h2>
+          <aside className="about-studio-card" aria-label={`${BRAND.name} studio snapshot`}>
+            <div className="about-studio-head">
+              <span className="eyebrow" style={{ marginBottom: 2 }}>STUDIO SNAPSHOT</span>
+              <strong>{BRAND.name}</strong>
+            </div>
+
+            <div className="about-studio-stats">
+              <div className="about-studio-stat">
+                <span>LOCATION</span>
+                <strong>
+                  <MapPin size={13} aria-hidden="true" /> {profile?.location || BRAND.location}
+                </strong>
+              </div>
+              <div className="about-studio-stat">
+                <span>MODEL</span>
+                <strong>Unified Product Team</strong>
+              </div>
+              <div className="about-studio-stat">
+                <span>SUPPORT</span>
+                <strong>45-Day Post-Launch</strong>
+              </div>
+              <div className="about-studio-stat">
+                <span>FOCUS</span>
+                <strong>Web, Stores &amp; Apps</strong>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <div className="about-story-grid">
+          <article className="about-story-card">
+            <div className="about-story-head">
+              <span className="about-story-icon" aria-hidden="true">
+                <Users size={18} />
+              </span>
+              <h2>Who we are</h2>
+            </div>
+            <p>{storyText}</p>
+          </article>
+
+          <article className="about-story-card">
+            <div className="about-story-head">
+              <span className="about-story-icon" aria-hidden="true">
+                <Workflow size={18} />
+              </span>
+              <h2>How our team works with clients</h2>
+            </div>
             <p>
               We start by understanding your business operations, target customers, and budget before selecting technology. Every build prioritizes maintainability, fast loading speeds, and straightforward content control.
             </p>
@@ -145,7 +198,7 @@ export default function About() {
               {profile?.businessHours && <span>{profile.businessHours}</span>}
               {profile?.responseSla && <span>Response SLA: {profile.responseSla}</span>}
             </div>
-          </div>
+          </article>
         </div>
       </section>
 

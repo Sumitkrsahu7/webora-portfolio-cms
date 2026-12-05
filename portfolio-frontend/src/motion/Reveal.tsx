@@ -11,6 +11,7 @@ interface RevealProps {
   className?: string
   style?: CSSProperties
   immediate?: boolean
+  lazy?: boolean
 }
 
 export function Reveal({
@@ -21,6 +22,7 @@ export function Reveal({
   className = '',
   style,
   immediate = false,
+  lazy = false,
 }: RevealProps) {
   const reduced = useReducedMotion()
   const ref = useRef<HTMLElement | null>(null)
@@ -47,19 +49,19 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -32px 0px' },
+      { threshold: lazy ? 0.14 : 0.08, rootMargin: lazy ? '0px 0px -48px 0px' : '0px 0px -32px 0px' },
     )
 
     observer.observe(el)
 
-    // Safety fallback so content never remains hidden if IO misses a fast scroll
-    const fallback = window.setTimeout(() => setVisible(true), 1200)
+    // Safety fallback for standard reveals; skipped when lazy=true so below-the-fold cards animate on scroll
+    const fallback = lazy ? undefined : window.setTimeout(() => setVisible(true), 1200)
 
     return () => {
       observer.disconnect()
-      window.clearTimeout(fallback)
+      if (fallback !== undefined) window.clearTimeout(fallback)
     }
-  }, [reduced, immediate])
+  }, [reduced, immediate, lazy])
 
   const mergedStyle: CSSProperties = {
     ...style,

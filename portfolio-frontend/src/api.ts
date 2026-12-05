@@ -329,6 +329,7 @@ export function prefetchRouteData(route: string) {
     case '/skills':
       safePrefetch('/public/skills', getSkills)
       break
+    case '/reviews':
     case '/testimonials':
       safePrefetch('/public/testimonials', getTestimonials)
       break
@@ -637,6 +638,73 @@ export class ApiRequestError extends Error {
     this.fieldErrors = fieldErrors
     this.retryAfterSeconds = retryAfterSeconds
   }
+}
+
+export interface PublicTestimonialRequest {
+  name: string
+  role?: string
+  company?: string
+  content: string
+  projectTitle?: string
+  hpField?: string
+}
+
+export async function submitPublicTestimonial(
+  data: PublicTestimonialRequest,
+): Promise<Testimonial> {
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}/public/testimonials`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiRequestError(
+        0,
+        'The request timed out. Please check your connection and try again.',
+      )
+    }
+    throw new ApiRequestError(
+      0,
+      'Cannot reach the server right now. Please check your connection and try again.',
+    )
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
+
+  if (!response.ok) {
+    const fallback = 'Unable to submit your review. Please try again.'
+    let errorData: unknown = null
+    try {
+      errorData = await response.json()
+    } catch {
+      // Non-JSON error response
+    }
+    const parsed = parseApiErrorPayload(
+      response.status,
+      errorData,
+      fallback,
+      response.headers.get('Retry-After'),
+    )
+    throw new ApiRequestError(
+      response.status,
+      parsed.message,
+      parsed.fieldErrors,
+      parsed.retryAfterSeconds,
+    )
+  }
+
+  const created = (await response.json()) as Testimonial
+  cache.delete('/public/testimonials')
+  return created
 }
 
 export async function submitInquiry(data: InquiryRequest): Promise<PublicInquiryAck> {

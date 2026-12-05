@@ -12,6 +12,7 @@ const loadServiceDetail = () => import('./pages/ServiceDetail')
 const loadPricing = () => import('./pages/Pricing')
 const loadOurWork = () => import('./pages/OurWork')
 const loadRequestQuote = () => import('./pages/RequestQuote')
+const loadReviews = () => import('./pages/Reviews')
 const loadFaq = () => import('./pages/Faq')
 const loadExperience = () => import('./pages/Experience')
 const loadProjectDetail = () => import('./pages/ProjectDetail')
@@ -25,6 +26,7 @@ const ServiceDetailPage = lazy(loadServiceDetail)
 const PricingPage = lazy(loadPricing)
 const OurWorkPage = lazy(loadOurWork)
 const RequestQuotePage = lazy(loadRequestQuote)
+const ReviewsPage = lazy(loadReviews)
 const FaqPage = lazy(loadFaq)
 const ExperiencePage = lazy(loadExperience)
 const ProjectDetail = lazy(loadProjectDetail)
@@ -87,7 +89,8 @@ export default function App() {
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/services/:slug" element={<ServiceDetailPage />} />
             <Route path="/skills" element={<Skills />} />
-            <Route path="/testimonials" element={<Navigate to="/our-work" replace />} />
+            <Route path="/reviews" element={<ReviewsPage />} />
+            <Route path="/testimonials" element={<ReviewsPage />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/resume" element={<Resume />} />

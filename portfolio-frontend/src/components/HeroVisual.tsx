@@ -58,7 +58,7 @@ const PREVIEW_MODES: PreviewMode[] = [
     headline: 'Replace messy spreadsheets with one unified workspace',
     caption: 'Role-based portals, CMS dashboards, and automated workflows tailored to your team.',
     metricValue: 'Role-Safe',
-    highlights: ['JWT & RBAC security', 'Real-time CMS', 'Scalable APIs'],
+    highlights: ['Secure admin dashboard', 'Easy content updates', 'Fast, reliable data'],
     icon: Cpu,
     accent: 'coral',
   },

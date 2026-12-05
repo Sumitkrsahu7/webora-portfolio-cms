@@ -84,12 +84,23 @@ export default function AnimeAssistant() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className="anime-avatar-btn"
-        aria-label={`Go to ${displayGuide.label}`}
-        onClick={() => navigate(displayGuide.path)}
-      >
+      <div className="anime-avatar-stack">
+        <button
+          type="button"
+          className="anime-mobile-dest"
+          onClick={() => navigate(displayGuide.path)}
+          aria-label={`Go to ${displayGuide.label}`}
+        >
+          <span>{displayGuide.label}</span>
+          <ArrowUpRight size={11} aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          className="anime-avatar-btn"
+          aria-label={`Go to ${displayGuide.label}`}
+          onClick={() => navigate(displayGuide.path)}
+        >
         <svg viewBox="0 0 110 120" className="anime-girl-svg" aria-hidden="true">
           <defs>
             <radialGradient id="animeSkin" cx="45%" cy="35%" r="65%">
@@ -193,7 +204,8 @@ export default function AnimeAssistant() {
             <circle cx="72" cy="30" r="3" fill="#2dd4bf" />
           </g>
         </svg>
-      </button>
+        </button>
+      </div>
     </aside>
   )
 }
