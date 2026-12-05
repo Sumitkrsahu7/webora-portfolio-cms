@@ -207,82 +207,98 @@ export default function SiteLayout({
       <main id="main-content">{children}</main>
 
       <footer className="agency-footer">
-        <div className="agency-footer-inner">
-          <div className="agency-footer-brand">
-            <Link className="footer-brand" to="/">
-              {BRAND.shortName.toLowerCase()}
-            </Link>
-            <p>
-              {profile?.footerTagline ||
-                'Digital experiences, thoughtfully built. A collaborative digital solutions studio helping businesses build trust online.'}
-            </p>
-          </div>
+        <div className="agency-footer-shell">
+          <div className="agency-footer-top">
+            <div className="footer-brand-panel">
+              <div className="footer-brand-head">
+                <Link className="footer-brand" to="/">
+                  {BRAND.shortName.toLowerCase()}
+                </Link>
+                <span className="footer-status-pill">
+                  <span className="status-dot" aria-hidden="true" />
+                  Available for projects
+                </span>
+              </div>
 
-          <div className="agency-footer-col">
-            <h3>Explore</h3>
-            <ul>
-              <li><Link to="/services" onPointerEnter={() => prefetchRouteData('/services')}>Services</Link></li>
-              <li><Link to="/our-work" onPointerEnter={() => prefetchRouteData('/our-work')}>Our Work</Link></li>
-              <li><Link to="/pricing" onPointerEnter={() => prefetchRouteData('/pricing')}>Pricing</Link></li>
-              <li><Link to="/about" onPointerEnter={() => prefetchRouteData('/about')}>About Us</Link></li>
-              <li><Link to="/faq" onPointerEnter={() => prefetchRouteData('/faq')}>FAQ</Link></li>
-            </ul>
-          </div>
+              <p className="footer-brand-tagline">
+                {profile?.footerTagline ||
+                  'Digital experiences, thoughtfully built. A collaborative digital solutions studio helping businesses build trust online.'}
+              </p>
 
-          <div className="agency-footer-col">
-            <h3>Start a Project</h3>
-            <ul>
-              <li><Link to="/request-quote" onPointerEnter={() => prefetchRouteData('/request-quote')}>Request a Quote</Link></li>
-              <li><Link to="/contact">Contact Our Team</Link></li>
-              <li><Link to="/experience">Team Background</Link></li>
-              <li><Link to="/skills">Capabilities</Link></li>
-            </ul>
-          </div>
+              <div className="footer-connect-bar">
+                {(() => {
+                  const rawEmail = profile?.email?.trim() || ''
+                  const displayEmail =
+                    rawEmail && !rawEmail.toLowerCase().includes('itzurwebora')
+                      ? rawEmail
+                      : BRAND.email
+                  return displayEmail ? (
+                    <a className="footer-email-chip" href={`mailto:${displayEmail}`}>
+                      {displayEmail}
+                    </a>
+                  ) : null
+                })()}
 
-          <div className="agency-footer-col">
-            <h3>Connect</h3>
-            <ul>
-              {(() => {
-                const rawEmail = profile?.email?.trim() || ''
-                const displayEmail =
-                  rawEmail && !rawEmail.toLowerCase().includes('itzurwebora')
-                    ? rawEmail
-                    : BRAND.email
-                return displayEmail ? (
-                  <li>
-                    <a href={`mailto:${displayEmail}`}>{displayEmail}</a>
-                  </li>
-                ) : null
-              })()}
-              {isSafeExternalUrl(profile?.linkedinUrl) && (
-                <li>
-                  <a href={profile!.linkedinUrl!.trim()} target="_blank" rel="noopener noreferrer">
-                    LinkedIn
-                  </a>
-                </li>
-              )}
-              {isSafeExternalUrl(profile?.githubUrl) && (
-                <li>
-                  <a href={profile!.githubUrl!.trim()} target="_blank" rel="noopener noreferrer">
-                    GitHub
-                  </a>
-                </li>
-              )}
-              <li>
                 <Link className="footer-inquiry-btn" to="/contact">
                   <span>Inquiry Form</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
                 </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
 
-        <div className="agency-footer-bottom">
-          <span>© {new Date().getFullYear()} {BRAND.copyrightHolder}. All rights reserved.</span>
-          <div className="agency-footer-legal">
-            <Link to="/privacy-policy">Privacy Policy</Link>
-            <Link to="/terms">Terms &amp; Guidelines</Link>
+                {isSafeExternalUrl(profile?.linkedinUrl) && (
+                  <a
+                    className="footer-social-chip"
+                    href={profile!.linkedinUrl!.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    LinkedIn <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                )}
+
+                {isSafeExternalUrl(profile?.githubUrl) && (
+                  <a
+                    className="footer-social-chip"
+                    href={profile!.githubUrl!.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GitHub <ArrowUpRight size={13} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="footer-nav-grid">
+              <div className="agency-footer-col">
+                <h3>Explore</h3>
+                <ul>
+                  <li><Link to="/services" onPointerEnter={() => prefetchRouteData('/services')}>Services</Link></li>
+                  <li><Link to="/our-work" onPointerEnter={() => prefetchRouteData('/our-work')}>Our Work</Link></li>
+                  <li><Link to="/pricing" onPointerEnter={() => prefetchRouteData('/pricing')}>Pricing</Link></li>
+                  <li><Link to="/about" onPointerEnter={() => prefetchRouteData('/about')}>About Us</Link></li>
+                  <li><Link to="/reviews" onPointerEnter={() => prefetchRouteData('/reviews')}>Client Reviews</Link></li>
+                  <li><Link to="/faq" onPointerEnter={() => prefetchRouteData('/faq')}>FAQ</Link></li>
+                </ul>
+              </div>
+
+              <div className="agency-footer-col">
+                <h3>Start a Project</h3>
+                <ul>
+                  <li><Link to="/request-quote" onPointerEnter={() => prefetchRouteData('/request-quote')}>Request a Quote</Link></li>
+                  <li><Link to="/contact">Contact Our Team</Link></li>
+                  <li><Link to="/experience">Team Background</Link></li>
+                  <li><Link to="/skills">Tools &amp; Stack</Link></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="agency-footer-bottom">
+            <span>© {new Date().getFullYear()} {BRAND.copyrightHolder}. All rights reserved.</span>
+            <div className="agency-footer-legal">
+              <Link to="/privacy-policy">Privacy Policy</Link>
+              <Link to="/terms">Terms &amp; Guidelines</Link>
+            </div>
           </div>
         </div>
       </footer>

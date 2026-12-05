@@ -25,6 +25,7 @@ import {
 } from '../api'
 import ProcessSection from '../components/ProcessSection'
 import GuidedProjectStarter from '../components/GuidedProjectStarter'
+import { BRAND } from '../config/brand'
 import { getServiceEducation } from '../data/serviceEducation'
 import { Reveal, TextReveal } from '../motion'
 
@@ -77,6 +78,7 @@ export function parseJsonStringList(raw?: string | null): string[] {
 
 export default function Services() {
   const [services, setServices] = useState<ServiceItem[]>([])
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -149,16 +151,50 @@ export default function Services() {
         )}
 
         {!loading && !error && services.length > 0 && (
-          <div className="services-catalogue-list">
-            {services.map((service, index) => {
-              const Icon = resolveServiceIcon(service.icon)
-              const edu = getServiceEducation(service.slug, service.title)
-              const features = parseJsonStringList(service.keyFeaturesJson).slice(0, 3)
-              const deliverables = features.length > 0 ? features : edu.typicalDeliverables.slice(0, 3)
-              const routeSlug = service.slug || service.id
+          <>
+            <div className="services-filter-bar" role="tablist" aria-label="Filter services">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedServiceId === 'all'}
+                className={`services-filter-pill ${selectedServiceId === 'all' ? 'active' : ''}`}
+                onClick={() => setSelectedServiceId('all')}
+              >
+                All Services ({services.length})
+              </button>
+              {services.map((service, idx) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedServiceId === service.id}
+                  className={`services-filter-pill ${selectedServiceId === service.id ? 'active' : ''}`}
+                  onClick={() => setSelectedServiceId(service.id)}
+                >
+                  <span>{String(idx + 1).padStart(2, '0')}</span> {service.title}
+                </button>
+              ))}
+            </div>
 
-              return (
-                <Reveal key={service.id} delayMs={index * 55} className="service-catalogue-row">
+            <div className="services-catalogue-list">
+              {services
+                .filter((service) => selectedServiceId === 'all' || service.id === selectedServiceId)
+                .map((service) => {
+                  const index = services.findIndex((s) => s.id === service.id)
+                  const Icon = resolveServiceIcon(service.icon)
+                  const edu = getServiceEducation(service.slug, service.title)
+                  const features = parseJsonStringList(service.keyFeaturesJson).slice(0, 3)
+                  const deliverables = features.length > 0 ? features : edu.typicalDeliverables.slice(0, 3)
+                  const routeSlug = service.slug || service.id
+
+                  return (
+                    <Reveal
+                      key={`${selectedServiceId}-${service.id}`}
+                      variant="scale"
+                      delayMs={index === 0 ? 0 : 80}
+                      lazy
+                      className="service-catalogue-row"
+                    >
                   <div className="service-row-lead">
                     <div className="service-row-head">
                       <span className="service-row-num">
@@ -170,7 +206,12 @@ export default function Services() {
                     </div>
 
                     <h2>{service.title}</h2>
-                    <p>{service.shortDescription || service.description}</p>
+                    <p>
+                      {(service.shortDescription || service.description)
+                        .replace(/Building responsive and user-friendly websites using modern web technologies/i, 'Get found on Google, build instant trust, and turn visitors into real client enquiries.')
+                        .replace(/End-to-end web application development with modern frontend and backend technologies\.?/i, 'Complete customer-facing website and secure admin dashboard tailored to your daily operations.')
+                        .replace(/\bwebora\b/gi, BRAND.name)}
+                    </p>
 
                     <div className="editorial-work-context">
                       <strong>Who needs this:</strong>{' '}
@@ -229,7 +270,8 @@ export default function Services() {
                 </Reveal>
               )
             })}
-          </div>
+            </div>
+          </>
         )}
       </section>
 

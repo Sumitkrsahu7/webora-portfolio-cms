@@ -238,7 +238,16 @@ export function getServiceEducation(slug?: string | null, title?: string): Servi
   if (key.includes('ui') || key.includes('ux') || key.includes('design') || key.includes('redesign')) {
     return EDUCATION_PROFILES.design
   }
-  if (key.includes('custom') || key.includes('software') || key.includes('app') || key.includes('portal')) {
+  if (
+    key.includes('custom') ||
+    key.includes('software') ||
+    key.includes('app') ||
+    key.includes('portal') ||
+    key.includes('full-stack') ||
+    key.includes('fullstack') ||
+    key.includes('backend') ||
+    key.includes('api')
+  ) {
     return EDUCATION_PROFILES.software
   }
   if (key.includes('maint') || key.includes('support') || key.includes('care')) {

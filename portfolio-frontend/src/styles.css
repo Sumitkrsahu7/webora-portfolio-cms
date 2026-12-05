@@ -1,4 +1,3 @@
-
 :root,
 [data-theme="dark"] {
   --font-heading: 'Manrope', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -168,15 +167,34 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-body, input, textarea, select, button, a {
+body,
+input,
+textarea,
+select,
+button,
+a {
   font-family: var(--font-body);
 }
 
-h1, h2, h3, h4, .brand, .footer-brand, .page-title, .trust-band-title, .pricing-amount {
+h1,
+h2,
+h3,
+h4,
+.brand,
+.footer-brand,
+.page-title,
+.trust-band-title,
+.pricing-amount {
   font-family: var(--font-heading);
 }
 
-.eyebrow, .service-index, .process-stage-num, .editorial-work-meta, .starter-result-tag, .problem-tag, .solution-tag {
+.eyebrow,
+.service-index,
+.process-stage-num,
+.editorial-work-meta,
+.starter-result-tag,
+.problem-tag,
+.solution-tag {
   font-family: var(--font-accent);
 }
 
@@ -185,7 +203,8 @@ a {
   text-decoration: none;
 }
 
-button, a {
+button,
+a {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -227,7 +246,8 @@ button, a {
   pointer-events: auto;
 }
 
-.brand, .footer-brand {
+.brand,
+.footer-brand {
   font-size: 27px;
   font-weight: 800;
   letter-spacing: -1.8px;
@@ -235,7 +255,8 @@ button, a {
   flex-shrink: 0;
 }
 
-.brand span, .footer-brand span {
+.brand span,
+.footer-brand span {
   color: var(--accent);
 }
 
@@ -334,8 +355,13 @@ button, a {
 }
 
 @keyframes cmdFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .cmd-palette-dialog {
@@ -350,8 +376,15 @@ button, a {
 }
 
 @keyframes cmdSlideDown {
-  from { transform: translateY(-16px) scale(0.98); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(-16px) scale(0.98);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 .cmd-input-wrap {
@@ -534,6 +567,7 @@ button, a {
   position: relative;
   z-index: 1;
 }
+
 .hero-grid {
   position: relative;
   z-index: 1;
@@ -581,9 +615,17 @@ button, a {
   border-radius: 50%;
 }
 
-.dot-red { background: #ff5f56; }
-.dot-yellow { background: #ffbd2e; }
-.dot-green { background: #27c93f; }
+.dot-red {
+  background: #ff5f56;
+}
+
+.dot-yellow {
+  background: #ffbd2e;
+}
+
+.dot-green {
+  background: #27c93f;
+}
 
 .window-title {
   display: flex;
@@ -609,10 +651,23 @@ button, a {
   overflow-x: auto;
 }
 
-.token-comment { color: #64748b; font-style: italic; }
-.token-keyword { color: #c084fc; font-weight: 600; }
-.token-def { color: #67e8f9; }
-.token-string { color: #86efac; }
+.token-comment {
+  color: #64748b;
+  font-style: italic;
+}
+
+.token-keyword {
+  color: #c084fc;
+  font-weight: 600;
+}
+
+.token-def {
+  color: #67e8f9;
+}
+
+.token-string {
+  color: #86efac;
+}
 
 .window-telemetry {
   display: flex;
@@ -646,8 +701,13 @@ button, a {
 }
 
 
-.hero-label, .eyebrow, .project-meta, .project-count,
-.hero-bottom, .service-top > span, .process-grid > div > span {
+.hero-label,
+.eyebrow,
+.project-meta,
+.project-count,
+.hero-bottom,
+.service-top>span,
+.process-grid>div>span {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 1.7px;
@@ -660,7 +720,8 @@ button, a {
   color: var(--muted);
 }
 
-.status-dot, .loading-dot {
+.status-dot,
+.loading-dot {
   width: 7px;
   height: 7px;
   flex: 0 0 auto;
@@ -682,8 +743,11 @@ button, a {
   letter-spacing: -0.045em;
 }
 
-.hero h1 span, .section-heading h2 span, .about-inner h2 span,
-.process-section h2 span, .contact-section h2 span {
+.hero h1 span,
+.section-heading h2 span,
+.about-inner h2 span,
+.process-section h2 span,
+.contact-section h2 span {
   color: var(--heading-muted);
 }
 
@@ -780,7 +844,9 @@ button, a {
   color: var(--accent-light);
 }
 
-.section-heading h2, .about-inner h2, .process-section h2 {
+.section-heading h2,
+.about-inner h2,
+.process-section h2 {
   margin: 0;
   font-size: clamp(34px, 4.2vw, 52px);
   font-weight: 500;
@@ -825,7 +891,7 @@ button, a {
   color: var(--accent-light);
 }
 
-.service-top > span {
+.service-top>span {
   color: var(--subtle);
 }
 
@@ -843,7 +909,8 @@ button, a {
   line-height: 1.85;
 }
 
-.service-tags, .tags {
+.service-tags,
+.tags {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
@@ -854,7 +921,8 @@ button, a {
   padding-top: 25px;
 }
 
-.service-tags span, .tags span {
+.service-tags span,
+.tags span {
   padding: 7px 9px;
   border: 1px solid var(--border);
   border-radius: 3px;
@@ -893,7 +961,9 @@ button, a {
 }
 
 @keyframes pulse {
-  to { opacity: 0.3; }
+  to {
+    opacity: 0.3;
+  }
 }
 
 /* Shimmer loading states */
@@ -901,18 +971,17 @@ button, a {
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    var(--skeleton-shine) 37%,
-    var(--skeleton-base) 63%
-  );
+  background: linear-gradient(90deg,
+      var(--skeleton-base) 25%,
+      var(--skeleton-shine) 37%,
+      var(--skeleton-base) 63%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
   border-radius: 4px;
@@ -1037,7 +1106,7 @@ button, a {
   color: var(--accent-light);
 }
 
-.project-card > p {
+.project-card>p {
   max-width: 550px;
   color: var(--muted);
   font-size: 12px;
@@ -1071,13 +1140,13 @@ button, a {
   gap: 80px;
 }
 
-.about-content > p {
+.about-content>p {
   color: var(--muted);
   font-size: 14px;
   line-height: 2;
 }
 
-.about-content > p:first-child {
+.about-content>p:first-child {
   color: var(--text);
   font-size: 18px;
   line-height: 1.7;
@@ -1124,12 +1193,12 @@ button, a {
   gap: 18px;
 }
 
-.process-grid > div {
+.process-grid>div {
   padding-top: 23px;
   border-top: 1px solid var(--border);
 }
 
-.process-grid > div > span {
+.process-grid>div>span {
   color: var(--accent);
 }
 
@@ -1140,7 +1209,7 @@ button, a {
 
 .process-grid p {
   width: 100%;
-    max-width: 100%;
+  max-width: 100%;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.8;
@@ -1165,7 +1234,7 @@ button, a {
   pointer-events: none;
 }
 
-.contact-section > *:not(.contact-orb) {
+.contact-section>*:not(.contact-orb) {
   position: relative;
 }
 
@@ -1177,7 +1246,7 @@ button, a {
   letter-spacing: -0.04em;
 }
 
-.contact-section > p:not(.eyebrow) {
+.contact-section>p:not(.eyebrow) {
   max-width: 460px;
   margin-bottom: 30px;
   color: var(--muted);
@@ -1216,7 +1285,7 @@ button, a {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 55px;
+  margin-bottom: 5px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -1285,7 +1354,11 @@ button, a {
 }
 
 @media (min-width: 1500px) {
-  .hero, .topbar, .section, .footer {
+
+  .hero,
+  .topbar,
+  .section,
+  .footer {
     padding-left: 100px;
     padding-right: 100px;
   }
@@ -1310,6 +1383,7 @@ button, a {
 }
 
 @media (max-width: 1140px) {
+
   .cmd-trigger-label,
   .cmd-trigger-kbd {
     display: none;
@@ -1452,8 +1526,14 @@ button, a {
     gap: 20px;
   }
 
-  .footer-brand { order: 1; }
-  .footer-links { order: 2; flex-wrap: wrap; }
+  .footer-brand {
+    order: 1;
+  }
+
+  .footer-links {
+    order: 2;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 650px) {
@@ -1499,7 +1579,9 @@ button, a {
     margin-bottom: 24px;
   }
 
-  .section-heading h2, .about-inner h2, .process-section h2 {
+  .section-heading h2,
+  .about-inner h2,
+  .process-section h2 {
     font-size: clamp(24px, 6.5vw, 34px);
   }
 
@@ -1507,7 +1589,8 @@ button, a {
     font-size: 15px;
   }
 
-  .services-grid, .project-grid {
+  .services-grid,
+  .project-grid {
     grid-template-columns: 1fr;
   }
 
@@ -1523,7 +1606,7 @@ button, a {
     padding: 80px 6% 100px;
   }
 
-  .about-content > p:first-child {
+  .about-content>p:first-child {
     font-size: 16px;
   }
 
@@ -1546,7 +1629,7 @@ button, a {
     font-size: 9px;
   }
 
-  .footer > span:nth-child(2) {
+  .footer>span:nth-child(2) {
     display: none;
   }
 
@@ -1574,7 +1657,10 @@ button, a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

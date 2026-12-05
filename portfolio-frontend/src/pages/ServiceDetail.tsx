@@ -117,29 +117,74 @@ export default function ServiceDetail() {
         {/* A. Service Hero */}
         <Reveal immediate>
           <div className="service-detail-hero">
-            <div className="service-detail-badge">
-              <Icon size={20} />
-              <span>{service.title.toUpperCase()}</span>
-            </div>
+            <div className="service-detail-hero-copy">
+              <div className="service-detail-badge">
+                <Icon size={18} />
+                <span>{service.title.toUpperCase()}</span>
+              </div>
 
-            <TextReveal text={edu.customerHeadline} as="h1" className="page-title" immediate />
-            <p className="page-intro">
-              {service.shortDescription || service.description}
-            </p>
+              <TextReveal
+                text={edu.customerHeadline}
+                as="h1"
+                className="service-detail-title"
+                immediate
+              />
+              <p className="page-intro">
+                {service.shortDescription || service.description}
+              </p>
 
-            <div className="agency-hero-actions" style={{ marginTop: '22px' }}>
-              <Magnetic strength={0.14}>
-                <Link
-                  className="button primary"
-                  to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-                >
-                  Discuss {service.title} <ArrowUpRight size={16} />
+              <div className="agency-hero-actions" style={{ marginTop: '24px' }}>
+                <Magnetic strength={0.14}>
+                  <Link
+                    className="button primary"
+                    to={`/request-quote?service=${encodeURIComponent(service.title)}`}
+                  >
+                    Discuss {service.title} <ArrowUpRight size={16} />
+                  </Link>
+                </Magnetic>
+                <Link className="button secondary" to="/pricing">
+                  View Pricing Tiers
                 </Link>
-              </Magnetic>
-              <Link className="button secondary" to="/pricing">
-                View Pricing Tiers
-              </Link>
+              </div>
             </div>
+
+            <aside className="service-hero-panel" aria-label={`${service.title} overview`}>
+              <div className="service-hero-panel-head">
+                <span className="service-hero-panel-icon" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+                <div>
+                  <span className="eyebrow" style={{ marginBottom: 2 }}>DELIVERY BLUEPRINT</span>
+                  <strong>{service.title}</strong>
+                </div>
+              </div>
+
+              <div className="service-hero-metrics">
+                <div className="service-hero-metric">
+                  <span>TIMELINE</span>
+                  <strong>{service.deliveryTimeline || '2–4 Weeks'}</strong>
+                </div>
+                <div className="service-hero-metric">
+                  <span>SUPPORT</span>
+                  <strong>45 Days Included</strong>
+                </div>
+                <div className="service-hero-metric">
+                  <span>HANDOFF</span>
+                  <strong>100% Ownership</strong>
+                </div>
+              </div>
+
+              {inclusions.length > 0 && (
+                <ul className="service-hero-highlights">
+                  {inclusions.slice(0, 4).map((item) => (
+                    <li key={item}>
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </aside>
           </div>
         </Reveal>
 
