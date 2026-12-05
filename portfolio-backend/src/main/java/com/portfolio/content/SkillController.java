@@ -24,20 +24,28 @@ public class SkillController {
     }
 
     @GetMapping("/api/public/skills")
-    public List<SkillResponse> getPublicSkills() {
+    public List<SkillResponse> getPublicSkills(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(SkillResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/skills")
-    public List<SkillResponse> getAdminSkills() {
+    public List<SkillResponse> getAdminSkills(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(SkillResponse::from)
                 .toList()
         );

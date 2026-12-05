@@ -28,6 +28,22 @@ import java.util.function.Supplier;
 @Service
 public class ContentManagementService {
 
+    public static final int DEFAULT_COLLECTION_LIMIT = 100;
+    public static final int MAX_COLLECTION_LIMIT = 200;
+
+    public static int normalizeCollectionLimit(@Nullable Integer limit) {
+        if (limit == null) {
+            return DEFAULT_COLLECTION_LIMIT;
+        }
+        if (limit < 1 || limit > MAX_COLLECTION_LIMIT) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "limit must be between 1 and " + MAX_COLLECTION_LIMIT
+            );
+        }
+        return limit;
+    }
+
     private final SiteProfileRepository siteProfileRepository;
     private final TeamMemberRepository teamMemberRepository;
     private final TestimonialRepository testimonialRepository;

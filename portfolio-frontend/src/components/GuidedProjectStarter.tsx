@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Compass, Globe, RefreshCw, ShoppingBag, Sparkles, Workflow } from 'lucide-react'
 import { Magnetic, Reveal } from '../motion'
@@ -68,6 +68,7 @@ const STARTER_OPTIONS: StarterOption[] = [
 
 export default function GuidedProjectStarter() {
   const [selectedId, setSelectedId] = useState<string>(STARTER_OPTIONS[0].id)
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([])
   const active = STARTER_OPTIONS.find((opt) => opt.id === selectedId) || STARTER_OPTIONS[0]
   const quoteHref = active.serviceParam
     ? `/request-quote?service=${encodeURIComponent(active.serviceParam)}`
@@ -90,17 +91,34 @@ export default function GuidedProjectStarter() {
 
         <div className="starter-interactive">
           <div className="starter-options" role="radiogroup" aria-label="Select your project goal">
-            {STARTER_OPTIONS.map((option) => {
+            {STARTER_OPTIONS.map((option, idx) => {
               const Icon = option.icon
               const isSelected = option.id === active.id
               return (
                 <button
                   key={option.id}
+                  ref={(el) => {
+                    radioRefs.current[idx] = el
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   className={`starter-option-btn ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => setSelectedId(option.id)}
+                  onKeyDown={(e) => {
+                    let next = -1
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                      next = (idx + 1) % STARTER_OPTIONS.length
+                    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                      next = (idx - 1 + STARTER_OPTIONS.length) % STARTER_OPTIONS.length
+                    }
+                    if (next >= 0) {
+                      e.preventDefault()
+                      setSelectedId(STARTER_OPTIONS[next].id)
+                      radioRefs.current[next]?.focus()
+                    }
+                  }}
                 >
                   <span className="starter-option-icon" aria-hidden="true">
                     <Icon size={18} />

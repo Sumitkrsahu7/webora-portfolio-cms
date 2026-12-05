@@ -23,20 +23,28 @@ public class TestimonialController {
     }
 
     @GetMapping("/api/public/testimonials")
-    public List<TestimonialResponse> getPublicTestimonials() {
+    public List<TestimonialResponse> getPublicTestimonials(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscCreatedAtDesc()
                 .stream()
+                .limit(boundedLimit)
                 .map(TestimonialResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/testimonials")
-    public List<TestimonialResponse> getAdminTestimonials() {
+    public List<TestimonialResponse> getAdminTestimonials(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscCreatedAtDesc()
                 .stream()
+                .limit(boundedLimit)
                 .map(TestimonialResponse::from)
                 .toList()
         );

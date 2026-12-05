@@ -24,20 +24,28 @@ public class ExperienceController {
     }
 
     @GetMapping("/api/public/experiences")
-    public List<ExperienceResponse> getPublicExperiences() {
+    public List<ExperienceResponse> getPublicExperiences(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscStartDateDesc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ExperienceResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/experiences")
-    public List<ExperienceResponse> getAdminExperiences() {
+    public List<ExperienceResponse> getAdminExperiences(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscStartDateDesc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ExperienceResponse::from)
                 .toList()
         );

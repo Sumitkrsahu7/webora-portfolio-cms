@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react'
 import { assetUrl, getProfile, prefetchRouteData, subscribeApiCache, type SiteProfile } from '../api'
@@ -33,6 +33,9 @@ export default function SiteLayout({
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [profile, setProfile] = useState<SiteProfile | null>(null)
+  const navRef = useRef<HTMLElement | null>(null)
+  const menuToggleRef = useRef<HTMLButtonElement | null>(null)
+  const wasMenuOpenRef = useRef(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18)
@@ -47,7 +50,7 @@ export default function SiteLayout({
       .then((data) => {
         if (active) setProfile(data)
       })
-      .catch(() => {})
+      .catch(() => { })
 
     const unsub = subscribeApiCache<SiteProfile>('/public/profile', (data) => {
       if (active) setProfile(data)
@@ -61,14 +64,42 @@ export default function SiteLayout({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && menuOpen) {
+      if (!menuOpen) return
+      if (event.key === 'Escape') {
         setMenuOpen(false)
+        return
+      }
+      if (event.key === 'Tab' && navRef.current) {
+        const focusables = Array.from(
+          navRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'),
+        )
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [menuOpen])
+
+  useEffect(() => {
+    if (menuOpen) {
+      wasMenuOpenRef.current = true
+      const firstLink = navRef.current?.querySelector<HTMLElement>('a[href]')
+      window.requestAnimationFrame(() => firstLink?.focus())
+    } else if (wasMenuOpenRef.current) {
+      wasMenuOpenRef.current = false
+      menuToggleRef.current?.focus()
     }
   }, [menuOpen])
 
@@ -106,7 +137,9 @@ export default function SiteLayout({
         </Link>
 
         <nav
+          ref={navRef}
           id="primary-navigation"
+          aria-label="Primary navigation"
           className={`main-nav ${menuOpen ? 'nav-open' : ''}`}
         >
           {navigation.map((item) => (
@@ -153,6 +186,7 @@ export default function SiteLayout({
         </div>
 
         <button
+          ref={menuToggleRef}
           type="button"
           className="menu-toggle"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -208,13 +242,18 @@ export default function SiteLayout({
           <div className="agency-footer-col">
             <h3>Connect</h3>
             <ul>
-              {(profile?.email || BRAND.email) && (
-                <li>
-                  <a href={`mailto:${profile?.email || BRAND.email}`}>
-                    {profile?.email || BRAND.email}
-                  </a>
-                </li>
-              )}
+              {(() => {
+                const rawEmail = profile?.email?.trim() || ''
+                const displayEmail =
+                  rawEmail && !rawEmail.toLowerCase().includes('itzurwebora')
+                    ? rawEmail
+                    : BRAND.email
+                return displayEmail ? (
+                  <li>
+                    <a href={`mailto:${displayEmail}`}>{displayEmail}</a>
+                  </li>
+                ) : null
+              })()}
               {isSafeExternalUrl(profile?.linkedinUrl) && (
                 <li>
                   <a href={profile!.linkedinUrl!.trim()} target="_blank" rel="noopener noreferrer">
@@ -229,7 +268,12 @@ export default function SiteLayout({
                   </a>
                 </li>
               )}
-              <li><Link to="/contact">Inquiry Form</Link></li>
+              <li>
+                <Link className="footer-inquiry-btn" to="/contact">
+                  <span>Inquiry Form</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

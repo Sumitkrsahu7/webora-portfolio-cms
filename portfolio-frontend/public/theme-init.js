@@ -10,4 +10,14 @@
   } catch (e) {
     document.documentElement.dataset.theme = 'dark';
   }
+  var fontLink = document.getElementById('google-fonts-css');
+  if (fontLink) {
+    if (fontLink.sheet) {
+      fontLink.media = 'all';
+    } else {
+      fontLink.addEventListener('load', function () {
+        fontLink.media = 'all';
+      });
+    }
+  }
 })();

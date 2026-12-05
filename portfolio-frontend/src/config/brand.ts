@@ -16,7 +16,7 @@ export const BRAND = {
   ).trim(),
   websiteUrl: (import.meta.env.VITE_BRAND_WEBSITE_URL || '').trim(),
   logoUrl: (import.meta.env.VITE_BRAND_LOGO_URL || '').trim(),
-  email: (import.meta.env.VITE_BRAND_EMAIL || '').trim(),
+  email: (import.meta.env.VITE_BRAND_EMAIL || 'velanture@gmail.com').trim(),
   phone: (import.meta.env.VITE_BRAND_PHONE || '').trim(),
   whatsapp: (import.meta.env.VITE_BRAND_WHATSAPP || '').trim(),
   location: (import.meta.env.VITE_BRAND_LOCATION || '').trim(),

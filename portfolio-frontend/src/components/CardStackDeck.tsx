@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useReducedMotion } from '../motion'
 
@@ -13,7 +13,7 @@ interface CardStackDeckProps<T> {
 /**
  * 3D stacked card deck where cards sit one on top of another.
  * Automatically cycles to the next card every `intervalMs` (default 3000ms)
- * with a smooth 3D depth transition, pausing on hover or touch.
+ * with a smooth 3D depth transition, pausing on hover, touch, or keyboard focus.
  */
 export default function CardStackDeck<T>({
   items,
@@ -26,6 +26,9 @@ export default function CardStackDeck<T>({
   const [paused, setPaused] = useState(false)
   const reduced = useReducedMotion()
   const touchStartX = useRef<number | null>(null)
+  const deckRef = useRef<HTMLDivElement | null>(null)
+  const dotRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const baseId = useId()
   const total = items.length
 
   const safeActive = total > 0 ? activeIdx % total : 0
@@ -62,14 +65,37 @@ export default function CardStackDeck<T>({
     window.setTimeout(() => setPaused(false), 1800)
   }
 
+  const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!deckRef.current?.contains(e.relatedTarget as Node | null)) {
+      setPaused(false)
+    }
+  }
+
+  const handleDotKeyDown = (e: React.KeyboardEvent, idx: number) => {
+    let next = -1
+    if (e.key === 'ArrowRight') next = (idx + 1) % total
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + total) % total
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = total - 1
+
+    if (next >= 0) {
+      e.preventDefault()
+      setActiveIdx(next)
+      dotRefs.current[next]?.focus()
+    }
+  }
+
   return (
     <div
+      ref={deckRef}
       className="card-stack-deck"
       role="region"
       aria-roledescription="carousel"
       aria-label={ariaLabel}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={handleBlur}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -82,12 +108,20 @@ export default function CardStackDeck<T>({
           else if (offset === 2) stackState = 'is-third'
           else if (offset === total - 1 && total > 3) stackState = 'is-exiting'
 
+          const isHiddenLayer = offset !== 0
+
           return (
             <div
               key={getKey(item, idx)}
+              id={`${baseId}-panel-${idx}`}
+              role="tabpanel"
+              aria-labelledby={`${baseId}-tab-${idx}`}
+              ref={(el) => {
+                if (el) el.inert = isHiddenLayer
+              }}
               className={`card-stack-layer ${stackState}`}
-              aria-hidden={offset !== 0}
-              onClick={offset !== 0 ? goNext : undefined}
+              aria-hidden={isHiddenLayer}
+              onClick={isHiddenLayer ? goNext : undefined}
             >
               {renderCard(item, idx)}
             </div>
@@ -103,21 +137,31 @@ export default function CardStackDeck<T>({
             aria-label="Previous card"
             onClick={goPrev}
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} aria-hidden="true" />
           </button>
 
           <div className="stack-dots" role="tablist" aria-label="Select card">
-            {items.map((item, idx) => (
-              <button
-                key={getKey(item, idx)}
-                type="button"
-                role="tab"
-                aria-selected={idx === safeActive}
-                aria-label={`Card ${idx + 1} of ${total}`}
-                className={`stack-dot ${idx === safeActive ? 'is-active' : ''}`}
-                onClick={() => setActiveIdx(idx)}
-              />
-            ))}
+            {items.map((item, idx) => {
+              const selected = idx === safeActive
+              return (
+                <button
+                  key={getKey(item, idx)}
+                  ref={(el) => {
+                    dotRefs.current[idx] = el
+                  }}
+                  id={`${baseId}-tab-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`${baseId}-panel-${idx}`}
+                  tabIndex={selected ? 0 : -1}
+                  aria-label={`Card ${idx + 1} of ${total}`}
+                  className={`stack-dot ${selected ? 'is-active' : ''}`}
+                  onClick={() => setActiveIdx(idx)}
+                  onKeyDown={(e) => handleDotKeyDown(e, idx)}
+                />
+              )
+            })}
           </div>
 
           <button
@@ -126,7 +170,7 @@ export default function CardStackDeck<T>({
             aria-label="Next card"
             onClick={goNext}
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
       )}

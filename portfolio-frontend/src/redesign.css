@@ -1110,6 +1110,10 @@ body {
     padding: 64px 40px;
   }
 
+  .agency-footer {
+    padding: 48px 32px 32px;
+  }
+
   .agency-footer-inner {
     grid-template-columns: 1.4fr 1fr 1fr 1fr;
     gap: 32px;
@@ -1835,6 +1839,10 @@ body {
     margin: 12px auto 24px;
     padding: 28px 24px;
   }
+
+  .agency-footer {
+    padding: 28px 24px 20px;
+  }
 }
 
 /* ==========================================================================
@@ -2447,7 +2455,7 @@ body {
 
   .services-grid,
   .editorial-work-grid {
-    grid-template-columns: repeat(auto-fit, minmax(290px, 380px));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 380px));
     justify-content: center;
     gap: 22px;
   }
@@ -2950,7 +2958,8 @@ body {
   .section,
   .case-study-shell,
   .page-shell,
-  .cta-band {
+  .cta-band,
+  .agency-footer {
     padding-inline: 16px !important;
     width: 100%;
     box-sizing: border-box;
@@ -2962,6 +2971,8 @@ body {
     padding: 28px 18px !important;
   }
 
+  .agency-footer-inner,
+  .agency-footer-bottom,
   .card-stack-viewport,
   .home-pricing-strip,
   .solve-solution-card,
@@ -2980,4 +2991,225 @@ body {
     max-width: 100% !important;
     box-sizing: border-box;
   }
+
+  .hero-3d-canvas-shell {
+    height: 185px;
+  }
+}
+
+/* ==========================================================================
+   16. React Three Fiber 3D Canvas & Asymmetric Desktop Featured Work
+   ========================================================================== */
+.hero-3d-canvas-shell {
+  position: relative;
+  width: 100%;
+  height: 225px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--accent) 14%, transparent), var(--card-bg-alt) 72%);
+  overflow: hidden;
+}
+
+.hero-r3f-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.hero-r3f-wrap:active {
+  cursor: grabbing;
+}
+
+.hero-r3f-hint {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 17, 23, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(248, 250, 252, 0.82);
+  font-family: var(--font-accent);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.hero-r3f-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.hero-static-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  background: var(--tint-indigo);
+  color: var(--accent-light);
+  border: 1px solid var(--spotlight-border);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.hero-static-preview[data-accent="teal"] .hero-static-orb {
+  background: var(--tint-teal);
+  color: var(--accent-teal);
+}
+
+.hero-static-preview[data-accent="coral"] .hero-static-orb {
+  background: var(--tint-warm);
+  color: var(--accent-coral);
+}
+
+.hero-static-ring {
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+  border: 1px dashed var(--spotlight-border);
+}
+
+.hero-static-metric {
+  font-family: var(--font-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.hero-enable-3d-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hero-enable-3d-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-light);
+}
+
+@media (min-width: 900px) {
+  .editorial-work-grid > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .editorial-work-grid > :first-child .editorial-work-card {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+  }
+
+  .editorial-work-grid > :first-child .editorial-work-media {
+    margin: 14px;
+    max-height: 280px;
+    height: calc(100% - 28px);
+  }
+
+  .editorial-work-grid > :first-child .editorial-work-body {
+    padding: 28px;
+  }
+}
+
+/* ==========================================================================
+   17. Enhanced .hero-content Hierarchy, Editorial Callout & Proof Strip
+   ========================================================================== */
+.hero-pill-live {
+  border-color: var(--spotlight-border);
+  background: color-mix(in srgb, var(--surface) 88%, var(--accent) 12%);
+}
+
+.hero-title-muted {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.hero-callout-copy {
+  padding-left: 16px;
+  border-left: 2px solid var(--accent);
+}
+
+.hero-primary-btn {
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.hero-primary-btn:hover {
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--accent) 44%, transparent);
+}
+
+.hero-proof-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  max-width: 480px;
+}
+
+.hero-proof-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hero-proof-item strong {
+  font-family: var(--font-heading);
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-bright);
+}
+
+.hero-proof-item span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .hero-proof-strip {
+    margin-top: 18px;
+    padding-top: 14px;
+    gap: 8px;
+  }
+}
+
+.agency-footer-col a.footer-inquiry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--spotlight-border);
+  background: var(--tint-indigo);
+  color: var(--accent-light);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms var(--ease-out-expo);
+}
+
+.agency-footer-col a.footer-inquiry-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  transform: translateY(-1px);
 }

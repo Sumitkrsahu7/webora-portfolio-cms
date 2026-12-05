@@ -90,7 +90,7 @@ test('utf8ByteLength enforces BCrypt 72-byte limit and interceptor stays registe
   assert.match(mainTs, /withInterceptors\(\[authInterceptor\]\)/)
 
   const vercelJson = fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')
-  assert.match(vercelJson, /Content-Security-Policy-Report-Only/)
+  assert.match(vercelJson, /"Content-Security-Policy"/)
   assert.match(vercelJson, /X-Content-Type-Options/)
   assert.match(vercelJson, /X-Frame-Options/)
 })

@@ -23,20 +23,28 @@ public class TeamMemberController {
     }
 
     @GetMapping("/api/public/team")
-    public List<TeamMemberResponse> getPublicTeam() {
+    public List<TeamMemberResponse> getPublicTeam(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(TeamMemberResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/team")
-    public List<TeamMemberResponse> getAdminTeam() {
+    public List<TeamMemberResponse> getAdminTeam(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(TeamMemberResponse::from)
                 .toList()
         );

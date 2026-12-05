@@ -138,19 +138,26 @@ export default function FaqSection({
           return (
             <Reveal key={item.id} delayMs={idx * 45}>
               <article className={`faq-item ${isOpen ? 'open' : ''}`}>
-                <button
-                  type="button"
-                  className="faq-trigger"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenId(isOpen ? '' : item.id)}
-                >
-                  <div className="faq-trigger-text">
-                    <span className="faq-category-chip">{item.category || 'General'}</span>
-                    <span className="faq-question">{item.question}</span>
+                <h3 className="faq-heading" style={{ margin: 0, fontSize: 'inherit' }}>
+                  <button
+                    type="button"
+                    className="faq-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-answer-${item.id}`}
+                    onClick={() => setOpenId(isOpen ? '' : item.id)}
+                  >
+                    <div className="faq-trigger-text">
+                      <span className="faq-category-chip">{item.category || 'General'}</span>
+                      <span className="faq-question">{item.question}</span>
+                    </div>
+                    <ChevronDown size={18} className="faq-chevron" aria-hidden="true" />
+                  </button>
+                </h3>
+                {isOpen && (
+                  <div id={`faq-answer-${item.id}`} className="faq-answer">
+                    {item.answer}
                   </div>
-                  <ChevronDown size={18} className="faq-chevron" />
-                </button>
-                {isOpen && <div className="faq-answer">{item.answer}</div>}
+                )}
               </article>
             </Reveal>
           )

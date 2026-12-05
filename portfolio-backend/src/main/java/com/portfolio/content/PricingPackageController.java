@@ -22,20 +22,28 @@ public class PricingPackageController {
     }
 
     @GetMapping("/api/public/pricing")
-    public List<PricingPackageResponse> getPublicPricing() {
+    public List<PricingPackageResponse> getPublicPricing(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(PricingPackageResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/pricing")
-    public List<PricingPackageResponse> getAdminPricing() {
+    public List<PricingPackageResponse> getAdminPricing(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscNameAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(PricingPackageResponse::from)
                 .toList()
         );

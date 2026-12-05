@@ -320,7 +320,7 @@ export default function Resume() {
               {projects.map((proj) => (
                 <div key={proj.id} className="resume-project-item">
                   <div className="resume-project-header">
-                    <h4>{proj.title}</h4>
+                    <h3>{proj.title}</h3>
                     <Link to={`/projects/${proj.slug}`} className="resume-project-link">
                       View Project <ArrowUpRight size={12} />
                     </Link>

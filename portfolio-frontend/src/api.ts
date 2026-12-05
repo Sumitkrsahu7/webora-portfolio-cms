@@ -640,13 +640,33 @@ export class ApiRequestError extends Error {
 }
 
 export async function submitInquiry(data: InquiryRequest): Promise<PublicInquiryAck> {
-  const response = await fetch(`${API_BASE}/public/inquiries`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(data),
-  })
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE}/public/inquiries`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+      signal: controller.signal,
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiRequestError(
+        408,
+        'The request timed out. Please check your connection and try again.',
+      )
+    }
+    throw new ApiRequestError(
+      0,
+      'Cannot reach the server right now. Please check your connection and try again.',
+    )
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
 
   if (!response.ok) {
     const fallback = 'Unable to submit your request. Please try again.'

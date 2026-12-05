@@ -24,20 +24,28 @@ public class ProcessStepController {
     }
 
     @GetMapping("/api/public/process-steps")
-    public List<ProcessStepResponse> getPublicSteps() {
+    public List<ProcessStepResponse> getPublicSteps(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByStepNumberAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ProcessStepResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/process-steps")
-    public List<ProcessStepResponse> getAdminSteps() {
+    public List<ProcessStepResponse> getAdminSteps(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByStepNumberAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ProcessStepResponse::from)
                 .toList()
         );

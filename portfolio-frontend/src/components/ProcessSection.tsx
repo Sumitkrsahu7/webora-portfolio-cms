@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -62,6 +62,7 @@ const DEFAULT_PROCESS_STEPS: Array<{
 export default function ProcessSection() {
   const [steps, setSteps] = useState<ProcessStep[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   useEffect(() => {
     let active = true
@@ -136,11 +137,29 @@ export default function ProcessSection() {
           return (
             <button
               key={step.stepNumber + step.title}
+              ref={(el) => {
+                tabRefs.current[index] = el
+              }}
+              id={`process-tab-${step.stepNumber}`}
               type="button"
               role="tab"
               aria-selected={isActive}
+              aria-controls={`process-panel-${step.stepNumber}`}
+              tabIndex={isActive ? 0 : -1}
               className={`process-step-pill ${isActive ? 'is-active' : ''}`}
               onClick={() => setActiveIndex(index)}
+              onKeyDown={(e) => {
+                let next = -1
+                if (e.key === 'ArrowRight') next = (index + 1) % displaySteps.length
+                else if (e.key === 'ArrowLeft') next = (index - 1 + displaySteps.length) % displaySteps.length
+                else if (e.key === 'Home') next = 0
+                else if (e.key === 'End') next = displaySteps.length - 1
+                if (next >= 0) {
+                  e.preventDefault()
+                  setActiveIndex(next)
+                  tabRefs.current[next]?.focus()
+                }
+              }}
             >
               <span className="process-pill-num">{String(step.stepNumber).padStart(2, '0')}</span>
               <Icon size={15} aria-hidden="true" />
@@ -154,6 +173,12 @@ export default function ProcessSection() {
       {current && (
         <Tilt3D maxTilt={4.5} perspective={1100} scale={1.008}>
           <SpotlightCard className="process-stage-showcase" key={current.stepNumber}>
+            <div
+              id={`process-panel-${current.stepNumber}`}
+              role="tabpanel"
+              aria-labelledby={`process-tab-${current.stepNumber}`}
+              style={{ display: 'contents' }}
+            >
             <div className="process-showcase-left">
               <div className="process-icon-orb" aria-hidden="true">
                 <ActiveIcon size={24} />
@@ -174,6 +199,7 @@ export default function ProcessSection() {
                 <strong>{current.deliverableHint}</strong>
               </div>
             )}
+            </div>
           </SpotlightCard>
         </Tilt3D>
       )}
