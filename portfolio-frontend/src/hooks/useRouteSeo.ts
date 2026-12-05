@@ -5,6 +5,7 @@ import { BRAND } from '../config/brand'
 interface RouteSeoMeta {
   title: string
   description: string
+  robots?: string
 }
 
 const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }> = [
@@ -108,9 +109,10 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   },
 ]
 
-const DEFAULT_SEO: RouteSeoMeta = {
-  title: `${BRAND.name} — ${BRAND.tagline}`,
-  description: BRAND.description,
+const NOT_FOUND_SEO: RouteSeoMeta = {
+  title: `Page Not Found — ${BRAND.name}`,
+  description: `The requested page could not be found on ${BRAND.name}.`,
+  robots: 'noindex, nofollow',
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
@@ -126,6 +128,7 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   document.title = meta.title
   upsertMeta('name', 'description', meta.description)
+  upsertMeta('name', 'robots', meta.robots ?? 'index, follow')
   upsertMeta('property', 'og:title', meta.title)
   upsertMeta('property', 'og:description', meta.description)
   upsertMeta('property', 'og:type', 'website')
@@ -153,7 +156,7 @@ export function useRouteSeo(): void {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    const matched = ROUTE_SEO.find((entry) => entry.match(pathname))?.meta ?? DEFAULT_SEO
+    const matched = ROUTE_SEO.find((entry) => entry.match(pathname))?.meta ?? NOT_FOUND_SEO
     setDocumentSeo(matched, pathname)
 
     // Inject Organization / ProfessionalService JSON-LD once

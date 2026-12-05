@@ -23,10 +23,14 @@ public class ServiceController {
     }
 
     @GetMapping("/api/public/services")
-    public List<ServiceResponse> getPublicServices() {
+    public List<ServiceResponse> getPublicServices(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscTitleAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ServiceResponse::from)
                 .toList()
         );
@@ -44,10 +48,14 @@ public class ServiceController {
     }
 
     @GetMapping("/api/admin/services")
-    public List<ServiceResponse> getAdminServices() {
+    public List<ServiceResponse> getAdminServices(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscTitleAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ServiceResponse::from)
                 .toList()
         );

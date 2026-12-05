@@ -1,7 +1,8 @@
 import { environment } from '../environments/environment';
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild } from '@angular/core';
+import { Subject, takeUntil } from 'rxjs';
 import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { ADMIN_BRAND } from './brand.config';
@@ -20,185 +21,26 @@ import { TeamMembersPanelComponent } from './components/team-members-panel.compo
 import { ProcessStepsPanelComponent } from './components/process-steps-panel.component';
 import { PricingPoliciesPanelComponent } from './components/pricing-policies-panel.component';
 import { FaqsPanelComponent } from './components/faqs-panel.component';
+import { AdministratorsPanelComponent } from './components/administrators-panel.component';
+
+import {
+  AdminProfile,
+  Administrator,
+  Inquiry,
+  InquiryPage,
+  InquirySummary,
+  Project,
+  ProjectImage,
+  ProjectPage,
+  ProjectStatus,
+  ServiceItem,
+  SiteProfile,
+  Skill,
+  Testimonial
+} from './admin.models';
 
 const API_URL = environment.apiUrl;
 const API_ORIGIN = new URL(API_URL).origin;
-
-type ProjectStatus = 'DRAFT' | 'PUBLISHED';
-
-interface Project {
-  id: string;
-  title: string;
-  slug: string;
-  shortDescription: string;
-  fullDescription?: string;
-  category?: string;
-  thumbnailUrl?: string;
-  liveUrl?: string;
-  githubUrl?: string;
-  startDate?: string;
-  completionDate?: string;
-  clientName?: string | null;
-  roleSummary?: string | null;
-  problemStatement?: string | null;
-  solutionSummary?: string | null;
-  outcomeMetrics?: string | null;
-  featured: boolean;
-  status: ProjectStatus;
-  technologies: string[];
-  images?: ProjectImage[];
-  createdAt?: string;
-  updatedAt?: string;
-  version?: number;
-}
-
-interface ProjectImage {
-  id?: string;
-  imageUrl: string;
-  altText?: string | null;
-  displayOrder?: number;
-}
-
-interface ProjectPage {
-  content: Project[];
-  totalElements: number;
-  totalPages: number;
-  number?: number;
-  size?: number;
-  first?: boolean;
-  last?: boolean;
-}
-
-interface Skill {
-  id: string;
-  name: string;
-  category: string | null;
-  proficiency: number | null;
-  displayOrder: number;
-  published: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  version?: number;
-}
-
-interface ServiceItem {
-  id: string;
-  title: string;
-  slug?: string;
-  shortDescription?: string;
-  description: string;
-  targetAudience?: string;
-  keyFeaturesJson?: string;
-  deliverablesJson?: string;
-  startingPriceLabel?: string;
-  deliveryTimeline?: string;
-  ctaLabel?: string;
-  overviewDetails?: string;
-  icon: string | null;
-  displayOrder: number;
-  published: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  version?: number;
-}
-
-interface SiteProfile {
-  id?: string;
-  name: string;
-  headline: string;
-  bio: string;
-  email: string;
-  phone: string;
-  location: string;
-  avatarUrl: string;
-  resumeUrl: string;
-  githubUrl: string;
-  linkedinUrl: string;
-  websiteUrl: string;
-  companyTagline?: string;
-  companyStory?: string;
-  differentiatorsJson?: string;
-  whatsappNumber?: string;
-  supportEmail?: string;
-  businessHours?: string;
-  responseSla?: string;
-  footerTagline?: string;
-  logoUrl?: string;
-  updatedAt?: string;
-  version?: number;
-}
-
-interface Testimonial {
-  id?: string;
-  name: string;
-  role: string;
-  company: string;
-  content: string;
-  avatarUrl: string;
-  mediaType?: 'WRITTEN' | 'VIDEO';
-  videoUrl?: string;
-  thumbnailUrl?: string;
-  projectTitle?: string;
-  displayOrder: number;
-  published: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-  version?: number;
-}
-
-interface Inquiry {
-  id: string;
-  name: string;
-  email: string;
-  subject: string | null;
-  message: string;
-  inquiryType?: 'GENERAL' | 'QUOTE' | string;
-  phone?: string | null;
-  companyName?: string | null;
-  projectCategory?: string | null;
-  selectedPackage?: string | null;
-  budgetRange?: string | null;
-  targetTimeline?: string | null;
-  projectRequirements?: string | null;
-  websiteOrReferenceUrl?: string | null;
-  preferredContactMethod?: string | null;
-  internalNotes?: string | null;
-  status: 'NEW' | 'READ' | 'REPLIED';
-  createdAt: string;
-  updatedAt: string;
-  version?: number;
-}
-
-interface InquiryPage {
-  content: Inquiry[];
-  totalElements: number;
-  totalPages: number;
-  number?: number;
-  size?: number;
-  first?: boolean;
-  last?: boolean;
-}
-
-interface InquirySummary {
-  total: number;
-  quotes: number;
-  newCount: number;
-  readCount: number;
-  repliedCount: number;
-}
-
-interface AdminProfile {
-  email: string;
-  role: string;
-}
-
-interface Administrator {
-  id: string;
-  email: string;
-  role: string;
-  enabled: boolean;
-  createdAt: string;
-}
 
 @Component({
   selector: 'app-root',
@@ -210,7 +52,8 @@ interface Administrator {
     TeamMembersPanelComponent,
     ProcessStepsPanelComponent,
     PricingPoliciesPanelComponent,
-    FaqsPanelComponent
+    FaqsPanelComponent,
+    AdministratorsPanelComponent
   ],
   template: `
     @if (!token) {
@@ -2598,168 +2441,19 @@ interface Administrator {
             <app-faqs-panel />
           }
           @if (view === 'administrators' && currentAdminRole === 'SUPER_ADMIN') {
-            <section class="administrator-page">
-
-              <div class="administrator-intro">
-                <div>
-                  <h2>Administrator management</h2>
-                  <p>Control who can access the {{ brand.name }} administration workspace.</p>
-                </div>
-                <span class="administrator-role-note">SUPER ADMIN ACCESS</span>
-              </div>
-
-              <div class="administrator-layout">
-
-                <form
-                  class="administrator-create-card"
-                  (ngSubmit)="createAdministrator()"
-                >
-                  <div class="administrator-card-heading">
-                    <h3>Create administrator</h3>
-                    <p>New accounts receive standard Admin permissions.</p>
-                  </div>
-
-                  <label for="administratorEmail">Email address</label>
-                  <input
-                    id="administratorEmail"
-                    type="email"
-                    name="administratorEmail"
-                    [(ngModel)]="administratorEmail"
-                    placeholder="admin@example.com"
-                    autocomplete="off"
-                    maxlength="255"
-                    required
-                  />
-                  @if (fieldErrors['email']) {
-                    <small class="field-error">{{ fieldErrors['email'] }}</small>
-                  }
-
-                  <label for="administratorPassword">Temporary password</label>
-                  <input
-                    id="administratorPassword"
-                    type="password"
-                    name="administratorPassword"
-                    [(ngModel)]="administratorPassword"
-                    placeholder="At least 12 characters"
-                    autocomplete="new-password"
-                    minlength="12"
-                    maxlength="64"
-                    required
-                  />
-                  @if (fieldErrors['password']) {
-                    <small class="field-error">{{ fieldErrors['password'] }}</small>
-                  }
-
-                  <p class="administrator-help">
-                    Share the password securely with the new administrator.
-                    It will not be displayed again after account creation.
-                  </p>
-
-                  <button
-                    type="submit"
-                    class="administrator-primary-button"
-                    [disabled]="
-                      administratorSaving ||
-                      !administratorEmail.trim() ||
-                      administratorPassword.length < 12 ||
-                      administratorPassword.length > 64
-                    "
-                  >
-                    {{ administratorSaving ? 'Creating...' : 'Create administrator' }}
-                  </button>
-                </form>
-
-                <div class="administrator-list-card">
-                  <div class="administrator-card-heading administrator-list-heading">
-                    <div>
-                      <h3>Administrator accounts</h3>
-                      <p>Review roles and account access status.</p>
-                    </div>
-
-                    <button
-                      type="button"
-                      class="administrator-refresh-button"
-                      (click)="loadAdministrators()"
-                      [disabled]="administratorLoading"
-                    >
-                      {{ administratorLoading ? 'Loading...' : 'Refresh' }}
-                    </button>
-                  </div>
-
-                  @if (administratorLoading) {
-                    <div class="administrator-empty">
-                      Loading administrator accounts...
-                    </div>
-                  } @else if (administrators.length === 0) {
-                    <div class="administrator-empty">
-                      No administrator accounts found.
-                    </div>
-                  } @else {
-                    <div class="administrator-table-wrap">
-                      <table class="administrator-table">
-                        <thead>
-                          <tr>
-                            <th>Account</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Created</th>
-                            <th>Action</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (admin of administrators; track admin.id) {
-                            <tr>
-                              <td>
-                                <strong>{{ admin.email }}</strong>
-                                @if (
-                                  admin.email.toLowerCase() ===
-                                  currentAdminEmail.toLowerCase()
-                                ) {
-                                  <small class="administrator-you-label">
-                                    Current account
-                                  </small>
-                                }
-                              </td>
-                              <td>
-                                <span class="administrator-role">
-                                  {{ admin.role }}
-                                </span>
-                              </td>
-                              <td>
-                                <span
-                                  class="administrator-status"
-                                  [class.is-enabled]="admin.enabled"
-                                  [class.is-disabled]="!admin.enabled"
-                                >
-                                  {{ admin.enabled ? 'Active' : 'Disabled' }}
-                                </span>
-                              </td>
-                              <td>{{ admin.createdAt | date:'mediumDate' }}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  class="administrator-status-button"
-                                  [class.disable-action]="admin.enabled"
-                                  [disabled]="
-                                    admin.enabled &&
-                                    admin.email.toLowerCase() ===
-                                    currentAdminEmail.toLowerCase()
-                                  "
-                                  (click)="toggleAdministratorStatus(admin)"
-                                >
-                                  {{ admin.enabled ? 'Disable' : 'Enable' }}
-                                </button>
-                              </td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
-                  }
-                </div>
-
-              </div>
-            </section>
+            <app-administrators-panel
+              [brandName]="brand.name"
+              [administrators]="administrators"
+              [currentAdminEmail]="currentAdminEmail"
+              [(administratorEmail)]="administratorEmail"
+              [(administratorPassword)]="administratorPassword"
+              [administratorLoading]="administratorLoading"
+              [administratorSaving]="administratorSaving"
+              [fieldErrors]="fieldErrors"
+              (createSubmit)="createAdministrator()"
+              (refreshClick)="loadAdministrators()"
+              (toggleStatus)="toggleAdministratorStatus($event)"
+            />
           }
 
           <footer class="footer">
@@ -2770,12 +2464,13 @@ interface Administrator {
     }
   `, styleUrl: './app.component.css'
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
   readonly brand = ADMIN_BRAND;
+  private readonly destroy$ = new Subject<void>();
 
   @ViewChild('serviceEditor')
   serviceEditor?: ElementRef<HTMLElement>;
-  token = localStorage.getItem('velanture_admin_token') || '';
+  token = '';
   currentAdminEmail = '';
   currentAdminRole = '';
 
@@ -2899,8 +2594,9 @@ testimonialFilter = 'ALL';
     private adminSession: AdminSessionService,
     private titleService: Title
   ) {
+    this.token = this.adminSession.getToken();
     this.titleService.setTitle(`${this.brand.name} | Admin CMS`);
-    this.adminSession.unauthorized$.subscribe(message => {
+    this.adminSession.unauthorized$.pipe(takeUntil(this.destroy$)).subscribe(message => {
       if (this.token) {
         this.logout(false, message);
       }
@@ -2910,6 +2606,11 @@ testimonialFilter = 'ALL';
       this.loadCurrentAdmin();
       this.loadOverviewData();
     }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   @HostListener('window:storage', ['$event'])
@@ -3112,7 +2813,7 @@ get repliedInquiriesCount(): number {
     this.error = '';
     this.busy = true;
 
-    this.http.post<any>(`${API_URL}/auth/login`, {
+    this.http.post<{ accessToken?: string }>(`${API_URL}/auth/login`, {
       email: this.email,
       password: this.password
     }).subscribe({
@@ -3563,7 +3264,7 @@ get repliedInquiriesCount(): number {
     const data = new FormData();
     data.append('file', this.selectedFile);
 
-    this.http.post<any>(
+    this.http.post<{ url: string }>(
       `${API_URL}/admin/uploads`,
       data,
       { headers: this.authHeaders() }
@@ -3601,7 +3302,7 @@ get repliedInquiriesCount(): number {
       return;
     }
 
-    const payload: any = {
+    const payload: Record<string, unknown> = {
       title: this.form.title.trim(),
       slug: this.form.slug.trim(),
       shortDescription: this.form.shortDescription.trim(),
@@ -3738,7 +3439,7 @@ get repliedInquiriesCount(): number {
   this.contentLoading = true;
   this.error = '';
 
-  this.http.get<any>(
+  this.http.get<Skill[] | { content?: Skill[] }>(
     `${API_URL}/admin/skills`,
     { headers: this.authHeaders() }
   ).subscribe({
@@ -3929,7 +3630,7 @@ get repliedInquiriesCount(): number {
   this.contentLoading = true;
   this.error = '';
 
-  this.http.get<any>(
+  this.http.get<ServiceItem[] | { content?: ServiceItem[] }>(
     `${API_URL}/admin/services`,
     { headers: this.authHeaders() }
   ).subscribe({

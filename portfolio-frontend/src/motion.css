@@ -579,4 +579,69 @@
     transform: none !important;
     transition: none !important;
   }
+
+  .hero-rotating-word,
+  .hero-animated-tagline,
+  .hero-actions-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Kinetic Hero Headline & Tagline Animations */
+.hero-kinetic-title {
+  animation: heroTaglineIn 680ms var(--ease-out-expo) both;
+}
+
+.hero-word-stage {
+  display: inline-block;
+  perspective: 700px;
+}
+
+.hero-rotating-word {
+  display: inline-block;
+  background: linear-gradient(110deg, var(--accent-light) 0%, var(--accent-teal) 55%, var(--accent-light) 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    heroWordFlip 640ms var(--ease-out-expo) both,
+    taglineShimmer 4.5s linear infinite;
+}
+
+.hero-animated-tagline {
+  animation: heroTaglineIn 760ms var(--ease-out-expo) 120ms both;
+}
+
+.hero-actions-enter {
+  animation: heroTaglineIn 780ms var(--ease-out-expo) 220ms both;
+}
+
+@keyframes heroWordFlip {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, -24px) rotateX(-42deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+@keyframes heroTaglineIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes taglineShimmer {
+  0% { background-position: 0% center; }
+  100% { background-position: 200% center; }
 }

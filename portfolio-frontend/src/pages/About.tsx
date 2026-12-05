@@ -207,6 +207,9 @@ export default function About() {
                       src={assetUrl(member.avatarUrl, 320)}
                       alt={member.name}
                       loading="lazy"
+                      decoding="async"
+                      width={64}
+                      height={64}
                     />
                   ) : (
                     <div className="team-avatar-fallback" aria-hidden="true">

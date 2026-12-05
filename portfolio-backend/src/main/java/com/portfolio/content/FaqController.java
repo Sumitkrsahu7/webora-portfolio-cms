@@ -24,20 +24,28 @@ public class FaqController {
     }
 
     @GetMapping("/api/public/faqs")
-    public List<FaqResponse> getPublicFaqs() {
+    public List<FaqResponse> getPublicFaqs(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscQuestionAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(FaqResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/faqs")
-    public List<FaqResponse> getAdminFaqs() {
+    public List<FaqResponse> getAdminFaqs(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscQuestionAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(FaqResponse::from)
                 .toList()
         );

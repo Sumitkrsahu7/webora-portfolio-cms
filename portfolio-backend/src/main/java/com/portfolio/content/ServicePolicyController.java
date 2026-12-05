@@ -24,20 +24,28 @@ public class ServicePolicyController {
     }
 
     @GetMapping("/api/public/policies")
-    public List<ServicePolicyResponse> getPublicPolicies() {
+    public List<ServicePolicyResponse> getPublicPolicies(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findByPublishedTrueOrderByDisplayOrderAscTitleAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ServicePolicyResponse::from)
                 .toList()
         );
     }
 
     @GetMapping("/api/admin/policies")
-    public List<ServicePolicyResponse> getAdminPolicies() {
+    public List<ServicePolicyResponse> getAdminPolicies(
+        @RequestParam(required = false) Integer limit
+    ) {
+        int boundedLimit = ContentManagementService.normalizeCollectionLimit(limit);
         return contentService.executeReadOnly(() ->
             repository.findAllByOrderByDisplayOrderAscTitleAsc()
                 .stream()
+                .limit(boundedLimit)
                 .map(ServicePolicyResponse::from)
                 .toList()
         );

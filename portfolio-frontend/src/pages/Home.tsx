@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -48,8 +48,10 @@ import {
 } from '../api'
 import { BRAND } from '../config/brand'
 import { useViewportOrientation } from '../hooks/useViewportOrientation'
-import { Magnetic, Reveal, SpotlightCard, TextReveal, Tilt3D } from '../motion'
+import { Magnetic, Reveal, SpotlightCard, Tilt3D, useReducedMotion } from '../motion'
 import type { Project } from '../types'
+
+const HERO_PHRASES = ['stand out.', 'scale fast.', 'convert leads.', 'build trust.']
 
 const serviceIconMap: Record<string, LucideIcon> = {
   code: Code2,
@@ -183,6 +185,25 @@ export default function Home() {
   const [profile, setProfile] = useState<SiteProfile | null>(null)
   const [activeChallengeId, setActiveChallengeId] = useState<string>(CHALLENGES[0].id)
   const [hubTab, setHubTab] = useState<HubTabId>('services')
+  const [heroPhraseIdx, setHeroPhraseIdx] = useState(0)
+  const reduced = useReducedMotion()
+  const hubTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const solveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  useEffect(() => {
+    if (reduced) return
+    let intervalId: number | undefined
+    const startDelayId = window.setTimeout(() => {
+      setHeroPhraseIdx((prev) => (prev + 1) % HERO_PHRASES.length)
+      intervalId = window.setInterval(() => {
+        setHeroPhraseIdx((prev) => (prev + 1) % HERO_PHRASES.length)
+      }, 2800)
+    }, 4500)
+    return () => {
+      window.clearTimeout(startDelayId)
+      if (intervalId !== undefined) window.clearInterval(intervalId)
+    }
+  }, [reduced])
 
   const [loading, setLoading] = useState(true)
   const [servicesLoading, setServicesLoading] = useState(true)
@@ -306,6 +327,7 @@ export default function Home() {
   const { width } = useViewportOrientation()
   const useStackedDeck = width < 900
 
+  const displayServices = useStackedDeck ? services : services.slice(0, 6)
   const displayWork = useStackedDeck ? projects : projects.slice(0, 6)
   const homeTestimonials = useStackedDeck ? testimonials : testimonials.slice(0, 6)
 
@@ -367,6 +389,7 @@ export default function Home() {
             src={assetUrl(project.thumbnailUrl, 760)}
             alt={project.title}
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="image-placeholder">
@@ -412,7 +435,7 @@ export default function Home() {
       <p className="review-body">&ldquo;{review.content}&rdquo;</p>
       <div className="review-author">
         {review.avatarUrl ? (
-          <img src={assetUrl(review.avatarUrl, 160)} alt={review.name} loading="lazy" />
+          <img src={assetUrl(review.avatarUrl, 160)} alt={review.name} loading="lazy" decoding="async" width={40} height={40} />
         ) : (
           <div className="team-avatar-fallback" style={{ width: '40px', height: '40px', fontSize: '14px' }}>
             {review.name.slice(0, 1).toUpperCase()}
@@ -441,53 +464,62 @@ export default function Home() {
 
         <div className="agency-hero-grid">
           <div className="hero-content">
-            <div className="agency-hero-pill">
+            <div className="agency-hero-pill hero-pill-live">
               <span className="status-dot" />
-              {BRAND.name} · DIGITAL SOLUTIONS STUDIO
+              <span>{BRAND.name} · ACCEPTING NEW PROJECTS</span>
             </div>
 
-            <TextReveal
-              text="Websites & custom apps engineered to stand out."
-              as="h1"
-              immediate
-              accentLastWords={3}
-              staggerMs={38}
-            />
+            <h1 className="hero-kinetic-title">
+              Websites &amp; custom apps{' '}
+              <span className="hero-title-muted">engineered to</span>{' '}
+              <span className="hero-word-stage">
+                <span key={heroPhraseIdx} className="hero-rotating-word">
+                  {HERO_PHRASES[heroPhraseIdx]}
+                </span>
+              </span>
+            </h1>
 
-            <Reveal delayMs={100} immediate>
-              <p className="agency-hero-copy">
-                {profile?.companyTagline ||
-                  'High-speed websites, online stores, and custom web apps—crafted with 3D polish, clear pricing, and zero technical clutter.'}
-              </p>
-            </Reveal>
-
-            <Reveal delayMs={160} immediate>
-              <div className="agency-hero-actions">
-                <Magnetic strength={0.16}>
-                  <Link
-                    className="button primary"
-                    to="/request-quote"
-                    onPointerEnter={() => prefetchRouteData('/request-quote')}
-                    onFocus={() => prefetchRouteData('/request-quote')}
-                  >
-                    Start a Project <ArrowUpRight size={16} />
-                  </Link>
-                </Magnetic>
-
-                <Link
-                  className="button secondary"
-                  to="/our-work"
-                  onPointerEnter={() => prefetchRouteData('/our-work')}
-                  onFocus={() => prefetchRouteData('/our-work')}
-                >
-                  Explore Work <ArrowRight size={16} />
-                </Link>
-              </div>
-            </Reveal>
-
-            <p className="agency-hero-trust">
-              100% client-owned domains &amp; hosting · 45 days post-deploy support included
+            <p className="agency-hero-copy hero-animated-tagline hero-callout-copy">
+              {profile?.companyTagline ||
+                'High-speed websites, online stores, and custom web apps—crafted with 3D polish, clear pricing, and zero technical clutter.'}
             </p>
+
+            <div className="agency-hero-actions hero-actions-enter">
+              <Magnetic strength={0.16}>
+                <Link
+                  className="button primary hero-primary-btn"
+                  to="/request-quote"
+                  onPointerEnter={() => prefetchRouteData('/request-quote')}
+                  onFocus={() => prefetchRouteData('/request-quote')}
+                >
+                  Start a Project <ArrowUpRight size={16} />
+                </Link>
+              </Magnetic>
+
+              <Link
+                className="button secondary"
+                to="/our-work"
+                onPointerEnter={() => prefetchRouteData('/our-work')}
+                onFocus={() => prefetchRouteData('/our-work')}
+              >
+                Explore Work <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            <div className="hero-proof-strip" aria-label="Studio highlights">
+              <div className="hero-proof-item">
+                <strong>₹4,000+</strong>
+                <span>Starting builds</span>
+              </div>
+              <div className="hero-proof-item">
+                <strong>45 Days</strong>
+                <span>Post-deploy care</span>
+              </div>
+              <div className="hero-proof-item">
+                <strong>100%</strong>
+                <span>Client-owned</span>
+              </div>
+            </div>
           </div>
 
           <Reveal variant="scale" delayMs={120} immediate>
@@ -499,17 +531,35 @@ export default function Home() {
       {/* 2. Unified Interactive Studio Hub (Replaces 6 stacked sections -> ultra-short mobile scroll) */}
       <section className="section studio-hub-section" id="services" aria-label="Interactive studio explorer">
         <div className="studio-hub-bar" role="tablist" aria-label="Explore studio capabilities">
-          {HUB_TABS.map((tab) => {
+          {HUB_TABS.map((tab, idx) => {
             const Icon = tab.icon
             const active = hubTab === tab.id
             return (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  hubTabRefs.current[idx] = el
+                }}
+                id={`hub-tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls={`hub-panel-${tab.id}`}
+                tabIndex={active ? 0 : -1}
                 className={`studio-hub-tab ${active ? 'is-active' : ''}`}
                 onClick={() => setHubTab(tab.id)}
+                onKeyDown={(e) => {
+                  let next = -1
+                  if (e.key === 'ArrowRight') next = (idx + 1) % HUB_TABS.length
+                  else if (e.key === 'ArrowLeft') next = (idx - 1 + HUB_TABS.length) % HUB_TABS.length
+                  else if (e.key === 'Home') next = 0
+                  else if (e.key === 'End') next = HUB_TABS.length - 1
+                  if (next >= 0) {
+                    e.preventDefault()
+                    setHubTab(HUB_TABS[next].id)
+                    hubTabRefs.current[next]?.focus()
+                  }
+                }}
               >
                 <Icon size={15} aria-hidden="true" />
                 <span>{tab.label}</span>
@@ -520,7 +570,7 @@ export default function Home() {
 
         {/* Tab 1: Capabilities (CD-Disc 3D Service Cards) */}
         {hubTab === 'services' && (
-          <div className="studio-hub-panel" role="tabpanel">
+          <div id="hub-panel-services" className="studio-hub-panel" role="tabpanel" aria-labelledby="hub-tab-services">
             <div className="section-heading">
               <div>
                 <p className="eyebrow">
@@ -569,7 +619,7 @@ export default function Home() {
                 />
               ) : (
                 <div className="services-grid">
-                  {services.map((service, index) => renderServiceCard(service, index))}
+                  {displayServices.map((service, index) => renderServiceCard(service, index))}
                 </div>
               )
             )}
@@ -578,7 +628,7 @@ export default function Home() {
 
         {/* Tab 2: Interactive Challenges -> Solutions Deck */}
         {hubTab === 'solve' && (
-          <div className="studio-hub-panel" role="tabpanel">
+          <div id="hub-panel-solve" className="studio-hub-panel" role="tabpanel" aria-labelledby="hub-tab-solve">
             <div className="section-heading">
               <div>
                 <p className="eyebrow">
@@ -598,11 +648,29 @@ export default function Home() {
                   return (
                     <button
                       key={item.id}
+                      ref={(el) => {
+                        solveTabRefs.current[idx] = el
+                      }}
+                      id={`solve-tab-${item.id}`}
                       type="button"
                       role="tab"
                       aria-selected={selected}
+                      aria-controls={`solve-panel-${item.id}`}
+                      tabIndex={selected ? 0 : -1}
                       className={`solve-pill-btn ${selected ? 'is-active' : ''}`}
                       onClick={() => setActiveChallengeId(item.id)}
+                      onKeyDown={(e) => {
+                        let next = -1
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % CHALLENGES.length
+                        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + CHALLENGES.length) % CHALLENGES.length
+                        else if (e.key === 'Home') next = 0
+                        else if (e.key === 'End') next = CHALLENGES.length - 1
+                        if (next >= 0) {
+                          e.preventDefault()
+                          setActiveChallengeId(CHALLENGES[next].id)
+                          solveTabRefs.current[next]?.focus()
+                        }
+                      }}
                     >
                       <span className="solve-pill-idx">{String(idx + 1).padStart(2, '0')}</span>
                       <Icon size={15} aria-hidden="true" />
@@ -614,6 +682,12 @@ export default function Home() {
 
               <Tilt3D maxTilt={5} perspective={1000} scale={1.01}>
                 <SpotlightCard className="solve-solution-card" key={activeChallenge.id}>
+                  <div
+                    id={`solve-panel-${activeChallenge.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`solve-tab-${activeChallenge.id}`}
+                    style={{ display: 'contents' }}
+                  >
                   <div className="solve-card-top">
                     <span className="solve-card-icon" aria-hidden="true">
                       <ActiveChallengeIcon size={20} />
@@ -627,6 +701,7 @@ export default function Home() {
                       Solve this for my business <ArrowUpRight size={15} />
                     </Link>
                   </div>
+                  </div>
                 </SpotlightCard>
               </Tilt3D>
             </div>
@@ -635,14 +710,14 @@ export default function Home() {
 
         {/* Tab 3: 6-Stage Delivery Stepper */}
         {hubTab === 'process' && (
-          <div className="studio-hub-panel" role="tabpanel">
+          <div id="hub-panel-process" className="studio-hub-panel" role="tabpanel" aria-labelledby="hub-tab-process">
             <ProcessSection />
           </div>
         )}
 
         {/* Tab 4: Guided Starter + Edge & Pricing */}
         {hubTab === 'starter' && (
-          <div className="studio-hub-panel" role="tabpanel">
+          <div id="hub-panel-starter" className="studio-hub-panel" role="tabpanel" aria-labelledby="hub-tab-starter">
             <GuidedProjectStarter />
 
             <div className="why-architectural-grid" style={{ marginTop: '24px' }}>

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "ng serve",
     "build": "ng build --configuration production",
-    "test": "ng test",
+    "test": "node --experimental-strip-types --test tests/contract.test.ts",
     "test:contracts": "node --experimental-strip-types --test tests/contract.test.ts"
   },
   "dependencies": {
