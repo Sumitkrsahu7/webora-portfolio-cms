@@ -8,15 +8,16 @@ import {
   Wrench,
   Sparkles,
   Mail,
+  MessageCircle,
   User,
   Copy,
   Check,
-  Printer,
   X,
   ArrowRight
 } from 'lucide-react'
-import { getProfile, prefetchRouteData } from '../api'
+import { SITE_CONFIG } from '../content'
 import { BRAND } from '../config/brand'
+import { buildWhatsAppUrl } from '../utils/contact'
 
 interface CommandItem {
   id: string
@@ -32,7 +33,7 @@ export default function CommandPalette() {
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
-  const [contactEmail, setContactEmail] = useState<string>('')
+  const contactEmail = SITE_CONFIG.contactEmail
   const navigate = useNavigate()
 
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -60,18 +61,6 @@ export default function CommandPalette() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open])
-
-  // Load company contact email from CMS without hardcoding personal defaults
-  useEffect(() => {
-    if (!open || contactEmail) return
-    getProfile()
-      .then((profile) => {
-        if (profile?.email?.trim()) {
-          setContactEmail(profile.email.trim())
-        }
-      })
-      .catch(() => {})
-  }, [open, contactEmail])
 
   // Manage focus, focus restoration, and body scroll lock cleanly with unmount cleanup
   useEffect(() => {
@@ -116,7 +105,6 @@ export default function CommandPalette() {
       icon: <Wrench size={16} />,
       keywords: 'services website ecommerce web application maintenance ui ux design',
       action: () => {
-        prefetchRouteData('/services')
         navigate('/services')
         setOpen(false)
       },
@@ -128,7 +116,6 @@ export default function CommandPalette() {
       icon: <Layers3 size={16} />,
       keywords: 'projects our work portfolio showcase case studies client reviews video',
       action: () => {
-        prefetchRouteData('/our-work')
         navigate('/our-work')
         setOpen(false)
       },
@@ -140,19 +127,17 @@ export default function CommandPalette() {
       icon: <Briefcase size={16} />,
       keywords: 'pricing packages cost inr 4000 5000 support policy hosting',
       action: () => {
-        prefetchRouteData('/pricing')
         navigate('/pricing')
         setOpen(false)
       },
     },
     {
       id: 'nav-quote',
-      label: 'Request a Quote',
+      label: 'Project Scope & Contact',
       category: 'Navigation',
       icon: <Sparkles size={16} />,
-      keywords: 'quote estimate proposal hire project inquiry budget',
+      keywords: 'quote estimate proposal hire project inquiry budget whatsapp',
       action: () => {
-        prefetchRouteData('/request-quote')
         navigate('/request-quote')
         setOpen(false)
       },
@@ -164,7 +149,6 @@ export default function CommandPalette() {
       icon: <User size={16} />,
       keywords: `about ${BRAND.name.toLowerCase()} team company mission vision difference`,
       action: () => {
-        prefetchRouteData('/about')
         navigate('/about')
         setOpen(false)
       },
@@ -176,7 +160,6 @@ export default function CommandPalette() {
       icon: <FileText size={16} />,
       keywords: 'faq questions answers support hosting domain',
       action: () => {
-        prefetchRouteData('/faq')
         navigate('/faq')
         setOpen(false)
       },
@@ -188,7 +171,6 @@ export default function CommandPalette() {
       icon: <Briefcase size={16} />,
       keywords: 'experience background history milestones team',
       action: () => {
-        prefetchRouteData('/experience')
         navigate('/experience')
         setOpen(false)
       },
@@ -200,20 +182,7 @@ export default function CommandPalette() {
       icon: <Sparkles size={16} />,
       keywords: 'skills tech stack capabilities architecture',
       action: () => {
-        prefetchRouteData('/skills')
         navigate('/skills')
-        setOpen(false)
-      },
-    },
-    {
-      id: 'nav-resume',
-      label: 'Team Capability Summary / PDF',
-      category: 'Navigation',
-      icon: <FileText size={16} />,
-      keywords: 'resume cv pdf document summary capabilities team',
-      action: () => {
-        prefetchRouteData('/resume')
-        navigate('/resume')
         setOpen(false)
       },
     },
@@ -246,8 +215,18 @@ export default function CommandPalette() {
       icon: <Mail size={16} />,
       keywords: 'contact message inquiry quote email whatsapp phone',
       action: () => {
-        prefetchRouteData('/contact')
         navigate('/contact')
+        setOpen(false)
+      },
+    },
+    {
+      id: 'action-whatsapp',
+      label: 'Chat on WhatsApp',
+      category: 'Actions',
+      icon: <MessageCircle size={16} />,
+      keywords: 'whatsapp chat message contact discuss project',
+      action: () => {
+        window.open(buildWhatsAppUrl(), '_blank', 'noopener,noreferrer')
         setOpen(false)
       },
     },
@@ -284,18 +263,6 @@ export default function CommandPalette() {
           },
         ]
       : []),
-    {
-      id: 'action-print-resume',
-      label: 'Print / Save Summary as PDF',
-      category: 'Actions',
-      icon: <Printer size={16} />,
-      keywords: 'print resume pdf download save export',
-      action: () => {
-        prefetchRouteData('/resume')
-        setOpen(false)
-        navigate('/resume?print=1')
-      },
-    },
   ]
 
   const filtered = items.filter((item) => {

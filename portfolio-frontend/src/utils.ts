@@ -22,174 +22,52 @@ export function isSafeExternalUrl(url?: string | null, allowRelative = false): b
   }
 }
 
+const TRANSFORM_PREFIX_RE = /^(?:[a-z]{1,3}_[^/]+)(?:,[a-z]{1,3}_[^/]+)*$/
+
 /**
- * Resolves stored asset/document URLs against the configured backend origin when relative,
- * while preserving external http(s) URLs verbatim.
+ * Rewrites eligible public Cloudinary image URLs for responsive delivery (f_auto, q_auto, w_N, c_limit)
+ * while preserving static public asset paths (/images/...) and external HTTPS URLs.
  */
-export function resolveBackendUrl(path: string | null | undefined, apiOrigin: string): string {
+export function assetUrl(path?: string | null, width?: number): string {
   if (!path) return ''
   const trimmed = path.trim()
-  if (!isSafeExternalUrl(trimmed, true)) return ''
-  if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed
+  if (!trimmed || trimmed.includes('/api/public/uploads') || !isSafeExternalUrl(trimmed, true)) {
+    return ''
   }
-  const normalizedOrigin = apiOrigin.replace(/\/+$/, '')
-  return `${normalizedOrigin}${trimmed}`
-}
 
-export interface ParsedApiError {
-  message: string
-  fieldErrors: Record<string, string>
-  retryAfterSeconds?: number
-}
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      if (
+        parsed.hostname === 'res.cloudinary.com' &&
+        parsed.pathname.includes('/image/upload/')
+      ) {
+        const marker = '/image/upload/'
+        const idx = parsed.pathname.indexOf(marker)
+        const afterMarker = parsed.pathname.slice(idx + marker.length)
+        const firstSegment = afterMarker.split('/')[0] || ''
 
-/**
- * Extracts message and field-level validation errors from Spring Boot GlobalExceptionHandler payloads.
- */
-export function parseApiErrorPayload(
-  status: number,
-  errorData: unknown,
-  fallbackMessage: string,
-  retryAfterHeader?: string | null,
-): ParsedApiError {
-  const fieldErrors: Record<string, string> = {}
-  let message = fallbackMessage
+        const alreadyTransformed =
+          firstSegment.includes('f_auto') ||
+          firstSegment.includes('q_auto') ||
+          TRANSFORM_PREFIX_RE.test(firstSegment)
 
-  if (errorData && typeof errorData === 'object') {
-    const record = errorData as Record<string, unknown>
-    const rawErrors =
-      record.errors && typeof record.errors === 'object'
-        ? (record.errors as Record<string, unknown>)
-        : record.fieldErrors && typeof record.fieldErrors === 'object'
-          ? (record.fieldErrors as Record<string, unknown>)
-          : null
-
-    if (rawErrors) {
-      for (const [key, val] of Object.entries(rawErrors)) {
-        if (typeof val === 'string' && val.trim()) {
-          fieldErrors[key] = val.trim()
+        if (!alreadyTransformed) {
+          const transform = `f_auto,q_auto${width ? `,w_${width},c_limit` : ',w_1200,c_limit'}`
+          parsed.pathname =
+            parsed.pathname.slice(0, idx + marker.length) +
+            transform +
+            '/' +
+            afterMarker
+          return parsed.toString()
         }
       }
-    }
-
-    if (typeof record.message === 'string' && record.message.trim()) {
-      message = record.message.trim()
-    } else if (typeof record.detail === 'string' && record.detail.trim()) {
-      message = record.detail.trim()
-    } else {
-      const firstFieldMsg = Object.values(fieldErrors)[0]
-      if (firstFieldMsg) {
-        message = firstFieldMsg
-      }
+    } catch {
+      return trimmed
     }
   }
 
-  let retryAfterSeconds: number | undefined
-  if (retryAfterHeader) {
-    const parsedRetry = Number.parseInt(retryAfterHeader.trim(), 10)
-    if (Number.isFinite(parsedRetry) && parsedRetry > 0) {
-      retryAfterSeconds = parsedRetry
-    }
-  }
-
-  if (status === 429 && message === fallbackMessage) {
-    message = retryAfterSeconds
-      ? `Too many requests. Please wait ${retryAfterSeconds} seconds and try again.`
-      : 'Too many requests submitted recently. Please wait a few minutes and try again.'
-  }
-
-  return { message, fieldErrors, retryAfterSeconds }
-}
-
-export const INQUIRY_LIMITS = {
-  nameMax: 160,
-  emailMax: 255,
-  subjectMax: 255,
-  messageMax: 10000,
-  phoneMax: 40,
-  phonePattern: /^[+0-9()\s-]{6,32}$/,
-  companyNameMax: 160,
-  projectCategoryMax: 120,
-  selectedPackageMax: 160,
-  projectRequirementsMax: 10000,
-  websiteOrReferenceUrlMax: 1024,
-} as const
-
-export interface QuoteValidationInput {
-  name: string
-  email: string
-  phone: string
-  companyName: string
-  projectCategory: string
-  selectedPackage: string
-  websiteOrReferenceUrl: string
-  projectRequirements: string
-}
-
-export function validateQuoteForm(form: QuoteValidationInput): Record<string, string> {
-  const errors: Record<string, string> = {}
-  const name = form.name.trim()
-  const email = form.email.trim()
-  const phone = form.phone.trim()
-  const companyName = form.companyName.trim()
-  const selectedPackage = form.selectedPackage.trim()
-  const website = form.websiteOrReferenceUrl.trim()
-  const reqs = form.projectRequirements.trim()
-
-  if (!name) {
-    errors.name = 'Please enter your name.'
-  } else if (name.length > INQUIRY_LIMITS.nameMax) {
-    errors.name = `Name cannot exceed ${INQUIRY_LIMITS.nameMax} characters.`
-  }
-
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = 'Please enter a valid email address.'
-  } else if (email.length > INQUIRY_LIMITS.emailMax) {
-    errors.email = `Email cannot exceed ${INQUIRY_LIMITS.emailMax} characters.`
-  }
-
-  if (phone) {
-    if (phone.length > INQUIRY_LIMITS.phoneMax || !INQUIRY_LIMITS.phonePattern.test(phone)) {
-      errors.phone = 'Enter a valid phone number (6-32 digits/symbols).'
-    }
-  }
-
-  if (companyName.length > INQUIRY_LIMITS.companyNameMax) {
-    errors.companyName = `Company name cannot exceed ${INQUIRY_LIMITS.companyNameMax} characters.`
-  }
-
-  if (selectedPackage.length > INQUIRY_LIMITS.selectedPackageMax) {
-    errors.selectedPackage = `Selected package cannot exceed ${INQUIRY_LIMITS.selectedPackageMax} characters.`
-  }
-
-  if (website) {
-    if (website.length > INQUIRY_LIMITS.websiteOrReferenceUrlMax) {
-      errors.websiteOrReferenceUrl = `Reference URL cannot exceed ${INQUIRY_LIMITS.websiteOrReferenceUrlMax} characters.`
-    } else if (!isSafeExternalUrl(website, true)) {
-      errors.websiteOrReferenceUrl = 'Reference URL must start with http:// or https://.'
-    }
-  }
-
-  if (!reqs) {
-    errors.projectRequirements = 'Please describe your project goals, pages, or key features.'
-  } else if (reqs.length > INQUIRY_LIMITS.projectRequirementsMax) {
-    errors.projectRequirements = `Project requirements cannot exceed ${INQUIRY_LIMITS.projectRequirementsMax} characters.`
-  }
-
-  return errors
-}
-
-export function buildQuoteSubject(selectedPackage?: string, projectCategory?: string): string {
-  const pkg = selectedPackage?.trim()
-  const cat = projectCategory?.trim()
-  const raw = pkg
-    ? `Quote Request: ${pkg}`
-    : cat
-      ? `Quote Request: ${cat}`
-      : 'Project Quote Request'
-  return raw.length > INQUIRY_LIMITS.subjectMax
-    ? raw.slice(0, INQUIRY_LIMITS.subjectMax)
-    : raw
+  return trimmed
 }
 
 /**
@@ -233,7 +111,6 @@ export function parseVideoEmbed(rawUrl?: string | null): ParsedVideoEmbed | null
     const parsed = new URL(trimmed)
     const host = parsed.hostname.replace(/^www\./, '').toLowerCase()
 
-    // YouTube
     if (host === 'youtu.be') {
       const id = parsed.pathname.slice(1).split('/')[0]
       if (/^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
@@ -262,7 +139,6 @@ export function parseVideoEmbed(rawUrl?: string | null): ParsedVideoEmbed | null
       }
     }
 
-    // Vimeo
     if (host === 'vimeo.com' || host === 'player.vimeo.com') {
       const segments = parsed.pathname.split('/').filter(Boolean)
       const id = segments[segments.length - 1]
@@ -274,7 +150,6 @@ export function parseVideoEmbed(rawUrl?: string | null): ParsedVideoEmbed | null
       }
     }
 
-    // Direct video file (.mp4 / .webm / Cloudinary video)
     if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(parsed.pathname) || parsed.pathname.includes('/video/upload/')) {
       return { kind: 'video', streamUrl: trimmed }
     }
@@ -283,18 +158,4 @@ export function parseVideoEmbed(rawUrl?: string | null): ParsedVideoEmbed | null
   } catch {
     return null
   }
-}
-
-export function buildWhatsAppUrl(rawNumber?: string | null, text?: string): string | null {
-  if (!rawNumber) return null
-  let digits = rawNumber.replace(/\D/g, '')
-  if (!digits) return null
-  if (digits.length === 10) {
-    digits = `91${digits}`
-  }
-  if (digits.length < 8 || digits.length > 15) return null
-  const base = `https://wa.me/${digits}`
-  return text && text.trim()
-    ? `${base}?text=${encodeURIComponent(text.trim())}`
-    : base
 }

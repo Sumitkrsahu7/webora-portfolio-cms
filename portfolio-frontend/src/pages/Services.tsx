@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -16,13 +16,7 @@ import {
   Clock,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import {
-  getServices,
-  prefetchRouteData,
-  prefetchService,
-  subscribeApiCache,
-  type ServiceItem,
-} from '../api'
+import { getPublishedServices } from '../content'
 import ProcessSection from '../components/ProcessSection'
 import GuidedProjectStarter from '../components/GuidedProjectStarter'
 import { BRAND } from '../config/brand'
@@ -77,45 +71,8 @@ export function parseJsonStringList(raw?: string | null): string[] {
 }
 
 export default function Services() {
-  const [services, setServices] = useState<ServiceItem[]>([])
+  const services = getPublishedServices()
   const [selectedServiceId, setSelectedServiceId] = useState<string>('all')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    getServices()
-      .then((data) => {
-        if (active) {
-          setServices(
-            data
-              .filter((item) => item.published)
-              .sort((a, b) => a.displayOrder - b.displayOrder)
-          )
-        }
-      })
-      .catch(() => {
-        if (active) setError('Unable to load services. Please try again later.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    const unsub = subscribeApiCache<ServiceItem[]>('/public/services', (data) => {
-      if (active) {
-        setServices(
-          data
-            .filter((item) => item.published)
-            .sort((a, b) => a.displayOrder - b.displayOrder)
-        )
-      }
-    })
-
-    return () => {
-      active = false
-      unsub()
-    }
-  }, [])
 
   return (
     <>
@@ -136,21 +93,9 @@ export default function Services() {
           </Reveal>
         </div>
 
-        {loading && (
-          <div className="services-page-grid" aria-busy="true">
-            {[1, 2, 3, 4].map((i) => (
-              <div className="service-business-card skeleton-shimmer" style={{ minHeight: '260px' }} key={i} />
-            ))}
-          </div>
-        )}
-
-        {error && <div className="empty-state error-state">{error}</div>}
-
-        {!loading && !error && services.length === 0 && (
+        {services.length === 0 ? (
           <div className="empty-state">No published services are available yet.</div>
-        )}
-
-        {!loading && !error && services.length > 0 && (
+        ) : (
           <>
             <div className="services-filter-bar" role="tablist" aria-label="Filter services">
               <button
@@ -183,7 +128,7 @@ export default function Services() {
                   const index = services.findIndex((s) => s.id === service.id)
                   const Icon = resolveServiceIcon(service.icon)
                   const edu = getServiceEducation(service.slug, service.title)
-                  const features = parseJsonStringList(service.keyFeaturesJson).slice(0, 3)
+                  const features = service.features.slice(0, 3)
                   const deliverables = features.length > 0 ? features : edu.typicalDeliverables.slice(0, 3)
                   const routeSlug = service.slug || service.id
 
@@ -207,7 +152,7 @@ export default function Services() {
 
                     <h2>{service.title}</h2>
                     <p>
-                      {(service.shortDescription || service.description)
+                      {(service.shortDescription || service.fullDescription)
                         .replace(/Building responsive and user-friendly websites using modern web technologies/i, 'Get found on Google, build instant trust, and turn visitors into real client enquiries.')
                         .replace(/End-to-end web application development with modern frontend and backend technologies\.?/i, 'Complete customer-facing website and secure admin dashboard tailored to your daily operations.')
                         .replace(/\bwebora\b/gi, BRAND.name)}
@@ -251,18 +196,15 @@ export default function Services() {
                         <Link
                           className="button primary small-btn"
                           to={`/services/${routeSlug}`}
-                          onPointerEnter={() => service.slug && prefetchService(service.slug)}
-                          onFocus={() => service.slug && prefetchService(service.slug)}
                         >
-                          {service.ctaLabel || 'Explore This Service'} <ArrowUpRight size={15} />
+                          Explore This Service <ArrowUpRight size={15} />
                         </Link>
 
                         <Link
                           className="text-link"
                           to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-                          onPointerEnter={() => prefetchRouteData('/request-quote')}
                         >
-                          Request Quote
+                          Discuss Scope
                         </Link>
                       </div>
                     </div>

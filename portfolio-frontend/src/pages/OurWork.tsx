@@ -1,19 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ExternalLink, Layers3, Play, Quote } from 'lucide-react'
-import {
-  assetUrl,
-  getProjectsPaged,
-  getTestimonials,
-  prefetchProject,
-  subscribeApiCache,
-  type PageResponse,
-  type Testimonial,
-} from '../api'
-import type { Project } from '../types'
+import { getPublishedProjectsPaged, getPublishedTestimonials } from '../content'
+import type { Project, Testimonial } from '../content/types'
 import { BRAND } from '../config/brand'
 import { Reveal, SpotlightCard, TextReveal } from '../motion'
-import { parseVideoEmbed } from '../utils'
+import { assetUrl, parseVideoEmbed } from '../utils'
 
 type WorkFilter = 'ALL' | 'PROJECTS' | 'WRITTEN' | 'VIDEO'
 
@@ -83,90 +75,14 @@ function VideoTestimonialCard({ item }: { item: Testimonial }) {
 const PROJECTS_PAGE_SIZE = 12
 
 export default function OurWork() {
-  const [projects, setProjects] = useState<Project[]>([])
   const [page, setPage] = useState(0)
-  const [totalPages, setTotalPages] = useState(0)
-  const [totalProjects, setTotalProjects] = useState(0)
-  const [projectsLoading, setProjectsLoading] = useState(false)
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [filter, setFilter] = useState<WorkFilter>('ALL')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const pageReqSeqRef = useRef(0)
 
-  useEffect(() => {
-    let active = true
-
-    getTestimonials()
-      .then((data) => {
-        if (!active) return
-        setTestimonials(
-          data
-            .filter((t) => t.published)
-            .sort((a, b) => a.displayOrder - b.displayOrder)
-        )
-      })
-      .catch(() => {
-        if (active) setError((prev) => prev || 'Some portfolio items could not be loaded right now.')
-      })
-
-    const unsubTest = subscribeApiCache<Testimonial[]>('/public/testimonials', (data) => {
-      if (active) {
-        setTestimonials(
-          data
-            .filter((t) => t.published)
-            .sort((a, b) => a.displayOrder - b.displayOrder)
-        )
-      }
-    })
-
-    return () => {
-      active = false
-      unsubTest()
-    }
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    const reqSeq = ++pageReqSeqRef.current
-    setProjectsLoading(true)
-
-    const applyPagedProjects = (paged: PageResponse<Project>) => {
-      if (!active || reqSeq !== pageReqSeqRef.current) return
-      setProjects(paged.content.filter((p) => p.status === 'PUBLISHED'))
-      setTotalPages(Math.max(1, paged.totalPages))
-      setTotalProjects(paged.totalElements)
-    }
-
-    getProjectsPaged({ page, size: PROJECTS_PAGE_SIZE })
-      .then((paged) => {
-        applyPagedProjects(paged)
-        if (active && reqSeq === pageReqSeqRef.current) {
-          setError('')
-        }
-      })
-      .catch(() => {
-        if (active && reqSeq === pageReqSeqRef.current) {
-          setError('Some portfolio items could not be loaded right now.')
-        }
-      })
-      .finally(() => {
-        if (active && reqSeq === pageReqSeqRef.current) {
-          setProjectsLoading(false)
-          setLoading(false)
-        }
-      })
-
-    const unsubProj = subscribeApiCache<PageResponse<Project>>(
-      `/public/projects/paged?page=${page}&size=${PROJECTS_PAGE_SIZE}`,
-      applyPagedProjects,
-    )
-
-    return () => {
-      active = false
-      unsubProj()
-    }
-  }, [page])
+  const paged = getPublishedProjectsPaged({ page, size: PROJECTS_PAGE_SIZE })
+  const projects: Project[] = paged.content
+  const totalPages = Math.max(1, paged.totalPages)
+  const totalProjects = paged.totalElements
+  const testimonials = getPublishedTestimonials()
 
   const writtenReviews = testimonials.filter((t) => t.mediaType !== 'VIDEO')
   const videoStories = testimonials.filter((t) => t.mediaType === 'VIDEO' && parseVideoEmbed(t.videoUrl))
@@ -215,17 +131,7 @@ export default function OurWork() {
         ))}
       </div>
 
-      {error && <div className="empty-state error-state" style={{ marginBottom: '28px' }}>{error}</div>}
-
-      {loading && (
-        <div className="project-grid page-project-grid" aria-busy="true">
-          {[1, 2, 3].map((i) => (
-            <div className="project-card skeleton-shimmer" style={{ minHeight: '300px' }} key={i} />
-          ))}
-        </div>
-      )}
-
-      {!loading && showProjects && (
+      {showProjects && (
         <div className="work-subsection">
           <div className="section-subhead">
             <p className="eyebrow">PORTFOLIO PROJECTS</p>
@@ -244,11 +150,9 @@ export default function OurWork() {
                     <Link
                       className="editorial-work-media"
                       to={`/projects/${project.slug}`}
-                      onPointerEnter={() => prefetchProject(project.slug)}
-                      onFocus={() => prefetchProject(project.slug)}
                     >
-                      {project.thumbnailUrl ? (
-                        <img src={assetUrl(project.thumbnailUrl, 760)} alt={project.title} loading="lazy" />
+                      {project.coverImage ? (
+                        <img src={assetUrl(project.coverImage, 760)} alt={project.projectName} loading="lazy" />
                       ) : (
                         <div className="image-placeholder">
                           <Layers3 size={34} />
@@ -266,9 +170,8 @@ export default function OurWork() {
                       <h3>
                         <Link
                           to={`/projects/${project.slug}`}
-                          onPointerEnter={() => prefetchProject(project.slug)}
                         >
-                          {project.title}
+                          {project.projectName}
                         </Link>
                       </h3>
 
@@ -286,7 +189,6 @@ export default function OurWork() {
                         <Link
                           className="text-link"
                           to={`/projects/${project.slug}`}
-                          onPointerEnter={() => prefetchProject(project.slug)}
                         >
                           View Project <ArrowUpRight size={15} />
                         </Link>
@@ -304,7 +206,7 @@ export default function OurWork() {
                 type="button"
                 className="btn-secondary public-pagination-btn"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0 || projectsLoading}
+                disabled={page === 0}
               >
                 Previous
               </button>
@@ -315,7 +217,7 @@ export default function OurWork() {
                 type="button"
                 className="btn-secondary public-pagination-btn"
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                disabled={page + 1 >= totalPages || projectsLoading}
+                disabled={page + 1 >= totalPages}
               >
                 Next
               </button>
@@ -324,7 +226,7 @@ export default function OurWork() {
         </div>
       )}
 
-      {!loading && showWritten && (
+      {showWritten && (
         <div className="work-subsection">
           <div className="section-subhead">
             <p className="eyebrow">CLIENT REVIEWS</p>
@@ -366,7 +268,7 @@ export default function OurWork() {
         </div>
       )}
 
-      {!loading && showVideo && (
+      {showVideo && (
         <div className="work-subsection">
           <div className="section-subhead">
             <p className="eyebrow">VIDEO TESTIMONIALS</p>

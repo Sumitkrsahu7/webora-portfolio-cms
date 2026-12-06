@@ -17,7 +17,7 @@ export function PrivacyPolicy() {
         />
         <Reveal delayMs={140} immediate>
           <p className="page-intro">
-            We respect your privacy and collect only the details needed to respond to your project inquiries, prepare proposals, and deliver requested services.
+            {BRAND.name} operates as a completely static website with zero backend enquiry storage or tracking databases.
           </p>
         </Reveal>
       </div>
@@ -26,31 +26,31 @@ export function PrivacyPolicy() {
         <article className="legal-card">
           <div className="legal-card-head">
             <ShieldCheck size={18} />
-            <h2>1. Information You Share With Us</h2>
+            <h2>1. No Website Form Collection or Server Storage</h2>
           </div>
           <p>
-            When you submit our Contact or Request a Quote form, our team collects the details you voluntarily provide—such as your name, email address, phone or WhatsApp number, company name, project requirements, budget range, timeline, and reference URLs.
+            This website does not contain enquiry submission forms, user accounts, or backend databases. When you choose to contact {BRAND.name} via WhatsApp or email, your message is sent directly through your own WhatsApp or email application.
           </p>
         </article>
 
         <article className="legal-card">
-          <h2>2. How We Use Your Data</h2>
+          <h2>2. How We Use Direct Conversations</h2>
           <p>
-            Information submitted through {BRAND.name} is used solely to evaluate your project scope, communicate with you via your preferred contact channel, prepare estimates, and manage active client engagements. We do not sell, rent, or trade your contact details to third parties.
+            Details you voluntarily share in a direct WhatsApp chat or email with {BRAND.name} are used solely to understand your project scope, prepare estimates, and communicate about your engagement. We do not sell, rent, or trade your contact details to third parties.
           </p>
         </article>
 
         <article className="legal-card">
-          <h2>3. Storage, Caching &amp; Third-Party Services</h2>
+          <h2>3. Browser Storage &amp; Third-Party Links</h2>
           <p>
-            Our website uses browser session storage only to cache public portfolio content for faster page navigation and local storage to remember your Dark/Light theme preference. Submitted inquiries are stored securely in our backend database and may trigger internal team notifications so we can respond promptly.
+            Our website uses browser local storage only to remember your Dark/Light theme preference. No enquiry records, authentication tokens, or personal profiles are stored by this website. External links to WhatsApp or email apps are governed by your chosen communication provider&apos;s privacy policy.
           </p>
         </article>
 
         <article className="legal-card">
-          <h2>4. Data Retention &amp; Requests</h2>
+          <h2>4. Questions &amp; Contact</h2>
           <p>
-            You may request an update or deletion of your inquiry records at any time by contacting our team through the{' '}
+            If you have any questions about privacy or prior project correspondence, please reach out directly via our{' '}
             <Link className="inline-legal-link" to="/contact">Contact page</Link>.
           </p>
         </article>

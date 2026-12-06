@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,7 +10,7 @@ import {
   Rocket,
   Sparkles,
 } from 'lucide-react'
-import { getProcessSteps, subscribeApiCache, type ProcessStep } from '../api'
+import { getPublishedProcessSteps } from '../content'
 import { SpotlightCard, TextReveal, Tilt3D } from '../motion'
 
 const STAGE_ICONS = [Compass, Map, Palette, Code2, Rocket, HeartHandshake]
@@ -60,28 +60,10 @@ const DEFAULT_PROCESS_STEPS: Array<{
 ]
 
 export default function ProcessSection() {
-  const [steps, setSteps] = useState<ProcessStep[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
-  useEffect(() => {
-    let active = true
-    getProcessSteps()
-      .then((data) => {
-        if (active) setSteps(data.filter((s) => s.published))
-      })
-      .catch(() => {})
-
-    const unsub = subscribeApiCache<ProcessStep[]>('/public/process-steps', (data) => {
-      if (active) setSteps(data.filter((s) => s.published))
-    })
-
-    return () => {
-      active = false
-      unsub()
-    }
-  }, [])
-
+  const steps = getPublishedProcessSteps()
   const displaySteps =
     steps.length > 0
       ? [...steps].sort((a, b) => a.stepNumber - b.stepNumber)

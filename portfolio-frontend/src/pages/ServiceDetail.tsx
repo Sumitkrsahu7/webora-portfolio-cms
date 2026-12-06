@@ -1,98 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, CheckCircle2, Clock, HelpCircle, Users } from 'lucide-react'
-import { getService, getServices, type ServiceItem } from '../api'
+import { getPublishedServices, getServiceBySlug } from '../content'
 import CtaBand from '../components/CtaBand'
 import ProcessSection from '../components/ProcessSection'
+import { WhatsAppContactButton, EmailContactButton } from '../components/ContactActions'
 import { BRAND } from '../config/brand'
 import { getServiceEducation } from '../data/serviceEducation'
 import { setDocumentSeo } from '../hooks/useRouteSeo'
 import { Magnetic, Reveal, SpotlightCard, TextReveal } from '../motion'
-import { parseJsonStringList, resolveServiceIcon } from './Services'
+import { resolveServiceIcon } from './Services'
 
 export default function ServiceDetail() {
   const { slug } = useParams<{ slug: string }>()
-  const [service, setService] = useState<ServiceItem | null>(null)
-  const [allServices, setAllServices] = useState<ServiceItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const allServices = getPublishedServices()
+  const service = slug ? getServiceBySlug(slug) : undefined
 
   useEffect(() => {
-    if (!slug) {
-      setError('Service not specified.')
-      setLoading(false)
-      return
+    if (service) {
+      setDocumentSeo({
+        title: `${service.title} — ${BRAND.name}`,
+        description: service.shortDescription || service.seoDescription,
+      })
     }
+  }, [service])
 
-    let active = true
-    setLoading(true)
-    setError('')
-
-    getServices()
-      .then((list) => {
-        if (active) {
-          setAllServices(
-            list.filter((item) => item.published).sort((a, b) => a.displayOrder - b.displayOrder),
-          )
-        }
-      })
-      .catch(() => {})
-
-    getService(slug)
-      .then((data) => {
-        if (active) {
-          setService(data)
-          setDocumentSeo({
-            title: `${data.title} — ${BRAND.name}`,
-            description: data.shortDescription || data.description,
-          })
-        }
-      })
-      .catch(async () => {
-        try {
-          const all = await getServices()
-          const normalizedSlug = slug.trim().toLowerCase()
-          const matched = all.find(
-            (item) =>
-              item.published &&
-              (item.slug?.trim().toLowerCase() === normalizedSlug || item.id === slug),
-          )
-          if (active) {
-            if (matched) {
-              setService(matched)
-              setDocumentSeo({
-                title: `${matched.title} — ${BRAND.name}`,
-                description: matched.shortDescription || matched.description,
-              })
-            } else {
-              setError('The requested service could not be found.')
-            }
-          }
-        } catch {
-          if (active) setError('Unable to load service details.')
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [slug])
-
-  if (loading) {
+  if (!slug || !service) {
     return (
       <section className="page-section">
-        <div className="empty-state">Loading service overview...</div>
-      </section>
-    )
-  }
-
-  if (error || !service) {
-    return (
-      <section className="page-section">
-        <div className="empty-state error-state">{error || 'Service not found.'}</div>
+        <div className="empty-state error-state">
+          {!slug ? 'Service not specified.' : 'The requested service could not be found.'}
+        </div>
         <Link className="button secondary" to="/services" style={{ marginTop: '20px' }}>
           <ArrowLeft size={16} /> Back to Services
         </Link>
@@ -101,8 +39,8 @@ export default function ServiceDetail() {
   }
 
   const Icon = resolveServiceIcon(service.icon)
-  const cmsFeatures = parseJsonStringList(service.keyFeaturesJson)
-  const cmsDeliverables = parseJsonStringList(service.deliverablesJson)
+  const cmsFeatures = service.features
+  const cmsDeliverables = service.deliverables
   const edu = getServiceEducation(service.slug, service.title)
   const inclusions = cmsDeliverables.length > 0 ? cmsDeliverables : edu.typicalDeliverables
   const relatedServices = allServices.filter((item) => item.id !== service.id).slice(0, 3)
@@ -130,7 +68,7 @@ export default function ServiceDetail() {
                 immediate
               />
               <p className="page-intro">
-                {service.shortDescription || service.description}
+                {service.shortDescription || service.fullDescription}
               </p>
 
               <div className="agency-hero-actions" style={{ marginTop: '24px' }}>
@@ -194,7 +132,7 @@ export default function ServiceDetail() {
             <div className="service-detail-block">
               <h2>What is {service.title}?</h2>
               <p className="detail-prose">
-                {service.overviewDetails || service.description}
+                {service.overviewDetails || service.fullDescription}
               </p>
               <p className="detail-prose" style={{ marginTop: '12px' }}>
                 {edu.plainExplanation}
@@ -364,13 +302,17 @@ export default function ServiceDetail() {
 
                 <div className="snapshot-actions">
                   <Magnetic strength={0.14}>
-                    <Link
-                      className="button primary full-btn"
-                      to={`/request-quote?service=${encodeURIComponent(service.title)}`}
-                    >
-                      Request a Quote <ArrowUpRight size={16} />
-                    </Link>
+                    <WhatsAppContactButton
+                      serviceName={service.title}
+                      label="Chat on WhatsApp"
+                      className="full-btn"
+                    />
                   </Magnetic>
+                  <EmailContactButton
+                    serviceName={service.title}
+                    label="Email About This Service"
+                    className="full-btn"
+                  />
                   <Link className="button secondary full-btn" to="/pricing">
                     View INR Packages
                   </Link>

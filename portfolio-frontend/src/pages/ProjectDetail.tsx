@@ -1,85 +1,35 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUpRight,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronRight,
   Github,
   Globe,
   Layers3,
 } from 'lucide-react'
-import { assetUrl, getProject, getProjectsPaged } from '../api'
+import { getProjectBySlug, getPublishedProjects } from '../content'
 import CtaBand from '../components/CtaBand'
 import { BRAND } from '../config/brand'
 import { setDocumentSeo } from '../hooks/useRouteSeo'
 import { Magnetic, Reveal, TextReveal } from '../motion'
-import type { Project } from '../types'
-import { formatMonthYear, isSafeExternalUrl } from '../utils'
+import { assetUrl, isSafeExternalUrl } from '../utils'
 
 export default function ProjectDetail() {
   const { slug } = useParams()
-  const [project, setProject] = useState<Project | null>(null)
-  const [allProjects, setAllProjects] = useState<Project[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const project = slug ? getProjectBySlug(slug) : undefined
+  const allProjects = getPublishedProjects()
 
   useEffect(() => {
-    if (!slug) return
-    let active = true
-    setLoading(true)
-    setError('')
-
-    getProject(slug)
-      .then((data) => {
-        if (!active) return
-        setProject(data)
-        setDocumentSeo({
-          title: `${data.title} — ${BRAND.name}`,
-          description: data.shortDescription || data.fullDescription || BRAND.description,
-        })
-
-        return getProjectsPaged({
-          category: data.category || undefined,
-          page: 0,
-          size: 6,
-        })
-          .then(async (paged) => {
-            if (!active) return
-            const sameCat = paged.content.filter((item) => item.status === 'PUBLISHED')
-            if (sameCat.length >= 3 || !data.category) {
-              setAllProjects(sameCat)
-              return
-            }
-            const general = await getProjectsPaged({ page: 0, size: 4 })
-            if (active) {
-              const merged = [...sameCat]
-              for (const candidate of general.content) {
-                if (
-                  candidate.status === 'PUBLISHED' &&
-                  !merged.some((existing) => existing.id === candidate.id)
-                ) {
-                  merged.push(candidate)
-                }
-              }
-              setAllProjects(merged)
-            }
-          })
-          .catch(() => {})
+    if (project) {
+      setDocumentSeo({
+        title: `${project.projectName} — ${BRAND.name}`,
+        description: project.shortDescription || project.detailedDescription || BRAND.description,
       })
-      .catch(() => {
-        if (active) setError('This project could not be found.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
     }
-  }, [slug])
+  }, [project])
 
   const relatedProjects = useMemo(() => {
     if (!project || allProjects.length === 0) return []
@@ -91,18 +41,10 @@ export default function ProjectDetail() {
     return [...sameCategory, ...fallback].slice(0, 2)
   }, [project, allProjects])
 
-  if (loading) {
+  if (!project) {
     return (
       <section className="page-section">
-        <div className="empty-state">Loading case study...</div>
-      </section>
-    )
-  }
-
-  if (error || !project) {
-    return (
-      <section className="page-section">
-        <div className="empty-state error-state">{error || 'Project not found.'}</div>
+        <div className="empty-state error-state">This project could not be found.</div>
         <Link className="button secondary" to="/our-work" style={{ marginTop: '16px' }}>
           <ArrowLeft size={15} /> Back to our work
         </Link>
@@ -111,25 +53,15 @@ export default function ProjectDetail() {
   }
 
   const shortDesc = project.shortDescription?.trim() || ''
-  const fullDesc = project.fullDescription?.trim() || ''
+  const fullDesc = project.detailedDescription?.trim() || ''
   const hasDistinctFullDesc = Boolean(
     fullDesc && fullDesc.toLowerCase() !== shortDesc.toLowerCase(),
   )
   const heroIntro = shortDesc || fullDesc
 
   const hasHeroImage = Boolean(
-    project.thumbnailUrl && isSafeExternalUrl(project.thumbnailUrl, true),
+    project.coverImage && isSafeExternalUrl(project.coverImage, true),
   )
-
-  const timelineLabel =
-    project.startDate || project.completionDate
-      ? [
-          project.startDate ? formatMonthYear(project.startDate) : '',
-          project.completionDate ? formatMonthYear(project.completionDate) : 'Ongoing',
-        ]
-          .filter(Boolean)
-          .join(' — ')
-      : ''
 
   const problem = project.problemStatement?.trim() || ''
   const solution = project.solutionSummary?.trim() || ''
@@ -137,13 +69,13 @@ export default function ProjectDetail() {
   const outcome = project.outcomeMetrics?.trim() || ''
   const hasCaseStudyNarrative = Boolean(problem || solution || role || outcome)
 
-  const galleryImages = (project.images || []).filter(
+  const galleryImages = (project.gallery || []).filter(
     (img) =>
       isSafeExternalUrl(img.imageUrl, true) &&
-      img.imageUrl.trim() !== (project.thumbnailUrl || '').trim(),
+      img.imageUrl.trim() !== (project.coverImage || '').trim(),
   )
 
-  const hasLiveUrl = isSafeExternalUrl(project.liveUrl)
+  const hasLiveUrl = isSafeExternalUrl(project.externalUrl)
   const hasGithubUrl = isSafeExternalUrl(project.githubUrl)
 
   return (
@@ -155,7 +87,7 @@ export default function ProjectDetail() {
           <ChevronRight size={14} aria-hidden="true" />
           <Link to="/our-work">Our Work</Link>
           <ChevronRight size={14} aria-hidden="true" />
-          <span aria-current="page">{project.title}</span>
+          <span aria-current="page">{project.projectName}</span>
         </nav>
 
         {/* B. Balanced Compact Case-Study Hero */}
@@ -170,14 +102,9 @@ export default function ProjectDetail() {
                   <Building2 size={13} aria-hidden="true" /> {project.clientName.trim()}
                 </span>
               )}
-              {timelineLabel && (
-                <span className="cs-badge cs-badge-neutral">
-                  <Calendar size={13} aria-hidden="true" /> {timelineLabel}
-                </span>
-              )}
             </div>
 
-            <TextReveal text={project.title} as="h1" className="cs-title" immediate />
+            <TextReveal text={project.projectName} as="h1" className="cs-title" immediate />
 
             {heroIntro && <p className="cs-intro">{heroIntro}</p>}
 
@@ -185,7 +112,7 @@ export default function ProjectDetail() {
               <Magnetic strength={0.14}>
                 <Link
                   className="button primary"
-                  to={`/request-quote?service=${encodeURIComponent(project.category || project.title)}`}
+                  to={`/request-quote?service=${encodeURIComponent(project.category || project.projectName)}`}
                 >
                   Discuss a similar project <ArrowUpRight size={16} />
                 </Link>
@@ -194,7 +121,7 @@ export default function ProjectDetail() {
               {hasLiveUrl && (
                 <a
                   className="button secondary"
-                  href={project.liveUrl!.trim()}
+                  href={project.externalUrl!.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -218,8 +145,8 @@ export default function ProjectDetail() {
           {hasHeroImage && (
             <Reveal variant="scale" delayMs={90} immediate className="cs-hero-media-frame">
               <img
-                src={assetUrl(project.thumbnailUrl!, 1100)}
-                alt={project.title}
+                src={assetUrl(project.coverImage!, 1100)}
+                alt={project.projectName}
                 className="cs-hero-image"
               />
             </Reveal>
@@ -303,7 +230,7 @@ export default function ProjectDetail() {
                 <Reveal key={image.id} delayMs={idx * 50} className="cs-gallery-item">
                   <img
                     src={assetUrl(image.imageUrl, 1000)}
-                    alt={image.altText || `${project.title} preview ${idx + 1}`}
+                    alt={image.altText || `${project.projectName} preview ${idx + 1}`}
                     loading="lazy"
                   />
                   {image.altText && <figcaption>{image.altText}</figcaption>}
@@ -332,10 +259,10 @@ export default function ProjectDetail() {
               {relatedProjects.map((rel) => (
                 <article key={rel.id} className="editorial-work-card">
                   <Link className="editorial-work-media" to={`/projects/${rel.slug}`}>
-                    {rel.thumbnailUrl && isSafeExternalUrl(rel.thumbnailUrl, true) ? (
+                    {rel.coverImage && isSafeExternalUrl(rel.coverImage, true) ? (
                       <img
-                        src={assetUrl(rel.thumbnailUrl, 760)}
-                        alt={rel.title}
+                        src={assetUrl(rel.coverImage, 760)}
+                        alt={rel.projectName}
                         loading="lazy"
                       />
                     ) : (
@@ -352,7 +279,7 @@ export default function ProjectDetail() {
                       {rel.clientName && <span>{rel.clientName}</span>}
                     </div>
                     <h3>
-                      <Link to={`/projects/${rel.slug}`}>{rel.title}</Link>
+                      <Link to={`/projects/${rel.slug}`}>{rel.projectName}</Link>
                     </h3>
                     <p>{rel.shortDescription}</p>
                     <div className="editorial-work-footer">
@@ -375,7 +302,7 @@ export default function ProjectDetail() {
         accentWords={2}
         description={`Tell the ${BRAND.name} team about your goals, and we will help shape a practical solution tailored to your business.`}
         primaryLabel="Request a Quote"
-        primaryTo={`/request-quote?service=${encodeURIComponent(project.category || project.title)}`}
+        primaryTo={`/request-quote?service=${encodeURIComponent(project.category || project.projectName)}`}
       />
     </>
   )

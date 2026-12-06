@@ -1,5 +1,5 @@
 /* ==========================================================================
-   VELANTURE Phase 2 — Editorial Studio Design System
+   VELANURE Phase 2 — Editorial Studio Design System
    Mobile-first visual language: Manrope headings, DM Sans body, Space Grotesk
    micro-indices, architectural hairlines, restrained surfaces, dual themes.
    ========================================================================== */
@@ -2550,7 +2550,7 @@ body {
   }
 }
 
-/* Why VELANTURE Bento + Testimonials spacing */
+/* Why VELANURE Bento + Testimonials spacing */
 .why-bento-card {
   height: 100%;
   border-radius: 14px;
@@ -3388,4 +3388,63 @@ body {
   border-color: var(--accent);
   color: var(--accent-contrast);
   transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   Static Direct Contact & Floating WhatsApp Button
+   ========================================================================== */
+.contact-topic-preview {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.floating-whatsapp-btn {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #128c7e;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.floating-whatsapp-btn:hover {
+  background: #0e7468;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+}
+
+.floating-whatsapp-btn:focus-visible {
+  outline: 2px solid #25d366;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .floating-whatsapp-btn {
+    left: 14px;
+    bottom: 14px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .floating-whatsapp-label {
+    display: none;
+  }
 }

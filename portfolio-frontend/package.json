@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "tsc -b --noEmit && node --experimental-strip-types scripts/validate-content.ts",
+    "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
+    "build": "node --experimental-strip-types scripts/validate-content.ts && tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/contract.test.ts"
   },

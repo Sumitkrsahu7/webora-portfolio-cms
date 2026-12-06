@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, MeshDistortMaterial, OrbitControls, Sparkles } from '@react-three/drei'
 import type * as THREE from 'three'
@@ -97,26 +97,33 @@ function StudioSculpture({ mode, reduced }: { mode: Hero3DMode; reduced: boolean
 
 export default function Hero3DScene({ mode }: { mode: Hero3DMode }) {
   const reduced = useReducedMotion()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   return (
     <div className="hero-r3f-wrap" aria-label="Interactive 3D studio sculpture">
-      <Canvas
-        dpr={[1, 2]}
-        camera={{ position: [0, 0, 4.6], fov: 42 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-      >
-        <ResourceDisposer />
-        <ambientLight intensity={0.7} />
-        <directionalLight position={[4, 5, 4]} intensity={1.8} color="#ffffff" />
-        <pointLight position={[-4, -3, 2]} intensity={1.1} color={MODE_PALETTE[mode].ring} />
-        <StudioSculpture mode={mode} reduced={reduced} />
-        <OrbitControls
-          enableZoom={false}
-          enablePan={false}
-          autoRotate={!reduced}
-          autoRotateSpeed={0.9}
-        />
-      </Canvas>
+      {mounted ? (
+        <Canvas
+          dpr={[1, 2]}
+          camera={{ position: [0, 0, 4.6], fov: 42 }}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        >
+          <ResourceDisposer />
+          <ambientLight intensity={0.7} />
+          <directionalLight position={[4, 5, 4]} intensity={1.8} color="#ffffff" />
+          <pointLight position={[-4, -3, 2]} intensity={1.1} color={MODE_PALETTE[mode].ring} />
+          <StudioSculpture mode={mode} reduced={reduced} />
+          <OrbitControls
+            enableZoom={false}
+            enablePan={false}
+            autoRotate={!reduced}
+            autoRotateSpeed={0.9}
+          />
+        </Canvas>
+      ) : null}
       <span className="hero-r3f-hint">Drag to rotate 3D</span>
     </div>
   )

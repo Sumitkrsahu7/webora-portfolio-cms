@@ -27,7 +27,14 @@ function applyThemeToDocument(theme: ThemeMode): void {
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
+  const [theme, setTheme] = useState<ThemeMode>('dark')
+
+  useEffect(() => {
+    const initial = getInitialTheme()
+    if (initial !== 'dark') {
+      setTheme(initial)
+    }
+  }, [])
 
   useEffect(() => {
     applyThemeToDocument(theme)

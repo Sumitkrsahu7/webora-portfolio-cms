@@ -32,24 +32,17 @@ import FaqSection from '../components/FaqSection'
 import GuidedProjectStarter from '../components/GuidedProjectStarter'
 import CtaBand from '../components/CtaBand'
 import {
-  assetUrl,
+  SITE_CONFIG,
   getFeaturedProjects,
-  getProfile,
-  getProjectsPaged,
-  getServices,
-  getTestimonials,
-  prefetchProject,
-  prefetchRouteData,
-  subscribeApiCache,
-  type PageResponse,
-  type ServiceItem,
-  type SiteProfile,
-  type Testimonial,
-} from '../api'
+  getPublishedProjects,
+  getPublishedServices,
+  getPublishedTestimonials,
+} from '../content'
+import type { Project, ServiceItem, Testimonial } from '../content/types'
 import { BRAND } from '../config/brand'
 import { useViewportOrientation } from '../hooks/useViewportOrientation'
 import { Magnetic, Reveal, SpotlightCard, Tilt3D, useReducedMotion } from '../motion'
-import type { Project } from '../types'
+import { assetUrl } from '../utils'
 
 const HERO_PHRASES = ['stand out.', 'scale fast.', 'convert leads.', 'build trust.']
 
@@ -142,7 +135,7 @@ const CHALLENGES: ChallengeItem[] = [
   },
 ]
 
-const WHY_VELANTURE = [
+const WHY_VELANURE = [
   {
     code: '01',
     title: 'Outcome-First Engineering',
@@ -179,15 +172,23 @@ const HUB_TABS: Array<{ id: HubTabId; label: string; icon: LucideIcon }> = [
 ]
 
 export default function Home() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [services, setServices] = useState<ServiceItem[]>([])
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
-  const [profile, setProfile] = useState<SiteProfile | null>(null)
   const [activeChallengeId, setActiveChallengeId] = useState<string>(CHALLENGES[0].id)
   const [hubTab, setHubTab] = useState<HubTabId>('services')
   const [heroPhraseIdx, setHeroPhraseIdx] = useState(0)
   const reduced = useReducedMotion()
   const hubTabRefs = useRef<Array<HTMLButtonElement | null>>([])
+
+  const featuredList = getFeaturedProjects()
+  const allPublished = getPublishedProjects()
+  const featuredIds = new Set(featuredList.map((p) => p.id))
+  const projects = [
+    ...featuredList,
+    ...allPublished.filter((p) => !featuredIds.has(p.id)),
+  ]
+  const services = getPublishedServices()
+  const testimonials = getPublishedTestimonials().filter(
+    (t) => t.mediaType !== 'VIDEO' && Boolean(t.content),
+  )
   const solveTabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   useEffect(() => {
@@ -204,125 +205,6 @@ export default function Home() {
       if (intervalId !== undefined) window.clearInterval(intervalId)
     }
   }, [reduced])
-
-  const [loading, setLoading] = useState(true)
-  const [servicesLoading, setServicesLoading] = useState(true)
-
-  const [error, setError] = useState('')
-  const [servicesError, setServicesError] = useState('')
-
-  useEffect(() => {
-    let active = true
-
-    Promise.allSettled([
-      getFeaturedProjects(),
-      getProjectsPaged({ page: 0, size: 24 }),
-    ])
-      .then(([featuredRes, pagedRes]) => {
-        if (!active) return
-        const featuredList =
-          featuredRes.status === 'fulfilled'
-            ? featuredRes.value.filter((project) => project.status === 'PUBLISHED')
-            : []
-        const latestList =
-          pagedRes.status === 'fulfilled'
-            ? pagedRes.value.content.filter((project) => project.status === 'PUBLISHED')
-            : []
-        if (latestList.length > 0) {
-          // Put featured projects first, followed by all other published projects
-          const featuredIds = new Set(featuredList.map((p) => p.id))
-          const merged = [
-            ...featuredList,
-            ...latestList.filter((p) => !featuredIds.has(p.id)),
-          ]
-          setProjects(merged)
-        } else if (featuredList.length > 0) {
-          setProjects(featuredList)
-        } else if (featuredRes.status === 'rejected' && pagedRes.status === 'rejected') {
-          setError('Projects are temporarily unavailable.')
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    getServices()
-      .then((data) => {
-        if (active) {
-          setServices(
-            data
-              .filter((service) => service.published)
-              .sort((a, b) => a.displayOrder - b.displayOrder),
-          )
-        }
-      })
-      .catch(() => {
-        if (active) setServicesError('Services are temporarily unavailable.')
-      })
-      .finally(() => {
-        if (active) setServicesLoading(false)
-      })
-
-    getTestimonials()
-      .then((data) => {
-        if (active) {
-          setTestimonials(
-            data
-              .filter((t) => t.published && t.mediaType !== 'VIDEO' && Boolean(t.content))
-              .sort((a, b) => a.displayOrder - b.displayOrder),
-          )
-        }
-      })
-      .catch(() => {})
-
-    getProfile()
-      .then((data) => {
-        if (active) setProfile(data)
-      })
-      .catch(() => {
-        if (active) setProfile(null)
-      })
-
-    const unsubFeatured = subscribeApiCache<Project[]>('/public/projects/featured', (data) => {
-      const published = data.filter((project) => project.status === 'PUBLISHED')
-      if (active && published.length > 0) setProjects(published)
-    })
-    const unsubPaged = subscribeApiCache<PageResponse<Project>>('/public/projects/paged?page=0&size=24', (data) => {
-      if (active) {
-        setProjects((prev) => (prev.length > 0 ? prev : data.content.filter((project) => project.status === 'PUBLISHED')))
-      }
-    })
-    const unsubServices = subscribeApiCache<ServiceItem[]>('/public/services', (data) => {
-      if (active) {
-        setServices(
-          data
-            .filter((service) => service.published)
-            .sort((a, b) => a.displayOrder - b.displayOrder),
-        )
-      }
-    })
-    const unsubTestimonials = subscribeApiCache<Testimonial[]>('/public/testimonials', (data) => {
-      if (active) {
-        setTestimonials(
-          data
-            .filter((t) => t.published && t.mediaType !== 'VIDEO' && Boolean(t.content))
-            .sort((a, b) => a.displayOrder - b.displayOrder),
-        )
-      }
-    })
-    const unsubProfile = subscribeApiCache<SiteProfile>('/public/profile', (data) => {
-      if (active) setProfile(data)
-    })
-
-    return () => {
-      active = false
-      unsubFeatured()
-      unsubPaged()
-      unsubServices()
-      unsubTestimonials()
-      unsubProfile()
-    }
-  }, [])
 
   const { width } = useViewportOrientation()
   const useStackedDeck = width < 900
@@ -361,7 +243,7 @@ export default function Home() {
         </h3>
 
         <p className="service-adv-desc">
-          {service.shortDescription || service.description}
+          {service.shortDescription || service.fullDescription}
         </p>
 
         <div className="service-card-meta">
@@ -381,13 +263,11 @@ export default function Home() {
       <Link
         className="editorial-work-media"
         to={`/projects/${project.slug}`}
-        onPointerEnter={() => prefetchProject(project.slug)}
-        onFocus={() => prefetchProject(project.slug)}
       >
-        {project.thumbnailUrl ? (
+        {project.coverImage ? (
           <img
-            src={assetUrl(project.thumbnailUrl, 760)}
-            alt={project.title}
+            src={assetUrl(project.coverImage, 760)}
+            alt={project.projectName}
             loading="lazy"
             decoding="async"
           />
@@ -410,7 +290,7 @@ export default function Home() {
         </div>
 
         <h3>
-          <Link to={`/projects/${project.slug}`}>{project.title}</Link>
+          <Link to={`/projects/${project.slug}`}>{project.projectName}</Link>
         </h3>
 
         <p>{project.shortDescription}</p>
@@ -484,7 +364,7 @@ export default function Home() {
             </h1>
 
             <p className="agency-hero-copy hero-animated-tagline hero-callout-copy">
-              {profile?.companyTagline ||
+              {SITE_CONFIG.tagline ||
                 'High-speed websites, online stores, and custom web apps—crafted with 3D polish, clear pricing, and zero technical clutter.'}
             </p>
 
@@ -493,8 +373,6 @@ export default function Home() {
                 <Link
                   className="button primary hero-primary-btn"
                   to="/request-quote"
-                  onPointerEnter={() => prefetchRouteData('/request-quote')}
-                  onFocus={() => prefetchRouteData('/request-quote')}
                 >
                   Start a Project <ArrowUpRight size={16} />
                 </Link>
@@ -503,8 +381,6 @@ export default function Home() {
               <Link
                 className="button secondary"
                 to="/our-work"
-                onPointerEnter={() => prefetchRouteData('/our-work')}
-                onFocus={() => prefetchRouteData('/our-work')}
               >
                 Explore Work <ArrowRight size={16} />
               </Link>
@@ -512,8 +388,6 @@ export default function Home() {
               <Link
                 className="text-link"
                 to="/pricing"
-                onPointerEnter={() => prefetchRouteData('/pricing')}
-                onFocus={() => prefetchRouteData('/pricing')}
               >
                 See Pricing <ArrowUpRight size={15} />
               </Link>
@@ -598,31 +472,13 @@ export default function Home() {
               </Link>
             </div>
 
-            {servicesLoading && (
-              <div className="services-grid" aria-busy="true" aria-label="Loading services">
-                {[1, 2, 3].map((i) => (
-                  <article className="service-card service-card-adv skeleton-card" key={i}>
-                    <div className="service-top">
-                      <div className="skeleton-icon skeleton-shimmer" style={{ width: '48px', height: '48px', borderRadius: '999px' }} />
-                      <div className="skeleton-line skeleton-shimmer" style={{ width: '36px', height: '12px' }} />
-                    </div>
-                    <div className="skeleton-line skeleton-title skeleton-shimmer" style={{ margin: '14px 0' }} />
-                    <div className="skeleton-line skeleton-shimmer" />
-                    <div className="skeleton-line skeleton-short skeleton-shimmer" />
-                  </article>
-                ))}
-              </div>
-            )}
-
-            {servicesError && <div className="empty-state error-state">{servicesError}</div>}
-
-            {!servicesLoading && !servicesError && services.length === 0 && (
+            {services.length === 0 && (
               <div className="empty-state">
                 Our service offerings are being updated. Contact our team for custom requirements.
               </div>
             )}
 
-            {!servicesLoading && !servicesError && services.length > 0 && (
+            {services.length > 0 && (
               useStackedDeck ? (
                 <CardStackDeck
                   items={services}
@@ -734,7 +590,7 @@ export default function Home() {
             <GuidedProjectStarter />
 
             <div className="why-architectural-grid" style={{ marginTop: '24px' }}>
-              {WHY_VELANTURE.map((item) => {
+              {WHY_VELANURE.map((item) => {
                 const Icon = item.icon
                 return (
                   <SpotlightCard key={item.code} className="why-architectural-cell why-bento-card">
@@ -784,29 +640,13 @@ export default function Home() {
           </Link>
         </div>
 
-        {loading && (
-          <div className="editorial-work-grid" aria-busy="true" aria-label="Loading featured projects">
-            {[1, 2, 3].map((i) => (
-              <article className="editorial-work-card skeleton-project-card" key={i}>
-                <div className="editorial-work-media skeleton-shimmer" />
-                <div className="editorial-work-body">
-                  <div className="skeleton-line skeleton-title skeleton-shimmer" style={{ height: '22px' }} />
-                  <div className="skeleton-line skeleton-shimmer" />
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-
-        {error && <div className="empty-state error-state">{error}</div>}
-
-        {!loading && !error && displayWork.length === 0 && (
+        {displayWork.length === 0 && (
           <div className="empty-state">
             Selected team case studies will appear here shortly.
           </div>
         )}
 
-        {!loading && !error && displayWork.length > 0 && (
+        {displayWork.length > 0 && (
           useStackedDeck ? (
             <CardStackDeck
               items={displayWork}

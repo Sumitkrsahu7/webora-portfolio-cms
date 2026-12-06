@@ -11,15 +11,17 @@ export interface ViewportState {
   isShortViewport: boolean
 }
 
+const SSR_VIEWPORT_STATE: ViewportState = {
+  width: 1280,
+  height: 800,
+  orientation: 'landscape',
+  deviceClass: 'desktop',
+  isShortViewport: false,
+}
+
 function readViewportState(): ViewportState {
   if (typeof window === 'undefined') {
-    return {
-      width: 1280,
-      height: 800,
-      orientation: 'landscape',
-      deviceClass: 'desktop',
-      isShortViewport: false,
-    }
+    return SSR_VIEWPORT_STATE
   }
 
   const width = window.innerWidth
@@ -37,7 +39,7 @@ function readViewportState(): ViewportState {
  * syncing `data-orientation` and `data-viewport` onto `<html>` for adaptive styling.
  */
 export function useViewportOrientation(): ViewportState {
-  const [state, setState] = useState<ViewportState>(() => readViewportState())
+  const [state, setState] = useState<ViewportState>(SSR_VIEWPORT_STATE)
 
   useEffect(() => {
     let rafId = 0

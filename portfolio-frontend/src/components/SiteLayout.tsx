@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react'
-import { assetUrl, getProfile, prefetchRouteData, subscribeApiCache, type SiteProfile } from '../api'
+import { SITE_CONFIG } from '../content'
 import { BRAND } from '../config/brand'
 import { useRouteSeo } from '../hooks/useRouteSeo'
 import { useTheme } from '../hooks/useTheme'
 import { useViewportOrientation } from '../hooks/useViewportOrientation'
 import { useGlobalScrollReveal } from '../hooks/useGlobalScrollReveal'
 import { ScrollProgress, Magnetic } from '../motion'
-import { isSafeExternalUrl } from '../utils'
+import { assetUrl, isSafeExternalUrl } from '../utils'
+import { buildWhatsAppUrl } from '../utils/contact'
 import CommandPalette from './CommandPalette'
 import AnimeAssistant from './AnimeAssistant'
+import FloatingWhatsApp from './FloatingWhatsApp'
 
 const navigation = [
   { label: 'Home', path: '/' },
@@ -32,7 +34,6 @@ export default function SiteLayout({
   const { theme, toggleTheme } = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [profile, setProfile] = useState<SiteProfile | null>(null)
   const navRef = useRef<HTMLElement | null>(null)
   const menuToggleRef = useRef<HTMLButtonElement | null>(null)
   const wasMenuOpenRef = useRef(false)
@@ -42,24 +43,6 @@ export default function SiteLayout({
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    getProfile()
-      .then((data) => {
-        if (active) setProfile(data)
-      })
-      .catch(() => { })
-
-    const unsub = subscribeApiCache<SiteProfile>('/public/profile', (data) => {
-      if (active) setProfile(data)
-    })
-
-    return () => {
-      active = false
-      unsub()
-    }
   }, [])
 
   useEffect(() => {
@@ -113,7 +96,7 @@ export default function SiteLayout({
     }
   }, [menuOpen])
 
-  const logoSrc = BRAND.logoUrl || profile?.logoUrl || ''
+  const logoSrc = BRAND.logoUrl || SITE_CONFIG.logoUrl || ''
 
   return (
     <>
@@ -148,7 +131,6 @@ export default function SiteLayout({
               to={item.path}
               end={item.path === '/'}
               onClick={() => setMenuOpen(false)}
-              onPointerEnter={() => prefetchRouteData(item.path)}
             >
               {item.label}
             </NavLink>
@@ -159,7 +141,7 @@ export default function SiteLayout({
             to="/request-quote"
             onClick={() => setMenuOpen(false)}
           >
-            Request a Quote <ArrowUpRight size={15} />
+            Start a Project <ArrowUpRight size={15} />
           </Link>
         </nav>
 
@@ -178,9 +160,8 @@ export default function SiteLayout({
             <Link
               className="header-cta"
               to="/request-quote"
-              onPointerEnter={() => prefetchRouteData('/request-quote')}
             >
-              Request a Quote <ArrowUpRight size={15} />
+              Start a Project <ArrowUpRight size={15} />
             </Link>
           </Magnetic>
         </div>
@@ -221,33 +202,30 @@ export default function SiteLayout({
               </div>
 
               <p className="footer-brand-tagline">
-                {profile?.footerTagline ||
-                  'Digital experiences, thoughtfully built. A collaborative digital solutions studio helping businesses build trust online.'}
+                {SITE_CONFIG.tagline}
               </p>
 
               <div className="footer-connect-bar">
-                {(() => {
-                  const rawEmail = profile?.email?.trim() || ''
-                  const displayEmail =
-                    rawEmail && !rawEmail.toLowerCase().includes('itzurwebora')
-                      ? rawEmail
-                      : BRAND.email
-                  return displayEmail ? (
-                    <a className="footer-email-chip" href={`mailto:${displayEmail}`}>
-                      {displayEmail}
-                    </a>
-                  ) : null
-                })()}
+                {SITE_CONFIG.contactEmail ? (
+                  <a className="footer-email-chip" href={`mailto:${SITE_CONFIG.contactEmail}`}>
+                    {SITE_CONFIG.contactEmail}
+                  </a>
+                ) : null}
 
-                <Link className="footer-inquiry-btn" to="/contact">
-                  <span>Inquiry Form</span>
+                <a
+                  className="footer-inquiry-btn"
+                  href={buildWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>WhatsApp Us</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
+                </a>
 
-                {isSafeExternalUrl(profile?.linkedinUrl) && (
+                {isSafeExternalUrl(SITE_CONFIG.socialLinks.linkedin) && (
                   <a
                     className="footer-social-chip"
-                    href={profile!.linkedinUrl!.trim()}
+                    href={SITE_CONFIG.socialLinks.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -255,10 +233,10 @@ export default function SiteLayout({
                   </a>
                 )}
 
-                {isSafeExternalUrl(profile?.githubUrl) && (
+                {isSafeExternalUrl(SITE_CONFIG.socialLinks.github) && (
                   <a
                     className="footer-social-chip"
-                    href={profile!.githubUrl!.trim()}
+                    href={SITE_CONFIG.socialLinks.github}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -272,19 +250,18 @@ export default function SiteLayout({
               <div className="agency-footer-col">
                 <h3>Explore</h3>
                 <ul>
-                  <li><Link to="/services" onPointerEnter={() => prefetchRouteData('/services')}>Services</Link></li>
-                  <li><Link to="/our-work" onPointerEnter={() => prefetchRouteData('/our-work')}>Our Work</Link></li>
-                  <li><Link to="/pricing" onPointerEnter={() => prefetchRouteData('/pricing')}>Pricing</Link></li>
-                  <li><Link to="/about" onPointerEnter={() => prefetchRouteData('/about')}>About Us</Link></li>
-                  <li><Link to="/reviews" onPointerEnter={() => prefetchRouteData('/reviews')}>Client Reviews</Link></li>
-                  <li><Link to="/faq" onPointerEnter={() => prefetchRouteData('/faq')}>FAQ</Link></li>
+                  <li><Link to="/services">Services</Link></li>
+                  <li><Link to="/our-work">Our Work</Link></li>
+                  <li><Link to="/pricing">Pricing</Link></li>
+                  <li><Link to="/about">About Us</Link></li>
+                  <li><Link to="/faq">FAQ</Link></li>
                 </ul>
               </div>
 
               <div className="agency-footer-col">
                 <h3>Start a Project</h3>
                 <ul>
-                  <li><Link to="/request-quote" onPointerEnter={() => prefetchRouteData('/request-quote')}>Request a Quote</Link></li>
+                  <li><Link to="/request-quote">Project Scope &amp; Contact</Link></li>
                   <li><Link to="/contact">Contact Our Team</Link></li>
                   <li><Link to="/experience">Team Background</Link></li>
                   <li><Link to="/skills">Tools &amp; Stack</Link></li>
@@ -304,6 +281,7 @@ export default function SiteLayout({
       </footer>
 
       <AnimeAssistant />
+      <FloatingWhatsApp />
     </>
   )
 }

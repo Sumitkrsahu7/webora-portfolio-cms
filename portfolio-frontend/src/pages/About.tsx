@@ -1,17 +1,9 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Github, Linkedin, ShieldCheck, Layers3, Clock, Compass, Users, Workflow, MapPin } from 'lucide-react'
-import {
-  assetUrl,
-  getProfile,
-  getTeamMembers,
-  subscribeApiCache,
-  type SiteProfile,
-  type TeamMember,
-} from '../api'
+import { COMPANY_INFO, SITE_CONFIG, getPublishedTeamMembers } from '../content'
 import { BRAND } from '../config/brand'
 import { Magnetic, Reveal, TextReveal } from '../motion'
-import { isSafeExternalUrl } from '../utils'
+import { assetUrl, isSafeExternalUrl } from '../utils'
 
 interface DifferentiatorPillar {
   code: string
@@ -46,73 +38,13 @@ const DEFAULT_PILLARS: DifferentiatorPillar[] = [
   },
 ]
 
-function parsePillars(rawJson?: string | null): DifferentiatorPillar[] {
-  if (!rawJson) return DEFAULT_PILLARS
-  try {
-    const parsed = JSON.parse(rawJson)
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed
-        .filter((item) => item && typeof item.title === 'string' && typeof item.description === 'string')
-        .slice(0, 4)
-        .map((item, idx) => ({
-          code: typeof item.code === 'string' ? item.code : String(idx + 1).padStart(2, '0'),
-          title: item.title,
-          description: item.description,
-        }))
-    }
-  } catch {
-    // Fall back to default pillars when JSON is absent or malformed
-  }
-  return DEFAULT_PILLARS
-}
-
 const PILLAR_ICONS = [Compass, Layers3, ShieldCheck, Clock]
 
 export default function About() {
-  const [profile, setProfile] = useState<SiteProfile | null>(null)
-  const [team, setTeam] = useState<TeamMember[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let active = true
-
-    Promise.allSettled([getProfile(), getTeamMembers()])
-      .then(([profileRes, teamRes]) => {
-        if (!active) return
-        if (profileRes.status === 'fulfilled') setProfile(profileRes.value)
-        if (teamRes.status === 'fulfilled') {
-          setTeam(teamRes.value.filter((m) => m.published))
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    const unsubProfile = subscribeApiCache<SiteProfile>('/public/profile', (data) => {
-      if (active) setProfile(data)
-    })
-    const unsubTeam = subscribeApiCache<TeamMember[]>('/public/team', (data) => {
-      if (active) setTeam(data.filter((m) => m.published))
-    })
-
-    return () => {
-      active = false
-      unsubProfile()
-      unsubTeam()
-    }
-  }, [])
-
-  const pillars = parsePillars(profile?.differentiatorsJson)
-  const rawStory =
-    profile?.companyStory ||
-    profile?.bio ||
-    `${BRAND.name} partners with startups, growing service businesses, and organizations to plan, design, build, and maintain websites, e-commerce storefronts, and custom web applications.`
-  const storyText = rawStory.replace(/\bwebora\b/gi, BRAND.name)
-  const introText = (
-    profile?.companyTagline ||
-    profile?.headline ||
-    `${BRAND.name} is a collaborative digital solutions team focused on practical software architecture, clear delivery, and dependable long-term support.`
-  ).replace(/\bwebora\b/gi, BRAND.name)
+  const team = getPublishedTeamMembers()
+  const pillars = COMPANY_INFO.pillars.length > 0 ? COMPANY_INFO.pillars : DEFAULT_PILLARS
+  const storyText = COMPANY_INFO.story
+  const introText = COMPANY_INFO.shortDescription
 
   return (
     <div className="page-section about-page">
@@ -153,7 +85,7 @@ export default function About() {
               <div className="about-studio-stat">
                 <span>LOCATION</span>
                 <strong>
-                  <MapPin size={13} aria-hidden="true" /> {profile?.location || BRAND.location}
+                  <MapPin size={13} aria-hidden="true" /> {SITE_CONFIG.location || BRAND.location}
                 </strong>
               </div>
               <div className="about-studio-stat">
@@ -194,9 +126,9 @@ export default function About() {
               We start by understanding your business operations, target customers, and budget before selecting technology. Every build prioritizes maintainability, fast loading speeds, and straightforward content control.
             </p>
             <div className="about-meta-pills">
-              {(profile?.location || BRAND.location) && <span>{profile?.location || BRAND.location}</span>}
-              {profile?.businessHours && <span>{profile.businessHours}</span>}
-              {profile?.responseSla && <span>Response SLA: {profile.responseSla}</span>}
+              {(SITE_CONFIG.location || BRAND.location) && <span>{SITE_CONFIG.location || BRAND.location}</span>}
+              {SITE_CONFIG.businessHours && <span>{SITE_CONFIG.businessHours}</span>}
+              {SITE_CONFIG.responseSla && <span>Response SLA: {SITE_CONFIG.responseSla}</span>}
             </div>
           </article>
         </div>
@@ -235,29 +167,21 @@ export default function About() {
           </h2>
         </div>
 
-        {loading && (
-          <div className="team-grid" aria-busy="true">
-            {[1, 2, 3].map((i) => (
-              <div className="team-card skeleton-shimmer" style={{ minHeight: '220px' }} key={i} />
-            ))}
-          </div>
-        )}
-
-        {!loading && team.length === 0 && (
+        {team.length === 0 && (
           <div className="empty-state">
-            Individual team member profiles are currently being updated. Reach out to connect directly with our engineering and design team.
+            Individual team member profiles are currently being updated. Reach out via WhatsApp or email to connect directly with our engineering and design team.
           </div>
         )}
 
-        {!loading && team.length > 0 && (
+        {team.length > 0 && (
           <div className="team-grid">
             {team.map((member) => (
               <article className="team-card" key={member.id}>
                 <div className="team-card-header">
-                  {member.avatarUrl ? (
+                  {member.image ? (
                     <img
                       className="team-avatar"
-                      src={assetUrl(member.avatarUrl, 320)}
+                      src={assetUrl(member.image, 320)}
                       alt={member.name}
                       loading="lazy"
                       decoding="async"
@@ -271,18 +195,17 @@ export default function About() {
                   )}
                   <div>
                     <h3>{member.name}</h3>
-                    <p className="team-role">{member.roleTitle}</p>
-                    {member.specialty && <span className="team-specialty">{member.specialty}</span>}
+                    <p className="team-role">{member.designation}</p>
                   </div>
                 </div>
 
-                {member.bio && <p className="team-bio">{member.bio}</p>}
+                {member.shortBio && <p className="team-bio">{member.shortBio}</p>}
 
-                {(isSafeExternalUrl(member.linkedinUrl) || isSafeExternalUrl(member.githubUrl)) && (
+                {(isSafeExternalUrl(member.socialLinks?.linkedin) || isSafeExternalUrl(member.socialLinks?.github)) && (
                   <div className="team-links">
-                    {isSafeExternalUrl(member.linkedinUrl) && (
+                    {isSafeExternalUrl(member.socialLinks?.linkedin) && (
                       <a
-                        href={member.linkedinUrl!}
+                        href={member.socialLinks!.linkedin!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${member.name} LinkedIn`}
@@ -290,9 +213,9 @@ export default function About() {
                         <Linkedin size={15} /> LinkedIn
                       </a>
                     )}
-                    {isSafeExternalUrl(member.githubUrl) && (
+                    {isSafeExternalUrl(member.socialLinks?.github) && (
                       <a
-                        href={member.githubUrl!}
+                        href={member.socialLinks!.github!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${member.name} GitHub`}

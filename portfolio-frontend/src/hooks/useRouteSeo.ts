@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BRAND } from '../config/brand'
+import { SITE_CONFIG, getProjectBySlug, getServiceBySlug } from '../content'
 
-interface RouteSeoMeta {
+export interface RouteSeoMeta {
   title: string
   description: string
   robots?: string
@@ -24,14 +25,14 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     },
   },
   {
-    match: (p) => p.startsWith('/services'),
+    match: (p) => p === '/services',
     meta: {
       title: `Our Services — ${BRAND.name}`,
       description: `Explore ${BRAND.name} services including business websites, e-commerce development, custom web applications, UI/UX design, and maintenance.`,
     },
   },
   {
-    match: (p) => p === '/our-work' || p.startsWith('/projects'),
+    match: (p) => p === '/our-work' || p === '/projects',
     meta: {
       title: `Our Work & Client Results — ${BRAND.name}`,
       description: `Browse client websites, web application case studies, written reviews, and client video stories built by the ${BRAND.name} team.`,
@@ -47,15 +48,15 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   {
     match: (p) => p === '/request-quote',
     meta: {
-      title: `Request a Quote — ${BRAND.name}`,
-      description: `Submit your project requirements, package preference, budget range, and timeline to receive a custom proposal from the ${BRAND.name} team.`,
+      title: `Project Scope & Direct Contact — ${BRAND.name}`,
+      description: `Outline your project requirements, package preference, budget range, and timeline to message the ${BRAND.name} team directly on WhatsApp or email.`,
     },
   },
   {
     match: (p) => p === '/faq',
     meta: {
       title: `Frequently Asked Questions — ${BRAND.name}`,
-      description: `Answers to common questions on ${BRAND.name} website pricing, timelines, CMS ownership, domain/hosting separation, and post-launch support.`,
+      description: `Answers to common questions on ${BRAND.name} website pricing, timelines, domain/hosting separation, and 45-day post-launch support.`,
     },
   },
   {
@@ -73,31 +74,17 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     },
   },
   {
-    match: (p) => p === '/resume' || p === '/cv',
-    meta: {
-      title: `Team Capability Summary — ${BRAND.name}`,
-      description: `Printable technical capability summary, skills, and project experience from ${BRAND.name}.`,
-    },
-  },
-  {
-    match: (p) => p === '/profile',
-    meta: {
-      title: `Team Profile — ${BRAND.name}`,
-      description: `Overview, links, and technical capabilities of ${BRAND.name}.`,
-    },
-  },
-  {
     match: (p) => p === '/contact',
     meta: {
       title: `Contact Our Team — ${BRAND.name}`,
-      description: `Get in touch with the ${BRAND.name} team via inquiry form, email, or WhatsApp to discuss your website or software project.`,
+      description: `Get in touch with the ${BRAND.name} team directly via WhatsApp or email to discuss your website or software project.`,
     },
   },
   {
     match: (p) => p === '/privacy-policy',
     meta: {
       title: `Privacy Policy — ${BRAND.name}`,
-      description: `How ${BRAND.name} collects, uses, and protects inquiry and project communication data.`,
+      description: `How ${BRAND.name} operates as a static, privacy-first website with zero enquiry form storage.`,
     },
   },
   {
@@ -109,10 +96,52 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   },
 ]
 
-const NOT_FOUND_SEO: RouteSeoMeta = {
+export const NOT_FOUND_SEO: RouteSeoMeta = {
   title: `Page Not Found — ${BRAND.name}`,
   description: `The requested page could not be found on ${BRAND.name}.`,
   robots: 'noindex, nofollow',
+}
+
+export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
+  const normalized = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
+
+  if (normalized.startsWith('/services/')) {
+    const slug = normalized.slice('/services/'.length)
+    const service = getServiceBySlug(slug)
+    if (service) {
+      return {
+        title: `${service.title} — ${BRAND.name}`,
+        description: service.shortDescription || service.seoDescription,
+      }
+    }
+    return NOT_FOUND_SEO
+  }
+
+  if (normalized.startsWith('/projects/')) {
+    const slug = normalized.slice('/projects/'.length)
+    const project = getProjectBySlug(slug)
+    if (project) {
+      return {
+        title: `${project.projectName} — ${BRAND.name}`,
+        description: project.shortDescription || project.detailedDescription || BRAND.description,
+      }
+    }
+    return NOT_FOUND_SEO
+  }
+
+  return ROUTE_SEO.find((entry) => entry.match(normalized))?.meta ?? NOT_FOUND_SEO
+}
+
+export function buildJsonLd(origin?: string): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: BRAND.name,
+    description: BRAND.description,
+    url: SITE_CONFIG.websiteUrl || origin || '',
+    ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+    ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+  }
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
@@ -126,6 +155,7 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 }
 
 export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
+  if (typeof document === 'undefined') return
   document.title = meta.title
   upsertMeta('name', 'description', meta.description)
   upsertMeta('name', 'robots', meta.robots ?? 'index, follow')
@@ -139,7 +169,8 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
 
   if (typeof window !== 'undefined' && window.location?.origin) {
     const resolvedPath = pathname ?? window.location.pathname
-    const canonicalUrl = `${BRAND.websiteUrl || window.location.origin}${resolvedPath}`
+    const canonicalOrigin = SITE_CONFIG.websiteUrl || window.location.origin
+    const canonicalUrl = `${canonicalOrigin}${resolvedPath}`
     upsertMeta('property', 'og:url', canonicalUrl)
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
@@ -156,10 +187,9 @@ export function useRouteSeo(): void {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    const matched = ROUTE_SEO.find((entry) => entry.match(pathname))?.meta ?? NOT_FOUND_SEO
+    const matched = getRouteSeoMeta(pathname)
     setDocumentSeo(matched, pathname)
 
-    // Inject Organization / ProfessionalService JSON-LD once
     const scriptId = 'brand-jsonld'
     let jsonLd = document.getElementById(scriptId) as HTMLScriptElement | null
     if (!jsonLd) {
@@ -168,14 +198,8 @@ export function useRouteSeo(): void {
       jsonLd.type = 'application/ld+json'
       document.head.appendChild(jsonLd)
     }
-    jsonLd.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'ProfessionalService',
-      name: BRAND.name,
-      description: BRAND.description,
-      url: BRAND.websiteUrl || (typeof window !== 'undefined' ? window.location.origin : ''),
-      ...(BRAND.email ? { email: BRAND.email } : {}),
-      ...(BRAND.location ? { areaServed: BRAND.location } : {}),
-    })
+    jsonLd.textContent = JSON.stringify(
+      buildJsonLd(typeof window !== 'undefined' ? window.location.origin : ''),
+    )
   }, [pathname])
 }

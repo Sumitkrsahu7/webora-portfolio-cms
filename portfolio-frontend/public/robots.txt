@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin/
 
-Sitemap: https://velanture.vercel.app/sitemap.xml
+Sitemap: https://velanure.pages.dev/sitemap.xml
