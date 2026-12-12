@@ -20,7 +20,7 @@ const STATIC_SITEMAP_PATHS = [
 
 function brandHtmlAndSitemapPlugin(mode: string): Plugin {
   const env = loadEnv(mode, '.', 'VITE_')
-  const brandName = (env.VITE_BRAND_NAME || 'Velanure').trim()
+  const brandName = (env.VITE_BRAND_NAME || 'Velanture').trim()
   const brandTagline = (env.VITE_BRAND_TAGLINE || 'Software Development & Digital Solutions').trim()
   const brandDescription = (
     env.VITE_BRAND_DESCRIPTION ||
@@ -30,7 +30,7 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
   const rawSiteUrl = (env.VITE_BRAND_WEBSITE_URL || '').trim().replace(/\/+$/, '')
   const canonicalOrigin = /^https:\/\//i.test(rawSiteUrl)
     ? rawSiteUrl
-    : 'https://velanure.pages.dev'
+    : 'https://velanture.pages.dev'
 
   const dynamicServicePaths = services
     .filter((s) => s.published)

@@ -3,7 +3,7 @@ import type { FaqItem } from './types'
 export const faqs: FaqItem[] = [
   {
     id: 'faq-pricing',
-    question: 'What is the starting cost for a business website at Velanure?',
+    question: 'What is the starting cost for a business website at Velanture?',
     answer:
       'Static websites start at ₹4,000, multi-page business websites start at ₹5,000 – ₹6,000, and advanced dynamic websites with custom modules start at ₹8,000 – ₹10,000. E-commerce and custom web applications are quoted transparently based on features.',
     category: 'Pricing',
@@ -48,7 +48,7 @@ export const faqs: FaqItem[] = [
   },
   {
     id: 'faq-contact',
-    question: 'How do we start a project or discuss requirements with Velanure?',
+    question: 'How do we start a project or discuss requirements with Velanture?',
     answer:
       'Click any WhatsApp or Email contact button on the website to message our team directly with your project goals. We review your requirements and share a clear scope, cost breakdown, and timeline.',
     category: 'Process',

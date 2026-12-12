@@ -3,9 +3,9 @@ import type { CompanyInfo } from './types'
 export const COMPANY_INFO: CompanyInfo = {
   headline: 'A Collaborative Software Development & Digital Solutions Team',
   shortDescription:
-    'Velanure designs and engineers fast websites, e-commerce platforms, and custom web applications with transparent pricing and dependable post-launch support.',
+    'Velanture designs and engineers fast websites, e-commerce platforms, and custom web applications with transparent pricing and dependable post-launch support.',
   story:
-    'Velanure is a software development and digital solutions company focused on clear communication, clean engineering, and practical business outcomes. Rather than handing projects through disconnected contractors, our team handles planning, UI/UX, engineering, testing, and post-launch care together.',
+    'Velanture is a software development and digital solutions company focused on clear communication, clean engineering, and practical business outcomes. Rather than handing projects through disconnected contractors, our team handles planning, UI/UX, engineering, testing, and post-launch care together.',
   mission:
     'Help growing businesses establish credible, fast, mobile-first websites and custom software they fully own without bloated retainers or hidden infrastructure lock-in.',
   positioning:

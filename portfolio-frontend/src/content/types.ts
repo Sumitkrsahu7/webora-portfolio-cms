@@ -19,6 +19,9 @@ export interface SiteConfig {
   faviconPath: string
   contactEmail: string
   whatsappNumber: string
+  whatsappDisplay: string
+  secondaryPhone: string
+  secondaryPhoneHref: string
   defaultWhatsAppMessage: string
   defaultEmailSubject: string
   defaultEmailBody: string

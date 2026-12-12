@@ -6,6 +6,7 @@ import {
   Clock,
   Mail,
   MessageCircle,
+  Phone,
   ShieldCheck,
 } from 'lucide-react'
 import {
@@ -212,12 +213,31 @@ export default function RequestQuotePage() {
           </div>
 
           <div className="quote-aside-card">
-            <h3>Response &amp; Support</h3>
-            <div className="quote-sla-box">
-              <Clock size={16} />
-              <div>
-                <p>{SITE_CONFIG.responseSla}</p>
-                <small>{SITE_CONFIG.businessHours}</small>
+            <h3>Direct Channels</h3>
+            <div className="contact-channels-list">
+              <a className="contact-channel-item" href={`mailto:${SITE_CONFIG.contactEmail}`}>
+                <Mail size={16} />
+                <span>{SITE_CONFIG.contactEmail}</span>
+              </a>
+              <a
+                className="contact-channel-item"
+                href={buildWhatsAppUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} />
+                <span>WhatsApp: {SITE_CONFIG.whatsappDisplay}</span>
+              </a>
+              <a className="contact-channel-item" href={SITE_CONFIG.secondaryPhoneHref}>
+                <Phone size={16} />
+                <span>Call: {SITE_CONFIG.secondaryPhone}</span>
+              </a>
+              <div className="quote-sla-box">
+                <Clock size={16} />
+                <div>
+                  <p>{SITE_CONFIG.responseSla}</p>
+                  <small>{SITE_CONFIG.businessHours}</small>
+                </div>
               </div>
             </div>
           </div>

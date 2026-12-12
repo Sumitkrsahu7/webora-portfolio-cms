@@ -218,8 +218,12 @@ export default function SiteLayout({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span>WhatsApp Us</span>
+                  <span>WhatsApp · {SITE_CONFIG.whatsappDisplay}</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+
+                <a className="footer-email-chip" href={SITE_CONFIG.secondaryPhoneHref}>
+                  Call · {SITE_CONFIG.secondaryPhone}
                 </a>
 
                 {isSafeExternalUrl(SITE_CONFIG.socialLinks.linkedin) && (

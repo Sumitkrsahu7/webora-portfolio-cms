@@ -20,36 +20,36 @@ export function buildEmailUrl(subject?: string, body?: string): string {
 }
 
 export function getServiceWhatsAppMessage(serviceName: string): string {
-  return `Hi Velanure, I am interested in your ${serviceName} service. I would like to discuss my requirements.`
+  return `Hi Velanture, I am interested in your ${serviceName} service. I would like to discuss my requirements.`
 }
 
 export function getProjectWhatsAppMessage(projectName: string): string {
-  return `Hi Velanure, I saw your ${projectName} project and would like to discuss a similar solution.`
+  return `Hi Velanture, I saw your ${projectName} project and would like to discuss a similar solution.`
 }
 
 export function getWebsiteDevelopmentWhatsAppMessage(): string {
-  return 'Hi Velanure, I am interested in developing a website for my business. I would like to discuss the requirements.'
+  return 'Hi Velanture, I am interested in developing a website for my business. I would like to discuss the requirements.'
 }
 
 export function getAppDevelopmentWhatsAppMessage(): string {
-  return 'Hi Velanure, I would like to discuss an application development project.'
+  return 'Hi Velanture, I would like to discuss an application development project.'
 }
 
 export function getProjectDiscussionWhatsAppMessage(): string {
-  return 'Hi Velanure, I would like to discuss a project with your team. Could we connect?'
+  return 'Hi Velanture, I would like to discuss a project with your team. Could we connect?'
 }
 
 export function getServiceEmailSubject(serviceName: string): string {
-  return `Service Enquiry: ${serviceName} — Velanure`
+  return `Service Enquiry: ${serviceName} — Velanture`
 }
 
 export function getProjectEmailSubject(projectName: string): string {
-  return `Project Enquiry (Similar to ${projectName}) — Velanure`
+  return `Project Enquiry (Similar to ${projectName}) — Velanture`
 }
 
 export function getServiceEmailBody(serviceName: string): string {
   return [
-    'Hi Velanure Team,',
+    'Hi Velanture Team,',
     '',
     `I am interested in your ${serviceName} service and would like to discuss my requirements.`,
     '',
@@ -61,7 +61,7 @@ export function getServiceEmailBody(serviceName: string): string {
 
 export function getProjectEmailBody(projectName: string): string {
   return [
-    'Hi Velanure Team,',
+    'Hi Velanture Team,',
     '',
     `I saw your ${projectName} project and would like to discuss a similar solution.`,
     '',

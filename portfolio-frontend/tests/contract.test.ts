@@ -35,18 +35,25 @@ test('assetUrl optimizes Cloudinary URLs, preserves local static assets, and rej
   assert.equal(assetUrl('javascript:alert(1)', 760), '')
 })
 
-test('buildWhatsAppUrl and buildEmailUrl produce valid encoded direct contact links', () => {
+test('buildWhatsAppUrl, buildEmailUrl, and SITE_CONFIG contact details are configured for Velanture', () => {
+  assert.equal(SITE_CONFIG.companyName, 'Velanture')
+  assert.equal(SITE_CONFIG.contactEmail, 'velanture@gmail.com')
+  assert.equal(SITE_CONFIG.whatsappNumber, '918921787873')
+  assert.equal(SITE_CONFIG.whatsappDisplay, '89217 87873')
+  assert.equal(SITE_CONFIG.secondaryPhone, '7631699493')
+  assert.equal(SITE_CONFIG.secondaryPhoneHref, 'tel:+917631699493')
+
   const wa = buildWhatsAppUrl(getServiceWhatsAppMessage('Website Development'))
-  assert.match(wa, /^https:\/\/wa\.me\/\d+\?text=/)
+  assert.match(wa, /^https:\/\/wa\.me\/918921787873\?text=/)
   assert.match(decodeURIComponent(wa), /Website Development/)
 
   const genericWa = buildWhatsAppUrl(getProjectDiscussionWhatsAppMessage())
-  assert.match(genericWa, /^https:\/\/wa\.me\/\d+\?text=/)
+  assert.match(genericWa, /^https:\/\/wa\.me\/918921787873\?text=/)
 
-  const mail = buildEmailUrl('Website Enquiry', 'Hello Velanure team')
-  assert.ok(mail.startsWith(`mailto:${SITE_CONFIG.contactEmail}?`))
+  const mail = buildEmailUrl('Website Enquiry', 'Hello Velanture team')
+  assert.ok(mail.startsWith('mailto:velanture@gmail.com?'))
   assert.match(mail, /subject=Website%20Enquiry/)
-  assert.match(mail, /body=Hello%20Velanure%20team/)
+  assert.match(mail, /body=Hello%20Velanture%20team/)
 })
 
 test('content selectors return published services, pricing, policies, FAQs, and paged projects', () => {

@@ -135,7 +135,7 @@ const CHALLENGES: ChallengeItem[] = [
   },
 ]
 
-const WHY_VELANURE = [
+const WHY_VELANTURE = [
   {
     code: '01',
     title: 'Outcome-First Engineering',
@@ -590,7 +590,7 @@ export default function Home() {
             <GuidedProjectStarter />
 
             <div className="why-architectural-grid" style={{ marginTop: '24px' }}>
-              {WHY_VELANURE.map((item) => {
+              {WHY_VELANTURE.map((item) => {
                 const Icon = item.icon
                 return (
                   <SpotlightCard key={item.code} className="why-architectural-cell why-bento-card">

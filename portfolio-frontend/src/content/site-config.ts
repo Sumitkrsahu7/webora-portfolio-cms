@@ -3,24 +3,26 @@ import type { SiteConfig } from './types'
 const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>)
 
 export const SITE_CONFIG: SiteConfig = {
-  companyName: (env.VITE_BRAND_NAME || 'Velanure').trim(),
-  shortName: (env.VITE_BRAND_SHORT_NAME || env.VITE_BRAND_NAME || 'Velanure').trim(),
+  companyName: (env.VITE_BRAND_NAME || 'Velanture').trim(),
+  shortName: (env.VITE_BRAND_SHORT_NAME || env.VITE_BRAND_NAME || 'Velanture').trim(),
   tagline: (env.VITE_BRAND_TAGLINE || 'Digital experiences, thoughtfully built.').trim(),
   description: (
     env.VITE_BRAND_DESCRIPTION ||
-    'Velanure is a software development and digital solutions company building responsive business websites, e-commerce platforms, custom web applications, and reliable ongoing maintenance.'
+    'Velanture is a software development and digital solutions company building responsive business websites, e-commerce platforms, custom web applications, and reliable ongoing maintenance.'
   ).trim(),
-  websiteUrl: (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanure.pages.dev').trim().replace(/\/+$/, ''),
+  websiteUrl: (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanture.pages.dev').trim().replace(/\/+$/, ''),
   logoUrl: (env.VITE_BRAND_LOGO_URL || '').trim(),
   faviconPath: '/favicon.svg',
-  contactEmail: (env.VITE_CONTACT_EMAIL || env.VITE_BRAND_EMAIL || 'hello@velanure.com').trim(),
+  contactEmail: (env.VITE_CONTACT_EMAIL || env.VITE_BRAND_EMAIL || 'velanture@gmail.com').trim(),
   // Digits only including country code (no +, spaces, brackets, or hyphens).
-  // Update this single value before deploying to production.
-  whatsappNumber: (env.VITE_WHATSAPP_NUMBER || env.VITE_BRAND_WHATSAPP || '910000000000').replace(/\D/g, ''),
-  defaultWhatsAppMessage: 'Hi Velanure, I would like to know more about your services.',
-  defaultEmailSubject: 'Project Enquiry — Velanure',
+  whatsappNumber: (env.VITE_WHATSAPP_NUMBER || env.VITE_BRAND_WHATSAPP || '918921787873').replace(/\D/g, ''),
+  whatsappDisplay: '89217 87873',
+  secondaryPhone: '7631699493',
+  secondaryPhoneHref: 'tel:+917631699493',
+  defaultWhatsAppMessage: 'Hi Velanture, I would like to know more about your services.',
+  defaultEmailSubject: 'Project Enquiry — Velanture',
   defaultEmailBody: [
-    'Hi Velanure Team,',
+    'Hi Velanture Team,',
     '',
     'I would like to discuss a project with your team.',
     '',
@@ -45,5 +47,5 @@ export const SITE_CONFIG: SiteConfig = {
     { label: 'Contact', path: '/contact' },
   ],
   footerTagline: 'Digital experiences, thoughtfully built.',
-  copyrightHolder: (env.VITE_BRAND_COPYRIGHT_HOLDER || 'Velanure').trim(),
+  copyrightHolder: (env.VITE_BRAND_COPYRIGHT_HOLDER || 'Velanture').trim(),
 }

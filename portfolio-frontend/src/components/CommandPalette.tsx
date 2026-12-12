@@ -221,7 +221,7 @@ export default function CommandPalette() {
     },
     {
       id: 'action-whatsapp',
-      label: 'Chat on WhatsApp',
+      label: `Chat on WhatsApp (${SITE_CONFIG.whatsappDisplay})`,
       category: 'Actions',
       icon: <MessageCircle size={16} />,
       keywords: 'whatsapp chat message contact discuss project',

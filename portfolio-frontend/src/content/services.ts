@@ -9,7 +9,7 @@ export const services: ServiceItem[] = [
     shortDescription:
       'Fast, mobile-responsive business websites structured for credibility, clarity, and direct customer contact.',
     fullDescription:
-      'Custom company websites built by Velanure with clean architecture, technical SEO metadata, fast load times, and responsive mobile-first layouts.',
+      'Custom company websites built by Velanture with clean architecture, technical SEO metadata, fast load times, and responsive mobile-first layouts.',
     targetAudience: 'Service companies, startups, local enterprises, and consulting firms.',
     icon: 'globe',
     features: [
@@ -37,9 +37,9 @@ export const services: ServiceItem[] = [
     education: getServiceEducation('Website Development', 'website-development') ?? undefined,
     displayOrder: 1,
     published: true,
-    seoTitle: 'Website Development — Velanure',
+    seoTitle: 'Website Development — Velanture',
     seoDescription:
-      'Fast, mobile-responsive business websites built by Velanure with clean engineering, technical SEO, and direct WhatsApp and email contact.',
+      'Fast, mobile-responsive business websites built by Velanture with clean engineering, technical SEO, and direct WhatsApp and email contact.',
   },
   {
     id: 'svc-ecommerce-store-development',
@@ -76,9 +76,9 @@ export const services: ServiceItem[] = [
     education: getServiceEducation('E-commerce Store Development', 'ecommerce-store-development') ?? undefined,
     displayOrder: 2,
     published: true,
-    seoTitle: 'E-commerce Store Development — Velanure',
+    seoTitle: 'E-commerce Store Development — Velanture',
     seoDescription:
-      'Custom e-commerce storefronts and mobile shopping experiences engineered by Velanure for growing retail and D2C businesses.',
+      'Custom e-commerce storefronts and mobile shopping experiences engineered by Velanture for growing retail and D2C businesses.',
   },
   {
     id: 'svc-custom-web-application',
@@ -115,9 +115,9 @@ export const services: ServiceItem[] = [
     education: getServiceEducation('Custom Web Application Development', 'custom-web-application-development') ?? undefined,
     displayOrder: 3,
     published: true,
-    seoTitle: 'Custom Web Application Development — Velanure',
+    seoTitle: 'Custom Web Application Development — Velanture',
     seoDescription:
-      'Custom web applications, portals, and REST API systems engineered by Velanure with React, Angular, Java Spring Boot, and SQL Server.',
+      'Custom web applications, portals, and REST API systems engineered by Velanture with React, Angular, Java Spring Boot, and SQL Server.',
   },
   {
     id: 'svc-software-maintenance',
@@ -154,9 +154,9 @@ export const services: ServiceItem[] = [
     education: getServiceEducation('Software Maintenance & Support', 'software-maintenance-and-support') ?? undefined,
     displayOrder: 4,
     published: true,
-    seoTitle: 'Software Maintenance & Support — Velanure',
+    seoTitle: 'Software Maintenance & Support — Velanture',
     seoDescription:
-      'Ongoing software maintenance, dependency patching, bug fixes, and performance optimization from the Velanure engineering team.',
+      'Ongoing software maintenance, dependency patching, bug fixes, and performance optimization from the Velanture engineering team.',
   },
   {
     id: 'svc-ui-ux-redesign',
@@ -193,8 +193,8 @@ export const services: ServiceItem[] = [
     education: getServiceEducation('UI/UX & Website Redesign', 'ui-ux-and-website-redesign') ?? undefined,
     displayOrder: 5,
     published: true,
-    seoTitle: 'UI/UX & Website Redesign — Velanure',
+    seoTitle: 'UI/UX & Website Redesign — Velanture',
     seoDescription:
-      'Accessible, mobile-first UI/UX redesign and frontend modernization by Velanure to improve clarity, speed, and customer trust.',
+      'Accessible, mobile-first UI/UX redesign and frontend modernization by Velanture to improve clarity, speed, and customer trust.',
   },
 ]

@@ -13,6 +13,7 @@ import {
   Mail,
   Briefcase,
   MessageCircle,
+  Phone,
   Clock,
 } from 'lucide-react'
 import { COMPANY_INFO, SITE_CONFIG, getPublishedCapabilities } from '../content'
@@ -227,7 +228,7 @@ export function Contact() {
               rel="noopener noreferrer"
             >
               <MessageCircle size={16} />
-              Chat on WhatsApp
+              Chat on WhatsApp ({SITE_CONFIG.whatsappDisplay})
               <ArrowUpRight size={15} />
             </a>
 
@@ -264,6 +265,19 @@ export function Contact() {
                   <span>{primaryEmail}</span>
                 </a>
               )}
+              <a
+                className="contact-channel-item"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle size={16} />
+                <span>WhatsApp: {SITE_CONFIG.whatsappDisplay}</span>
+              </a>
+              <a className="contact-channel-item" href={SITE_CONFIG.secondaryPhoneHref}>
+                <Phone size={16} />
+                <span>Call: {SITE_CONFIG.secondaryPhone}</span>
+              </a>
               {(SITE_CONFIG.responseSla || SITE_CONFIG.businessHours) && (
                 <div className="quote-sla-box">
                   <Clock size={16} />
