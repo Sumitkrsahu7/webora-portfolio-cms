@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BRAND } from '../config/brand'
-import { SITE_CONFIG, getProjectBySlug, getServiceBySlug } from '../content'
+import { SITE_CONFIG, getProjectBySlug, getPublishedServices, getServiceBySlug } from '../content'
 
 export interface RouteSeoMeta {
   title: string
@@ -133,14 +133,73 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
 }
 
 export function buildJsonLd(origin?: string): Record<string, unknown> {
+  const baseUrl = (SITE_CONFIG.websiteUrl || origin || 'https://velanture.com').replace(/\/+$/, '')
+  const rootUrl = `${baseUrl}/`
+  const ogImageUrl = `${baseUrl}/og-image.png`
+  const telephone = SITE_CONFIG.whatsappNumber
+    ? `+${SITE_CONFIG.whatsappNumber.replace(/^\+/, '')}`
+    : '+918921787873'
+
+  const orgId = `${baseUrl}/#organization`
+  const websiteId = `${baseUrl}/#website`
+  const serviceId = `${baseUrl}/#professional-service`
+
+  const services = getPublishedServices()
+
   return {
     '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
-    name: BRAND.name,
-    description: BRAND.description,
-    url: SITE_CONFIG.websiteUrl || origin || '',
-    ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
-    ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': orgId,
+        name: BRAND.name,
+        url: rootUrl,
+        description: BRAND.description,
+        image: ogImageUrl,
+        ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+        telephone,
+        ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+        ...(SITE_CONFIG.logoUrl ? { logo: SITE_CONFIG.logoUrl } : {}),
+      },
+      {
+        '@type': 'WebSite',
+        '@id': websiteId,
+        name: BRAND.name,
+        url: rootUrl,
+        publisher: { '@id': orgId },
+      },
+      {
+        '@type': 'ProfessionalService',
+        '@id': serviceId,
+        name: BRAND.name,
+        url: rootUrl,
+        description: BRAND.description,
+        image: ogImageUrl,
+        provider: { '@id': orgId },
+        ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+        telephone,
+        ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+        ...(services.length > 0
+          ? {
+              hasOfferCatalog: {
+                '@type': 'OfferCatalog',
+                name: 'Software Development & Digital Solutions',
+                itemListElement: services.map((s) => ({
+                  '@type': 'Offer',
+                  itemOffered: {
+                    '@type': 'Service',
+                    '@id': `${baseUrl}/services/${s.slug}#service`,
+                    name: s.title,
+                    description: s.shortDescription || s.seoDescription,
+                    url: `${baseUrl}/services/${s.slug}`,
+                    provider: { '@id': orgId },
+                  },
+                })),
+              },
+            }
+          : {}),
+      },
+    ],
   }
 }
 
@@ -156,6 +215,10 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 
 export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   if (typeof document === 'undefined') return
+  const baseUrl = (SITE_CONFIG.websiteUrl || 'https://velanture.com').replace(/\/+$/, '')
+  const ogImageUrl = `${baseUrl}/og-image.png`
+  const ogImageAlt = `${BRAND.name} — Software Development & Digital Solutions`
+
   document.title = meta.title
   upsertMeta('name', 'description', meta.description)
   upsertMeta('name', 'robots', meta.robots ?? 'index, follow')
@@ -163,9 +226,14 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   upsertMeta('property', 'og:description', meta.description)
   upsertMeta('property', 'og:type', 'website')
   upsertMeta('property', 'og:site_name', BRAND.name)
-  upsertMeta('name', 'twitter:card', 'summary')
+  upsertMeta('property', 'og:image', ogImageUrl)
+  upsertMeta('property', 'og:image:width', '1200')
+  upsertMeta('property', 'og:image:height', '630')
+  upsertMeta('property', 'og:image:alt', ogImageAlt)
+  upsertMeta('name', 'twitter:card', 'summary_large_image')
   upsertMeta('name', 'twitter:title', meta.title)
   upsertMeta('name', 'twitter:description', meta.description)
+  upsertMeta('name', 'twitter:image', ogImageUrl)
 
   const isNoindex = Boolean(meta.robots && meta.robots.toLowerCase().includes('noindex'))
 
