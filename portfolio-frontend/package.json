@@ -10,7 +10,8 @@
     "validate:content": "node --experimental-strip-types scripts/validate-content.ts",
     "build": "node --experimental-strip-types scripts/validate-content.ts && tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/contract.test.ts"
+    "test": "node --experimental-strip-types --test tests/contract.test.ts tests/indexnow.test.ts",
+    "indexnow": "node scripts/notify-indexnow.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

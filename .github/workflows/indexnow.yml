@@ -1,0 +1,97 @@
+name: IndexNow Production Notification
+
+on:
+  push:
+    branches:
+      - feature/static-agency-website
+    paths:
+      - 'portfolio-frontend/**'
+  workflow_dispatch:
+    inputs:
+      submit_all:
+        description: 'Submit all canonical URLs from the live production sitemap'
+        required: false
+        type: boolean
+        default: false
+      base_sha:
+        description: 'Previous commit SHA for incremental notification (required when submit_all is false)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow-production
+  cancel-in-progress: false
+
+jobs:
+  notify-indexnow:
+    name: Verify Production & Notify IndexNow
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portfolio-frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: portfolio-frontend/package-lock.json
+
+      - name: Build previous commit sitemap baseline
+        if: ${{ github.event.inputs.submit_all != 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BASE_SHA="${{ github.event.inputs.base_sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+          fi
+
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "Error: A valid previous commit SHA (base_sha or github.event.before) is required when submit_all is false." >&2
+            exit 1
+          fi
+
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "Error: Commit SHA '$BASE_SHA' does not exist in this repository." >&2
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$BASE_SHA" "${{ github.sha }}"; then
+            echo "Error: Commit SHA '$BASE_SHA' is not an ancestor of '${{ github.sha }}'." >&2
+            exit 1
+          fi
+
+          git worktree add --detach /tmp/prev-commit "$BASE_SHA"
+          trap 'git worktree remove --force /tmp/prev-commit || true' EXIT
+          (
+            cd /tmp/prev-commit/portfolio-frontend
+            npm ci
+            npm run build
+          )
+          cp /tmp/prev-commit/portfolio-frontend/dist/sitemap.xml /tmp/prev-sitemap.xml
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build & Prerender Expected Production Sitemap
+        run: npm run build
+
+      - name: Wait for Render Deployment & Notify IndexNow
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_KEY_LOCATION: ${{ vars.INDEXNOW_KEY_LOCATION }}
+          INDEXNOW_PREV_SITEMAP_PATH: /tmp/prev-sitemap.xml
+          INDEXNOW_BASE_REF: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.base_sha || github.event.before }}
+          INDEXNOW_HEAD_REF: ${{ github.sha }}
+          INDEXNOW_SUBMIT_ALL: ${{ github.event.inputs.submit_all || 'false' }}
+        run: node scripts/notify-indexnow.mjs
