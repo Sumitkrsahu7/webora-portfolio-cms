@@ -119,15 +119,12 @@ export function setsEqual(a, b) {
   return true
 }
 
-export function extractDeploymentFingerprint(html) {
-  if (!html || typeof html !== 'string') return ''
-  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/gi)]
-    .map((m) => m[1])
-    .sort()
-  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)
-  const mainContent = mainMatch ? mainMatch[1].trim() : ''
-  const payload = JSON.stringify({ assets, mainContent })
-  return crypto.createHash('sha256').update(payload).digest('hex')
+export function isValidFullSha(sha) {
+  return typeof sha === 'string' && /^[0-9a-f]{40}$/i.test(sha.trim())
+}
+
+export function computeSha256(content) {
+  return crypto.createHash('sha256').update(content).digest('hex')
 }
 
 export function mapChangedFilesToRoutes(changedFiles, currentSitemapUrls) {
@@ -257,7 +254,8 @@ export async function verifyKeyFile(keyLocation, expectedKey, fetchImpl = fetch)
 
 export async function waitForProductionDeployment({
   expectedSitemapUrls,
-  expectedFingerprint,
+  expectedCommit,
+  expectedSitemapSha256,
   keyLocation,
   expectedKey,
   fetchImpl = fetch,
@@ -265,14 +263,23 @@ export async function waitForProductionDeployment({
   maxAttempts = 12,
   intervalMs = 15000,
 }) {
-  if (!expectedFingerprint) {
+  if (!isValidFullSha(expectedCommit)) {
     return {
       ok: false,
-      reason: 'Expected deployment fingerprint could not be derived from dist/index.html',
+      reason: `Expected deployment commit must be a valid 40-character hex SHA (got "${expectedCommit || ''}")`,
+      attempts: 0,
+    }
+  }
+  if (!expectedSitemapSha256 || !/^[0-9a-f]{64}$/i.test(expectedSitemapSha256)) {
+    return {
+      ok: false,
+      reason: 'Expected sitemapSha256 is missing or invalid',
       attempts: 0,
     }
   }
 
+  const normalizedExpectedCommit = expectedCommit.trim().toLowerCase()
+  const normalizedExpectedHash = expectedSitemapSha256.trim().toLowerCase()
   let lastReason = 'Deployment readiness check did not run'
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -285,29 +292,53 @@ export async function waitForProductionDeployment({
       if (homeRes.status !== 200) {
         lastReason = `Homepage returned HTTP ${homeRes.status}`
       } else {
-        const liveHomeHtml = await homeRes.text()
-        const liveFingerprint = extractDeploymentFingerprint(liveHomeHtml)
-        if (liveFingerprint !== expectedFingerprint) {
-          lastReason = `Live homepage fingerprint does not yet match expected commit (${liveFingerprint.slice(0, 12)} !== ${expectedFingerprint.slice(0, 12)})`
+        const keyCheck = await verifyKeyFile(keyLocation, expectedKey, fetchImpl)
+        if (!keyCheck.ok) {
+          lastReason = keyCheck.reason
         } else {
-          const keyCheck = await verifyKeyFile(keyLocation, expectedKey, fetchImpl)
-          if (!keyCheck.ok) {
-            lastReason = keyCheck.reason
+          const sitemapRes = await fetchImpl(`${PRODUCTION_ORIGIN}/sitemap.xml`, {
+            method: 'GET',
+            redirect: 'manual',
+            signal: AbortSignal.timeout(10000),
+          })
+          if (sitemapRes.status !== 200) {
+            lastReason = `Live sitemap.xml returned HTTP ${sitemapRes.status}`
           } else {
-            const sitemapRes = await fetchImpl(`${PRODUCTION_ORIGIN}/sitemap.xml`, {
-              method: 'GET',
-              redirect: 'manual',
-              signal: AbortSignal.timeout(10000),
-            })
-            if (sitemapRes.status !== 200) {
-              lastReason = `Live sitemap.xml returned HTTP ${sitemapRes.status}`
-            } else {
-              const liveXml = await sitemapRes.text()
-              const liveUrls = parseSitemapUrls(liveXml)
-              if (setsEqual(liveUrls, expectedSitemapUrls)) {
-                return { ok: true, liveUrls, attempts: attempt }
-              }
+            const liveXml = await sitemapRes.text()
+            const liveUrls = parseSitemapUrls(liveXml)
+            if (!setsEqual(liveUrls, expectedSitemapUrls)) {
               lastReason = `Live sitemap (${liveUrls.size} URLs) does not yet match expected commit sitemap (${expectedSitemapUrls.size} URLs)`
+            } else {
+              const manifestRes = await fetchImpl(`${PRODUCTION_ORIGIN}/deployment.json`, {
+                method: 'GET',
+                redirect: 'manual',
+                signal: AbortSignal.timeout(10000),
+              })
+              if (manifestRes.status !== 200) {
+                lastReason = `Live deployment.json returned HTTP ${manifestRes.status}`
+              } else {
+                let manifest
+                try {
+                  manifest = JSON.parse(await manifestRes.text())
+                } catch {
+                  manifest = null
+                }
+                if (!manifest || typeof manifest !== 'object') {
+                  lastReason = 'Live deployment.json is not valid JSON'
+                } else if (
+                  typeof manifest.commit !== 'string' ||
+                  manifest.commit.trim().toLowerCase() !== normalizedExpectedCommit
+                ) {
+                  lastReason = `Live deployment.json commit (${manifest.commit || 'missing'}) does not match expected commit (${normalizedExpectedCommit.slice(0, 12)})`
+                } else if (
+                  typeof manifest.sitemapSha256 !== 'string' ||
+                  manifest.sitemapSha256.trim().toLowerCase() !== normalizedExpectedHash
+                ) {
+                  lastReason = 'Live deployment.json sitemapSha256 does not match expected dist/sitemap.xml hash'
+                } else {
+                  return { ok: true, liveUrls, manifest, attempts: attempt }
+                }
+              }
             }
           }
         }
@@ -453,6 +484,11 @@ async function main() {
     throw new Error('INDEXNOW_KEY environment variable is required.')
   }
 
+  const expectedCommit = (process.env.INDEXNOW_HEAD_REF || process.env.GITHUB_SHA || '').trim()
+  if (!isValidFullSha(expectedCommit)) {
+    throw new Error('INDEXNOW_HEAD_REF (or GITHUB_SHA) must be a valid 40-character Git commit SHA.')
+  }
+
   const __dirname = path.dirname(fileURLToPath(import.meta.url))
   const distDir = path.resolve(__dirname, '../dist')
   const expectedXml = await fs.readFile(path.join(distDir, 'sitemap.xml'), 'utf8')
@@ -462,8 +498,7 @@ async function main() {
     throw new Error('Expected dist/sitemap.xml contains no valid https://velanture.com/ URLs.')
   }
 
-  const expectedHomeHtml = await fs.readFile(path.join(distDir, 'index.html'), 'utf8')
-  const expectedFingerprint = extractDeploymentFingerprint(expectedHomeHtml)
+  const expectedSitemapSha256 = computeSha256(expectedXml)
 
   let previousSitemapUrls = new Set()
   if (!submitAll) {
@@ -472,7 +507,8 @@ async function main() {
 
   const readiness = await waitForProductionDeployment({
     expectedSitemapUrls,
-    expectedFingerprint,
+    expectedCommit,
+    expectedSitemapSha256,
     keyLocation,
     expectedKey: indexNowKey,
   })

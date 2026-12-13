@@ -77,7 +77,7 @@ When changes under `portfolio-frontend/` are pushed to `feature/static-agency-we
    - **Secret (`Settings → Secrets and variables → Actions → Secrets`):** `INDEXNOW_KEY` (must match the key inside `portfolio-frontend/public/d1dad884c0184e8cab983f865eaeece0.txt`).
    - **Optional Variable (`Actions → Variables`):** `INDEXNOW_KEY_LOCATION` (defaults to `https://velanture.com/d1dad884c0184e8cab983f865eaeece0.txt`).
 2. **Automatic vs. Manual Execution:**
-   - **Automatic:** Triggers on pushes to `feature/static-agency-website` touching `portfolio-frontend/**`. Builds the expected `dist/sitemap.xml`, polls `https://velanture.com/` until the live homepage, key file, and `sitemap.xml` match the deployed commit, and submits only added, modified, or confirmed-deleted (`404`/`410`) canonical URLs.
+   - **Automatic:** Triggers on pushes to `feature/static-agency-website` touching `portfolio-frontend/**`. Builds the previous commit's `sitemap.xml` baseline and current commit's `dist/deployment.json` (`commit` via `RENDER_GIT_COMMIT`/`GITHUB_SHA` and `sitemapSha256`), then polls `https://velanture.com/` until the live homepage (`200`), key file (`200`), `sitemap.xml` URL set, and `deployment.json` (`commit` + `sitemapSha256`) all match before submitting only added, modified, or confirmed-deleted (`404`/`410`) canonical URLs.
    - **Manual (`workflow_dispatch`):** Run **Actions → IndexNow Production Notification → Run workflow** with `submit_all: true` to submit all canonical URLs from the live sitemap, or `submit_all: false` with a valid `base_sha` commit SHA for an incremental run.
    - Local `npm run build` never triggers IndexNow.
 3. **Diagnosing Failed Submissions:**
