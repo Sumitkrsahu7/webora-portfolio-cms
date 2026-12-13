@@ -11,13 +11,11 @@ export function getPrerenderRoutes(): string[] {
     '/about',
     '/services',
     '/our-work',
-    '/reviews',
     '/pricing',
     '/request-quote',
     '/faq',
     '/experience',
     '/skills',
-    '/resume',
     '/contact',
     '/privacy-policy',
     '/terms',
@@ -40,7 +38,10 @@ export function render(url: string) {
 
   const seo = getRouteSeoMeta(url)
   const jsonLd = buildJsonLd(SITE_CONFIG.websiteUrl)
-  const canonicalUrl = `${SITE_CONFIG.websiteUrl}${url === '/' ? '/' : url}`
+  const isNoindex = Boolean(seo.robots && seo.robots.toLowerCase().includes('noindex'))
+  const canonicalUrl = isNoindex
+    ? null
+    : `${SITE_CONFIG.websiteUrl}${url === '/' ? '/' : url}`
 
   return {
     html,

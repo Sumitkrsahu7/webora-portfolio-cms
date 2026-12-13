@@ -28,11 +28,11 @@ function injectHeadTags(template, { seo, jsonLd, canonicalUrl, siteName }) {
     `<meta property="og:description" content="${escapedDesc}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escapedSiteName}" />`,
-    `<meta property="og:url" content="${escapedCanonical}" />`,
+    ...(canonicalUrl ? [`<meta property="og:url" content="${escapedCanonical}" />`] : []),
     `<meta name="twitter:card" content="summary" />`,
     `<meta name="twitter:title" content="${escapedTitle}" />`,
     `<meta name="twitter:description" content="${escapedDesc}" />`,
-    `<link rel="canonical" href="${escapedCanonical}" />`,
+    ...(canonicalUrl ? [`<link rel="canonical" href="${escapedCanonical}" />`] : []),
     `<script id="brand-jsonld" type="application/ld+json">${JSON.stringify(jsonLd)}</script>`,
   ].join('\n    ')
 
