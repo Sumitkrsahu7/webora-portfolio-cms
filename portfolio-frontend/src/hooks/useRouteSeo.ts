@@ -13,7 +13,7 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   {
     match: (p) => p === '/',
     meta: {
-      title: `${BRAND.name} — ${BRAND.tagline}`,
+      title: `${BRAND.name} | Software Development & Digital Solutions`,
       description: BRAND.description,
     },
   },
@@ -36,13 +36,6 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     meta: {
       title: `Our Work & Client Results — ${BRAND.name}`,
       description: `Browse client websites, web application case studies, written reviews, and client video stories built by the ${BRAND.name} team.`,
-    },
-  },
-  {
-    match: (p) => p === '/reviews' || p === '/testimonials',
-    meta: {
-      title: `Client Reviews — ${BRAND.name}`,
-      description: `Read verified client reviews and testimonials or share your experience working with ${BRAND.name}.`,
     },
   },
   {
@@ -85,13 +78,6 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     meta: {
       title: `Contact Our Team — ${BRAND.name}`,
       description: `Get in touch with the ${BRAND.name} team directly via WhatsApp or email to discuss your website or software project.`,
-    },
-  },
-  {
-    match: (p) => p === '/resume' || p === '/cv',
-    meta: {
-      title: `Team Resume & Profile — ${BRAND.name}`,
-      description: `View the engineering profile, technical skills, and delivery experience of ${BRAND.name}.`,
     },
   },
   {
@@ -181,7 +167,12 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   upsertMeta('name', 'twitter:title', meta.title)
   upsertMeta('name', 'twitter:description', meta.description)
 
-  if (typeof window !== 'undefined' && window.location?.origin) {
+  const isNoindex = Boolean(meta.robots && meta.robots.toLowerCase().includes('noindex'))
+
+  if (isNoindex) {
+    document.querySelector('link[rel="canonical"]')?.remove()
+    document.querySelector('meta[property="og:url"]')?.remove()
+  } else if (typeof window !== 'undefined' && window.location?.origin) {
     const rawPath = pathname ?? window.location.pathname
     const resolvedPath = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '')
     const canonicalOrigin = (SITE_CONFIG.websiteUrl || window.location.origin).replace(/\/+$/, '')

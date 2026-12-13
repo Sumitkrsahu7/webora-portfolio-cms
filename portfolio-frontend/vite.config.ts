@@ -7,7 +7,6 @@ const STATIC_SITEMAP_PATHS = [
   '/',
   '/services',
   '/our-work',
-  '/reviews',
   '/pricing',
   '/about',
   '/faq',
@@ -15,7 +14,6 @@ const STATIC_SITEMAP_PATHS = [
   '/contact',
   '/experience',
   '/skills',
-  '/resume',
   '/privacy-policy',
   '/terms',
 ]

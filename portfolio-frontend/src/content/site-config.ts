@@ -13,10 +13,10 @@ const resolvedWebsiteUrl =
 export const SITE_CONFIG: SiteConfig = {
   companyName: (env.VITE_BRAND_NAME || 'Velanture').trim(),
   shortName: (env.VITE_BRAND_SHORT_NAME || env.VITE_BRAND_NAME || 'Velanture').trim(),
-  tagline: (env.VITE_BRAND_TAGLINE || 'Digital experiences, thoughtfully built.').trim(),
+  tagline: (env.VITE_BRAND_TAGLINE || 'Software Development & Digital Solutions').trim(),
   description: (
     env.VITE_BRAND_DESCRIPTION ||
-    'Velanture is a software development and digital solutions company building responsive business websites, e-commerce platforms, custom web applications, and reliable ongoing maintenance.'
+    'Velanture is a software development and digital solutions company building fast websites, online stores, and custom web apps for growing businesses.'
   ).trim(),
   websiteUrl: resolvedWebsiteUrl,
   logoUrl: (env.VITE_BRAND_LOGO_URL || '').trim(),

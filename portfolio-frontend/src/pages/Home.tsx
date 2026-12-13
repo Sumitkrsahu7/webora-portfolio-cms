@@ -32,7 +32,6 @@ import FaqSection from '../components/FaqSection'
 import GuidedProjectStarter from '../components/GuidedProjectStarter'
 import CtaBand from '../components/CtaBand'
 import {
-  SITE_CONFIG,
   getFeaturedProjects,
   getPublishedProjects,
   getPublishedServices,
@@ -364,8 +363,7 @@ export default function Home() {
             </h1>
 
             <p className="agency-hero-copy hero-animated-tagline hero-callout-copy">
-              {SITE_CONFIG.tagline ||
-                'High-speed websites, online stores, and custom web apps—crafted with 3D polish, clear pricing, and zero technical clutter.'}
+              Software development and digital solutions for growing businesses—fast websites, online stores, and custom web apps without technical clutter.
             </p>
 
             <div className="agency-hero-actions hero-actions-enter">
