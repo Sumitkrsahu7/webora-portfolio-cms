@@ -5,10 +5,11 @@ import {
   DEFAULT_KEY_LOCATION,
   INDEXNOW_ENDPOINT,
   checkUrlStatus,
+  computeSha256,
   evaluateRemovedUrls,
-  extractDeploymentFingerprint,
   filterLiveNonRedirectingUrls,
   getGitChangedFiles,
+  isValidFullSha,
   loadPreviousSitemapUrls,
   mapChangedFilesToRoutes,
   normalizeAndValidateCanonicalUrl,
@@ -109,66 +110,132 @@ test('filterLiveNonRedirectingUrls rejects redirects and non-200 URLs', async ()
   assert.equal(rejected.length, 2)
 })
 
-test('waitForProductionDeployment verifies fingerprint, key file, and exact sitemap set across retries', async () => {
+test('waitForProductionDeployment verifies deployment.json commit, sitemapSha256, key file, and sitemap set', async () => {
   const secretKey = 'test-secret-key-value'
-  const expected = new Set(['https://velanture.com/', 'https://velanture.com/services'])
-  const expectedHtml =
-    '<html><head><script src="/assets/index-new123.js"></script><link href="/assets/index-new123.css" rel="stylesheet"></head><body><main id="main-content"><h1>Updated</h1></main></body></html>'
-  const staleHtml =
-    '<html><head><script src="/assets/index-old999.js"></script><link href="/assets/index-old999.css" rel="stylesheet"></head><body><main id="main-content"><h1>Old</h1></main></body></html>'
-  const expectedFingerprint = extractDeploymentFingerprint(expectedHtml)
+  const expectedXml =
+    '<urlset><url><loc>https://velanture.com/</loc></url><url><loc>https://velanture.com/services</loc></url></urlset>'
+  const expected = parseSitemapUrls(expectedXml)
+  const expectedHash = computeSha256(expectedXml)
+  const expectedCommit = 'a'.repeat(40)
+  const staleCommit = 'b'.repeat(40)
 
-  const keyMismatchFetch = async (url: string) => {
-    if (url === DEFAULT_KEY_LOCATION) return new Response('wrong-key', { status: 200 })
-    return new Response('ok', { status: 200 })
-  }
-  const keyCheck = await verifyKeyFile(DEFAULT_KEY_LOCATION, secretKey, keyMismatchFetch)
-  assert.equal(keyCheck.ok, false)
+  assert.equal(isValidFullSha(expectedCommit), true)
+  assert.equal(isValidFullSha('21a8bf7'), false)
 
-  // Stale deployment marker (fingerprint never updates) must fail safely even if sitemap matches
-  const staleFingerprintFetch = async (url: string) => {
-    if (url === 'https://velanture.com/') return new Response(staleHtml, { status: 200 })
+  // 1. Invalid expected commit SHA fails safely without network calls
+  const invalidCommitRes = await waitForProductionDeployment({
+    expectedSitemapUrls: expected,
+    expectedCommit: 'shortsha',
+    expectedSitemapSha256: expectedHash,
+    keyLocation: DEFAULT_KEY_LOCATION,
+    expectedKey: secretKey,
+  })
+  assert.equal(invalidCommitRes.ok, false)
+  assert.equal(invalidCommitRes.attempts, 0)
+
+  // 2. Stale commit in deployment.json fails safely
+  const staleCommitFetch = async (url: string) => {
     if (url === DEFAULT_KEY_LOCATION) return new Response(secretKey, { status: 200 })
-    if (url === 'https://velanture.com/sitemap.xml') {
-      return new Response(
-        '<urlset><url><loc>https://velanture.com/</loc></url><url><loc>https://velanture.com/services</loc></url></urlset>',
-        { status: 200 },
-      )
+    if (url === 'https://velanture.com/sitemap.xml') return new Response(expectedXml, { status: 200 })
+    if (url === 'https://velanture.com/deployment.json') {
+      return new Response(JSON.stringify({ commit: staleCommit, sitemapSha256: expectedHash }), { status: 200 })
     }
     return new Response('ok', { status: 200 })
   }
-  const staleMarkerResult = await waitForProductionDeployment({
+  const staleRes = await waitForProductionDeployment({
     expectedSitemapUrls: expected,
-    expectedFingerprint,
+    expectedCommit,
+    expectedSitemapSha256: expectedHash,
     keyLocation: DEFAULT_KEY_LOCATION,
     expectedKey: secretKey,
-    fetchImpl: staleFingerprintFetch,
+    fetchImpl: staleCommitFetch,
     sleepImpl: async () => {},
     maxAttempts: 2,
     intervalMs: 1,
   })
-  assert.equal(staleMarkerResult.ok, false)
-  assert.match(staleMarkerResult.reason || '', /fingerprint/i)
+  assert.equal(staleRes.ok, false)
+  assert.match(staleRes.reason || '', /commit/i)
 
-  // Render deployment completing after workflow starts (attempt 1 stale, attempt 2 updated)
+  // 3. Missing or invalid deployment.json fails safely
+  const missingManifestFetch = async (url: string) => {
+    if (url === DEFAULT_KEY_LOCATION) return new Response(secretKey, { status: 200 })
+    if (url === 'https://velanture.com/sitemap.xml') return new Response(expectedXml, { status: 200 })
+    if (url === 'https://velanture.com/deployment.json') return new Response('Not Found', { status: 404 })
+    return new Response('ok', { status: 200 })
+  }
+  const missingRes = await waitForProductionDeployment({
+    expectedSitemapUrls: expected,
+    expectedCommit,
+    expectedSitemapSha256: expectedHash,
+    keyLocation: DEFAULT_KEY_LOCATION,
+    expectedKey: secretKey,
+    fetchImpl: missingManifestFetch,
+    sleepImpl: async () => {},
+    maxAttempts: 1,
+    intervalMs: 1,
+  })
+  assert.equal(missingRes.ok, false)
+  assert.match(missingRes.reason || '', /HTTP 404/)
+
+  const badJsonFetch = async (url: string) => {
+    if (url === DEFAULT_KEY_LOCATION) return new Response(secretKey, { status: 200 })
+    if (url === 'https://velanture.com/sitemap.xml') return new Response(expectedXml, { status: 200 })
+    if (url === 'https://velanture.com/deployment.json') return new Response('{bad-json', { status: 200 })
+    return new Response('ok', { status: 200 })
+  }
+  const badJsonRes = await waitForProductionDeployment({
+    expectedSitemapUrls: expected,
+    expectedCommit,
+    expectedSitemapSha256: expectedHash,
+    keyLocation: DEFAULT_KEY_LOCATION,
+    expectedKey: secretKey,
+    fetchImpl: badJsonFetch,
+    sleepImpl: async () => {},
+    maxAttempts: 1,
+    intervalMs: 1,
+  })
+  assert.equal(badJsonRes.ok, false)
+  assert.match(badJsonRes.reason || '', /not valid JSON/)
+
+  // 4. sitemapSha256 mismatch fails safely
+  const hashMismatchFetch = async (url: string) => {
+    if (url === DEFAULT_KEY_LOCATION) return new Response(secretKey, { status: 200 })
+    if (url === 'https://velanture.com/sitemap.xml') return new Response(expectedXml, { status: 200 })
+    if (url === 'https://velanture.com/deployment.json') {
+      return new Response(JSON.stringify({ commit: expectedCommit, sitemapSha256: 'c'.repeat(64) }), { status: 200 })
+    }
+    return new Response('ok', { status: 200 })
+  }
+  const hashRes = await waitForProductionDeployment({
+    expectedSitemapUrls: expected,
+    expectedCommit,
+    expectedSitemapSha256: expectedHash,
+    keyLocation: DEFAULT_KEY_LOCATION,
+    expectedKey: secretKey,
+    fetchImpl: hashMismatchFetch,
+    sleepImpl: async () => {},
+    maxAttempts: 1,
+    intervalMs: 1,
+  })
+  assert.equal(hashRes.ok, false)
+  assert.match(hashRes.reason || '', /sitemapSha256/)
+
+  // 5. Eventual successful polling (attempt 1 stale commit, attempt 2 complete match)
   let pollCount = 0
   const eventualDeployFetch = async (url: string) => {
-    if (url === 'https://velanture.com/') {
-      pollCount++
-      return new Response(pollCount === 1 ? staleHtml : expectedHtml, { status: 200 })
-    }
     if (url === DEFAULT_KEY_LOCATION) return new Response(secretKey, { status: 200 })
-    if (url === 'https://velanture.com/sitemap.xml') {
-      return new Response(
-        '<urlset><url><loc>https://velanture.com/</loc></url><url><loc>https://velanture.com/services</loc></url></urlset>',
-        { status: 200 },
-      )
+    if (url === 'https://velanture.com/sitemap.xml') return new Response(expectedXml, { status: 200 })
+    if (url === 'https://velanture.com/deployment.json') {
+      pollCount++
+      const commit = pollCount === 1 ? staleCommit : expectedCommit
+      return new Response(JSON.stringify({ commit, sitemapSha256: expectedHash }), { status: 200 })
     }
     return new Response('ok', { status: 200 })
   }
   const eventualResult = await waitForProductionDeployment({
     expectedSitemapUrls: expected,
-    expectedFingerprint,
+    expectedCommit,
+    expectedSitemapSha256: expectedHash,
     keyLocation: DEFAULT_KEY_LOCATION,
     expectedKey: secretKey,
     fetchImpl: eventualDeployFetch,
