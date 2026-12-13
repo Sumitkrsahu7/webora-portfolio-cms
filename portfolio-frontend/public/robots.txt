@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://velanture.pages.dev/sitemap.xml
+Sitemap: https://velanture.com/sitemap.xml

@@ -7,6 +7,7 @@ const STATIC_SITEMAP_PATHS = [
   '/',
   '/services',
   '/our-work',
+  '/reviews',
   '/pricing',
   '/about',
   '/faq',
@@ -14,6 +15,7 @@ const STATIC_SITEMAP_PATHS = [
   '/contact',
   '/experience',
   '/skills',
+  '/resume',
   '/privacy-policy',
   '/terms',
 ]
@@ -27,10 +29,10 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
     `${brandName} — Software development, business websites, e-commerce platforms, custom web applications, and ongoing maintenance.`
   ).trim()
 
-  const rawSiteUrl = (env.VITE_BRAND_WEBSITE_URL || '').trim().replace(/\/+$/, '')
+  const rawSiteUrl = (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || '').trim().replace(/\/+$/, '')
   const canonicalOrigin = /^https:\/\//i.test(rawSiteUrl)
     ? rawSiteUrl
-    : 'https://velanture.pages.dev'
+    : 'https://velanture.com'
 
   const dynamicServicePaths = services
     .filter((s) => s.published)

@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://velanture.vercel.app/</loc></url>
-  <url><loc>https://velanture.vercel.app/services</loc></url>
-  <url><loc>https://velanture.vercel.app/our-work</loc></url>
-  <url><loc>https://velanture.vercel.app/pricing</loc></url>
-  <url><loc>https://velanture.vercel.app/about</loc></url>
-  <url><loc>https://velanture.vercel.app/faq</loc></url>
-  <url><loc>https://velanture.vercel.app/request-quote</loc></url>
-  <url><loc>https://velanture.vercel.app/contact</loc></url>
-  <url><loc>https://velanture.vercel.app/experience</loc></url>
-  <url><loc>https://velanture.vercel.app/skills</loc></url>
-  <url><loc>https://velanture.vercel.app/resume</loc></url>
-  <url><loc>https://velanture.vercel.app/privacy-policy</loc></url>
-  <url><loc>https://velanture.vercel.app/terms</loc></url>
+  <url><loc>https://velanture.com/</loc></url>
+  <url><loc>https://velanture.com/services</loc></url>
+  <url><loc>https://velanture.com/our-work</loc></url>
+  <url><loc>https://velanture.com/reviews</loc></url>
+  <url><loc>https://velanture.com/pricing</loc></url>
+  <url><loc>https://velanture.com/about</loc></url>
+  <url><loc>https://velanture.com/faq</loc></url>
+  <url><loc>https://velanture.com/request-quote</loc></url>
+  <url><loc>https://velanture.com/contact</loc></url>
+  <url><loc>https://velanture.com/experience</loc></url>
+  <url><loc>https://velanture.com/skills</loc></url>
+  <url><loc>https://velanture.com/resume</loc></url>
+  <url><loc>https://velanture.com/privacy-policy</loc></url>
+  <url><loc>https://velanture.com/terms</loc></url>
 </urlset>

@@ -10,7 +10,7 @@ export const SITE_CONFIG: SiteConfig = {
     env.VITE_BRAND_DESCRIPTION ||
     'Velanture is a software development and digital solutions company building responsive business websites, e-commerce platforms, custom web applications, and reliable ongoing maintenance.'
   ).trim(),
-  websiteUrl: (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanture.pages.dev').trim().replace(/\/+$/, ''),
+  websiteUrl: (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanture.com').trim().replace(/\/+$/, ''),
   logoUrl: (env.VITE_BRAND_LOGO_URL || '').trim(),
   faviconPath: '/favicon.svg',
   contactEmail: (env.VITE_CONTACT_EMAIL || env.VITE_BRAND_EMAIL || 'velanture@gmail.com').trim(),
