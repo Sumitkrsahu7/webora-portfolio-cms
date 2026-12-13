@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, ExternalLink, Layers3, Play, Quote } from 'lucide-react'
-import { getPublishedProjectsPaged, getPublishedTestimonials } from '../content'
+import { getPublishedProjectsPaged, getPublishedServices, getPublishedTestimonials } from '../content'
 import type { Project, Testimonial } from '../content/types'
+import { WhatsAppContactButton, EmailContactButton } from '../components/ContactActions'
 import { BRAND } from '../config/brand'
 import { Reveal, SpotlightCard, TextReveal } from '../motion'
 import { assetUrl, parseVideoEmbed } from '../utils'
@@ -83,13 +84,19 @@ export default function OurWork() {
   const totalPages = Math.max(1, paged.totalPages)
   const totalProjects = paged.totalElements
   const testimonials = getPublishedTestimonials()
+  const services = getPublishedServices()
 
   const writtenReviews = testimonials.filter((t) => t.mediaType !== 'VIDEO')
   const videoStories = testimonials.filter((t) => t.mediaType === 'VIDEO' && parseVideoEmbed(t.videoUrl))
 
+  const categoryCount =
+    (totalProjects > 0 ? 1 : 0) +
+    (writtenReviews.length > 0 ? 1 : 0) +
+    (videoStories.length > 0 ? 1 : 0)
+
   const showProjects = filter === 'ALL' || filter === 'PROJECTS'
-  const showWritten = filter === 'ALL' || filter === 'WRITTEN'
-  const showVideo = filter === 'ALL' || filter === 'VIDEO'
+  const showWritten = (filter === 'ALL' || filter === 'WRITTEN') && writtenReviews.length > 0
+  const showVideo = (filter === 'ALL' || filter === 'VIDEO') && videoStories.length > 0
 
   return (
     <section className="page-section our-work-page">
@@ -109,39 +116,88 @@ export default function OurWork() {
         </Reveal>
       </div>
 
-      <div className="work-filter-bar" role="tablist" aria-label="Filter our work showcase">
-        {(
-          [
-            ['ALL', `All (${totalProjects + writtenReviews.length + videoStories.length})`],
-            ['PROJECTS', `Projects (${totalProjects})`],
-            ['WRITTEN', `Client Reviews (${writtenReviews.length})`],
-            ['VIDEO', `Video Stories (${videoStories.length})`],
-          ] as Array<[WorkFilter, string]>
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={filter === key}
-            className={`work-filter-pill ${filter === key ? 'active' : ''}`}
-            onClick={() => setFilter(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {categoryCount > 1 && (
+        <div className="work-filter-bar" role="tablist" aria-label="Filter our work showcase">
+          {(
+            [
+              ['ALL', `All (${totalProjects + writtenReviews.length + videoStories.length})`],
+              ...(totalProjects > 0 ? ([['PROJECTS', `Projects (${totalProjects})`]] as Array<[WorkFilter, string]>) : []),
+              ...(writtenReviews.length > 0 ? ([['WRITTEN', `Client Reviews (${writtenReviews.length})`]] as Array<[WorkFilter, string]>) : []),
+              ...(videoStories.length > 0 ? ([['VIDEO', `Video Stories (${videoStories.length})`]] as Array<[WorkFilter, string]>) : []),
+            ] as Array<[WorkFilter, string]>
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              className={`work-filter-pill ${filter === key ? 'active' : ''}`}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {showProjects && (
         <div className="work-subsection">
           <div className="section-subhead">
-            <p className="eyebrow">PORTFOLIO PROJECTS</p>
+            <p className="eyebrow">{projects.length > 0 ? 'PORTFOLIO PROJECTS' : 'SOLUTION CAPABILITIES'}</p>
             <h2>
-              Selected <span>case studies.</span>
+              {projects.length > 0 ? (
+                <>Selected <span>case studies.</span></>
+              ) : (
+                <>What we build for <span>businesses.</span></>
+              )}
             </h2>
           </div>
 
           {projects.length === 0 ? (
-            <div className="empty-state">No published projects are available yet.</div>
+            <>
+              <div className="editorial-work-grid">
+                {services.map((service, index) => (
+                  <Reveal key={service.id} delayMs={index * 55}>
+                    <SpotlightCard className="editorial-work-card">
+                      <div className="editorial-work-body">
+                        <div className="editorial-work-meta">
+                          <span>{service.startingPriceLabel || 'CUSTOM SCOPE'}</span>
+                          {service.deliveryTimeline && <span>{service.deliveryTimeline}</span>}
+                        </div>
+
+                        <h3>
+                          <Link to={`/services/${service.slug}`}>{service.title}</Link>
+                        </h3>
+
+                        <p>{service.shortDescription}</p>
+
+                        {service.deliverables.length > 0 && (
+                          <div className="editorial-work-context">
+                            Deliverables: {service.deliverables.slice(0, 3).join(' · ')}
+                          </div>
+                        )}
+
+                        <div className="editorial-work-footer">
+                          <Link className="text-link" to={`/services/${service.slug}`}>
+                            Explore Solution <ArrowUpRight size={15} />
+                          </Link>
+                        </div>
+                      </div>
+                    </SpotlightCard>
+                  </Reveal>
+                ))}
+              </div>
+
+              <div className="empty-state" style={{ marginTop: '28px', textAlign: 'left' }}>
+                <p style={{ margin: '0 0 14px' }}>
+                  Want to see a live walkthrough relevant to your industry? Reach out directly on WhatsApp or email and our team will share examples tailored to your requirements.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                  <WhatsAppContactButton label="Request Walkthrough on WhatsApp" />
+                  <EmailContactButton label="Email Our Team" />
+                </div>
+              </div>
+            </>
           ) : (
             <div className="editorial-work-grid">
               {projects.map((project, index) => (

@@ -159,21 +159,15 @@ export default function About() {
         </div>
       </section>
 
-      <section className="about-team-section">
-        <div className="section-subhead">
-          <p className="eyebrow">MEET OUR TEAM</p>
-          <h2>
-            The people behind <span>{BRAND.name}.</span>
-          </h2>
-        </div>
-
-        {team.length === 0 && (
-          <div className="empty-state">
-            Individual team member profiles are currently being updated. Reach out via WhatsApp or email to connect directly with our engineering and design team.
+      {team.length > 0 && (
+        <section className="about-team-section">
+          <div className="section-subhead">
+            <p className="eyebrow">MEET OUR TEAM</p>
+            <h2>
+              The people behind <span>{BRAND.name}.</span>
+            </h2>
           </div>
-        )}
 
-        {team.length > 0 && (
           <div className="team-grid">
             {team.map((member) => (
               <article className="team-card" key={member.id}>
@@ -228,8 +222,8 @@ export default function About() {
               </article>
             ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       <div className="about-cta-row">
         <Link className="button primary" to="/request-quote">

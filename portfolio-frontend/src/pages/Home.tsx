@@ -623,83 +623,78 @@ export default function Home() {
         )}
       </section>
 
-      {/* 3. Selected Work & Client Feedback */}
-      <section className="section work-section" id="work">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">
-              <Sparkles size={13} aria-hidden="true" /> SELECTED WORK
-            </p>
-            <h2>
-              Crafted for <span>real-world impact.</span>
-            </h2>
-          </div>
+      {/* 3. Selected Work & Client Feedback (rendered when published entries exist) */}
+      {(displayWork.length > 0 || homeTestimonials.length > 0) && (
+        <section className="section work-section" id="work">
+          {displayWork.length > 0 && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">
+                    <Sparkles size={13} aria-hidden="true" /> SELECTED WORK
+                  </p>
+                  <h2>
+                    Crafted for <span>real-world impact.</span>
+                  </h2>
+                </div>
 
-          <Link className="text-link" to="/our-work">
-            View full portfolio <ArrowUpRight size={15} />
-          </Link>
-        </div>
-
-        {displayWork.length === 0 && (
-          <div className="empty-state">
-            Selected team case studies will appear here shortly.
-          </div>
-        )}
-
-        {displayWork.length > 0 && (
-          useStackedDeck ? (
-            <CardStackDeck
-              items={displayWork}
-              getKey={(p) => p.id}
-              renderCard={(project) => renderWorkCard(project)}
-              ariaLabel="Selected work showcase"
-            />
-          ) : (
-            <div className="editorial-work-grid">
-              {displayWork.map((project, index) => (
-                <Reveal key={project.id} delayMs={index * 60}>
-                  {renderWorkCard(project)}
-                </Reveal>
-              ))}
-            </div>
-          )
-        )}
-
-        {homeTestimonials.length > 0 && (
-          <div className="home-testimonials-block">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">CLIENT FEEDBACK</p>
-                <h2>
-                  Trusted by teams <span>shipping fast.</span>
-                </h2>
-              </div>
-
-              <div className="home-reviews-actions">
-                <Link className="text-link" to="/reviews#write-review">
-                  Leave a Review <ArrowUpRight size={15} />
-                </Link>
-                <Link className="button secondary small-btn" to="/reviews">
-                  View All Reviews{testimonials.length > 3 ? ` (${testimonials.length})` : ''} <ArrowUpRight size={15} />
+                <Link className="text-link" to="/our-work">
+                  View full portfolio <ArrowUpRight size={15} />
                 </Link>
               </div>
-            </div>
 
-            {useStackedDeck ? (
-              <CardStackDeck
-                items={homeTestimonials}
-                getKey={(r) => r.id}
-                renderCard={(review) => renderReviewCard(review)}
-                ariaLabel="Client feedback"
-              />
-            ) : (
-              <div className="reviews-grid">
-                {homeTestimonials.map((review) => renderReviewCard(review))}
+              {useStackedDeck ? (
+                <CardStackDeck
+                  items={displayWork}
+                  getKey={(p) => p.id}
+                  renderCard={(project) => renderWorkCard(project)}
+                  ariaLabel="Selected work showcase"
+                />
+              ) : (
+                <div className="editorial-work-grid">
+                  {displayWork.map((project, index) => (
+                    <Reveal key={project.id} delayMs={index * 60}>
+                      {renderWorkCard(project)}
+                    </Reveal>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {homeTestimonials.length > 0 && (
+            <div className="home-testimonials-block">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">CLIENT FEEDBACK</p>
+                  <h2>
+                    Trusted by teams <span>shipping fast.</span>
+                  </h2>
+                </div>
+
+                <div className="home-reviews-actions">
+                  <Link className="button secondary small-btn" to="/our-work">
+                    View All Stories{testimonials.length > 3 ? ` (${testimonials.length})` : ''} <ArrowUpRight size={15} />
+                  </Link>
+                </div>
               </div>
-            )}
-          </div>
-        )}
-      </section>
+
+              {useStackedDeck ? (
+                <CardStackDeck
+                  items={homeTestimonials}
+                  getKey={(r) => r.id}
+                  renderCard={(review) => renderReviewCard(review)}
+                  ariaLabel="Client feedback"
+                />
+              ) : (
+                <div className="reviews-grid">
+                  {homeTestimonials.map((review) => renderReviewCard(review))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 4. Compact FAQ + Closing CTA */}
       <div className="section">
