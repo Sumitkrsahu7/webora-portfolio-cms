@@ -1,0 +1,26 @@
+# Velanture
+
+> Velanture is a software development and digital solutions company building fast websites, online stores, and custom web applications for growing businesses.
+
+- Official Website: https://velanture.com/
+- Email: velanture@gmail.com
+- Phone: +91 89217 87873
+- WhatsApp: +91 89217 87873
+- Service Area: India · Serving Clients Globally
+
+## Core Services
+
+- [Website Development](https://velanture.com/services/website-development): Responsive, mobile-first business websites engineered for speed, clarity, and direct client enquiries.
+- [E-commerce Store Development](https://velanture.com/services/ecommerce-store-development): Structured online storefronts with clear product browsing and mobile-friendly checkout flows.
+- [Custom Web Application Development](https://velanture.com/services/custom-web-application-development): Tailored web applications, client portals, and internal dashboards built around business workflows.
+- [Software Maintenance & Support](https://velanture.com/services/software-maintenance-and-support): Ongoing updates, bug fixes, dependency hygiene, and 45-day post-launch support.
+- [UI/UX and Website Redesign](https://velanture.com/services/ui-ux-and-website-redesign): Modernizing existing websites for stronger visual trust, mobile usability, and faster loading.
+
+## Key Pages
+
+- [About Velanture](https://velanture.com/about): Company overview, engineering approach, and team collaboration model.
+- [Services](https://velanture.com/services): Complete overview of Velanture's software development and digital solutions.
+- [Our Work](https://velanture.com/our-work): Delivered web projects, case studies, and client feedback.
+- [Pricing](https://velanture.com/pricing): Transparent package tiers, domain/hosting ownership terms, and 45-day support policy.
+- [FAQ](https://velanture.com/faq): Common questions about pricing, timelines, ownership, and support.
+- [Contact](https://velanture.com/contact): Direct email, phone, and WhatsApp channels to start a project.

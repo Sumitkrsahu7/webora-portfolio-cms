@@ -48,6 +48,7 @@ export function render(url: string) {
     seo,
     jsonLd,
     canonicalUrl,
+    ogImageUrl: `${SITE_CONFIG.websiteUrl}/og-image.png`,
     siteName: SITE_CONFIG.companyName,
   }
 }
