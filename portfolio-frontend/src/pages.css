@@ -3248,7 +3248,7 @@
 
 [data-theme="light"] .pricing-card-featured {
   border-color: var(--accent);
-  background: linear-gradient(180deg, rgba(109, 74, 255, 0.06), #FFFFFF 45%);
+  background: linear-gradient(180deg, rgba(5, 150, 105, 0.06), #FFFFFF 45%);
 }
 
 [data-theme="light"] .contact-field input,
@@ -3292,8 +3292,8 @@
 [data-theme="light"] .resume-project-tech span,
 [data-theme="light"] .timeline-tech-pill,
 [data-theme="light"] .timeline-badge-role {
-  background: rgba(109, 74, 255, 0.08);
-  border-color: rgba(109, 74, 255, 0.22);
+  background: rgba(5, 150, 105, 0.08);
+  border-color: rgba(5, 150, 105, 0.22);
   color: var(--accent-light);
 }
 
@@ -3332,15 +3332,15 @@
 }
 
 [data-theme="light"] .profile-link-badge:hover {
-  background: rgba(109, 74, 255, 0.12);
-  border-color: rgba(109, 74, 255, 0.4);
+  background: rgba(5, 150, 105, 0.12);
+  border-color: rgba(5, 150, 105, 0.4);
   color: var(--accent-light);
 }
 
 [data-theme="light"] .resume-section-heading,
 [data-theme="light"] .profile-bio-block h2 {
   color: var(--accent-light);
-  border-bottom-color: rgba(109, 74, 255, 0.28);
+  border-bottom-color: rgba(5, 150, 105, 0.28);
 }
 
 [data-theme="light"] .resume-title,
@@ -3360,18 +3360,18 @@
 [data-theme="light"] .timeline-dot {
   background: #FFFFFF;
   border-color: var(--accent);
-  box-shadow: 0 0 8px rgba(109, 74, 255, 0.25);
+  box-shadow: 0 0 8px rgba(5, 150, 105, 0.25);
 }
 
 [data-theme="light"] .timeline-dot-active {
   background: var(--accent);
   border-color: var(--accent-light);
-  box-shadow: 0 0 12px rgba(109, 74, 255, 0.45);
+  box-shadow: 0 0 12px rgba(5, 150, 105, 0.45);
 }
 
 [data-theme="light"] .experience-cta-card {
   background: var(--card-bg-gradient);
-  border-color: rgba(109, 74, 255, 0.3);
+  border-color: rgba(5, 150, 105, 0.3);
 }
 
 @media (max-width: 650px) {

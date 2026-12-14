@@ -11,8 +11,8 @@
 }
 
 [data-theme="light"] {
-  --spotlight-color: rgba(109, 74, 255, 0.09);
-  --spotlight-border: rgba(109, 74, 255, 0.26);
+  --spotlight-color: rgba(5, 150, 105, 0.09);
+  --spotlight-border: rgba(5, 150, 105, 0.28);
 }
 
 /* Scroll Progress Bar */
@@ -387,6 +387,25 @@
   opacity: 0.38;
 }
 
+[data-theme="light"] .hero-3d-backdrop .hero-arch-grid-bg {
+  transform: none;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 72% 35%, rgba(16, 185, 129, 0.13), transparent 70%),
+    radial-gradient(circle, rgba(5, 150, 105, 0.28) 1.25px, transparent 1.25px),
+    repeating-linear-gradient(125deg, rgba(5, 150, 105, 0.045) 0 1px, transparent 1px 52px);
+  background-size: 100% 100%, 24px 24px, 100% 100%;
+  background-position: 0 0, 12px 12px, 0 0;
+  mask-image: radial-gradient(ellipse 78% 72% at 55% 38%, black 30%, transparent 92%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 55% 38%, black 30%, transparent 92%);
+  opacity: 0.85;
+}
+
+[data-theme="light"] .hero-arch-orb {
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(5, 150, 105, 0.18), rgba(13, 148, 136, 0.1) 48%, transparent 72%);
+}
+
 .agency-hero-grid {
   position: relative;
   z-index: 1;
@@ -423,7 +442,7 @@
 [data-theme="light"] .tilt3d-surface::after {
   background: radial-gradient(
     360px circle at var(--gx, 50%) var(--gy, 50%),
-    rgba(109, 74, 255, 0.1),
+    rgba(5, 150, 105, 0.1),
     transparent 62%
   );
 }
