@@ -1094,14 +1094,34 @@ body {
 }
 
 .starter-result-actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.starter-result-actions > :first-child {
+  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .starter-result-actions .button {
   width: 100%;
   justify-content: center;
+  padding: 0 12px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.button.starter-pricing-btn {
+  background: var(--tint-teal);
+  border: 1px solid color-mix(in srgb, var(--accent-secondary) 45%, transparent);
+  color: var(--accent-secondary);
+}
+
+.button.starter-pricing-btn:hover {
+  background: var(--accent-secondary);
+  border-color: var(--accent-secondary);
+  color: #ffffff;
 }
 
 /* Closing CTA Band */
@@ -1326,15 +1346,26 @@ body {
    ========================================================================== */
 @media (min-width: 640px) {
 
-  .agency-hero-actions,
-  .starter-result-actions {
+  .agency-hero-actions {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+
+  .starter-result-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .starter-result-actions > :first-child {
+    width: auto;
   }
 
   .agency-hero-actions .button,
   .starter-result-actions .button {
     width: auto;
+    padding: 0 22px;
+    font-size: inherit;
   }
 
   .related-services-grid {
@@ -3162,17 +3193,19 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 3px 8px;
+    padding: 4px 9px;
     border-radius: 999px;
-    border: 1px solid rgba(161, 140, 255, 0.45);
-    background: rgba(15, 16, 24, 0.92);
+    border: 1px solid var(--spotlight-border);
+    background: var(--surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     color: var(--text-bright);
     font-size: 10.5px;
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
   }
 
   .anime-avatar-btn {
