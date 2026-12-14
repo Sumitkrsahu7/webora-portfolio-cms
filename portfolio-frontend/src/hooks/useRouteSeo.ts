@@ -1,7 +1,13 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BRAND } from '../config/brand'
-import { SITE_CONFIG, getProjectBySlug, getPublishedFaqs, getServiceBySlug } from '../content'
+import {
+  SITE_CONFIG,
+  getProjectBySlug,
+  getPublishedFaqs,
+  getPublishedServices,
+  getServiceBySlug,
+} from '../content'
 
 export interface RouteSeoMeta {
   title: string
@@ -36,13 +42,6 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     meta: {
       title: `Our Work & Client Results — ${BRAND.name}`,
       description: `Browse client websites, web application case studies, written reviews, and client video stories built by the ${BRAND.name} team.`,
-    },
-  },
-  {
-    match: (p) => p === '/reviews' || p === '/testimonials',
-    meta: {
-      title: `Client Reviews — ${BRAND.name}`,
-      description: `Read verified client reviews and testimonials or share your experience working with ${BRAND.name}.`,
     },
   },
   {
@@ -85,13 +84,6 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
     meta: {
       title: `Contact Our Team — ${BRAND.name}`,
       description: `Get in touch with the ${BRAND.name} team directly via WhatsApp or email to discuss your website or software project.`,
-    },
-  },
-  {
-    match: (p) => p === '/resume' || p === '/cv',
-    meta: {
-      title: `Team Resume & Profile — ${BRAND.name}`,
-      description: `View the engineering profile, technical skills, and delivery experience of ${BRAND.name}.`,
     },
   },
   {
@@ -147,25 +139,73 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
 }
 
 export function buildJsonLd(origin?: string, pathname = '/'): Record<string, unknown> {
-  const baseUrl = (SITE_CONFIG.websiteUrl || origin || '').replace(/\/+$/, '')
+  const baseUrl = (SITE_CONFIG.websiteUrl || origin || 'https://velanture.com').replace(/\/+$/, '')
   const normalized = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
-  const ogImageUrl = baseUrl ? `${baseUrl}/og-image.png` : '/og-image.png'
+  const rootUrl = `${baseUrl}/`
+  const ogImageUrl = `${baseUrl}/og-image.png`
+  const telephone = SITE_CONFIG.whatsappNumber
+    ? `+${SITE_CONFIG.whatsappNumber.replace(/^\+/, '')}`
+    : '+918921787873'
 
-  const orgSchema: Record<string, unknown> = {
-    '@type': 'ProfessionalService',
-    '@id': `${baseUrl}/#organization`,
-    name: BRAND.name,
-    description: BRAND.description,
-    url: baseUrl,
-    image: ogImageUrl,
-    logo: baseUrl ? `${baseUrl}/favicon-48x48.png` : '/favicon-48x48.png',
-    priceRange: '₹4,000+',
-    ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
-    ...(SITE_CONFIG.whatsappNumber ? { telephone: `+${SITE_CONFIG.whatsappNumber}` } : {}),
-    ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
-  }
+  const orgId = `${baseUrl}/#organization`
+  const websiteId = `${baseUrl}/#website`
+  const serviceId = `${baseUrl}/#professional-service`
 
-  const graph: Array<Record<string, unknown>> = [orgSchema]
+  const services = getPublishedServices()
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'Organization',
+      '@id': orgId,
+      name: BRAND.name,
+      url: rootUrl,
+      description: BRAND.description,
+      image: ogImageUrl,
+      logo: SITE_CONFIG.logoUrl || `${baseUrl}/favicon-48x48.png`,
+      ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+      telephone,
+      ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+    },
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      name: BRAND.name,
+      url: rootUrl,
+      publisher: { '@id': orgId },
+    },
+    {
+      '@type': 'ProfessionalService',
+      '@id': serviceId,
+      name: BRAND.name,
+      url: rootUrl,
+      description: BRAND.description,
+      image: ogImageUrl,
+      priceRange: '₹4,000+',
+      provider: { '@id': orgId },
+      ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+      telephone,
+      ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+      ...(services.length > 0
+        ? {
+            hasOfferCatalog: {
+              '@type': 'OfferCatalog',
+              name: 'Software Development & Digital Solutions',
+              itemListElement: services.map((s) => ({
+                '@type': 'Offer',
+                itemOffered: {
+                  '@type': 'Service',
+                  '@id': `${baseUrl}/services/${s.slug}#service`,
+                  name: s.title,
+                  description: s.shortDescription || s.seoDescription,
+                  url: `${baseUrl}/services/${s.slug}`,
+                  provider: { '@id': orgId },
+                },
+              })),
+            },
+          }
+        : {}),
+    },
+  ]
 
   if (normalized === '/' || normalized === '/faq') {
     const faqs = getPublishedFaqs()
@@ -239,6 +279,10 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 
 export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   if (typeof document === 'undefined') return
+  const baseUrl = (SITE_CONFIG.websiteUrl || 'https://velanture.com').replace(/\/+$/, '')
+  const ogImageUrl = `${baseUrl}/og-image.png`
+  const ogImageAlt = `${BRAND.name} — Software Development & Digital Solutions`
+
   document.title = meta.title
   upsertMeta('name', 'description', meta.description)
   upsertMeta('name', 'robots', meta.robots ?? 'index, follow')
@@ -246,11 +290,21 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   upsertMeta('property', 'og:description', meta.description)
   upsertMeta('property', 'og:type', 'website')
   upsertMeta('property', 'og:site_name', BRAND.name)
+  upsertMeta('property', 'og:image', ogImageUrl)
+  upsertMeta('property', 'og:image:width', '1200')
+  upsertMeta('property', 'og:image:height', '630')
+  upsertMeta('property', 'og:image:alt', ogImageAlt)
   upsertMeta('name', 'twitter:card', 'summary_large_image')
   upsertMeta('name', 'twitter:title', meta.title)
   upsertMeta('name', 'twitter:description', meta.description)
+  upsertMeta('name', 'twitter:image', ogImageUrl)
 
-  if (typeof window !== 'undefined' && window.location?.origin) {
+  const isNoindex = Boolean(meta.robots && meta.robots.toLowerCase().includes('noindex'))
+
+  if (isNoindex) {
+    document.querySelector('link[rel="canonical"]')?.remove()
+    document.querySelector('meta[property="og:url"]')?.remove()
+  } else if (typeof window !== 'undefined' && window.location?.origin) {
     const rawPath = pathname ?? window.location.pathname
     const resolvedPath = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '')
     const canonicalOrigin = (SITE_CONFIG.websiteUrl || window.location.origin).replace(/\/+$/, '')

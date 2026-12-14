@@ -28,9 +28,10 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
   ).trim()
 
   const rawSiteUrl = (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || '').trim().replace(/\/+$/, '')
-  const canonicalOrigin = /^https:\/\//i.test(rawSiteUrl)
-    ? rawSiteUrl
-    : 'https://velanture.com'
+  const canonicalOrigin =
+    /^https:\/\//i.test(rawSiteUrl) && !/(onrender\.com|pages\.dev)/i.test(rawSiteUrl)
+      ? rawSiteUrl
+      : 'https://velanture.com'
 
   const dynamicServicePaths = services
     .filter((s) => s.published)
@@ -40,7 +41,11 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
     .map((p) => `/projects/${p.slug}`)
 
   const allPaths = Array.from(
-    new Set([...STATIC_SITEMAP_PATHS, ...dynamicServicePaths, ...dynamicProjectPaths]),
+    new Set(
+      [...STATIC_SITEMAP_PATHS, ...dynamicServicePaths, ...dynamicProjectPaths].map((p) =>
+        p === '/' ? '/' : p.replace(/\/+$/, ''),
+      ),
+    ),
   )
 
   return {

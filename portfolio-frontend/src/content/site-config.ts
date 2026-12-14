@@ -2,15 +2,23 @@ import type { SiteConfig } from './types'
 
 const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>)
 
+const rawWebsiteUrl = (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanture.com')
+  .trim()
+  .replace(/\/+$/, '')
+const resolvedWebsiteUrl =
+  /^https:\/\//i.test(rawWebsiteUrl) && !/(onrender\.com|pages\.dev)/i.test(rawWebsiteUrl)
+    ? rawWebsiteUrl
+    : 'https://velanture.com'
+
 export const SITE_CONFIG: SiteConfig = {
   companyName: (env.VITE_BRAND_NAME || 'Velanture').trim(),
   shortName: (env.VITE_BRAND_SHORT_NAME || env.VITE_BRAND_NAME || 'Velanture').trim(),
-  tagline: (env.VITE_BRAND_TAGLINE || 'Digital experiences, thoughtfully built.').trim(),
+  tagline: (env.VITE_BRAND_TAGLINE || 'Software Development & Digital Solutions').trim(),
   description: (
     env.VITE_BRAND_DESCRIPTION ||
-    'Velanture is a software development and digital solutions company building responsive business websites, e-commerce platforms, custom web applications, and reliable ongoing maintenance.'
+    'Velanture is a software development and digital solutions company building fast websites, online stores, and custom web apps for growing businesses.'
   ).trim(),
-  websiteUrl: (env.VITE_SITE_URL || env.VITE_BRAND_WEBSITE_URL || 'https://velanture.com').trim().replace(/\/+$/, ''),
+  websiteUrl: resolvedWebsiteUrl,
   logoUrl: (env.VITE_BRAND_LOGO_URL || '').trim(),
   faviconPath: '/favicon.svg',
   contactEmail: (env.VITE_CONTACT_EMAIL || env.VITE_BRAND_EMAIL || 'velanture@gmail.com').trim(),

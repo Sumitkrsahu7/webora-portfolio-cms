@@ -1,3 +1,5 @@
+import crypto from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -19,9 +21,10 @@ function injectHeadTags(template, { seo, jsonLd, canonicalUrl, ogImageUrl, siteN
   const escapedTitle = escapeHtml(seo.title)
   const escapedDesc = escapeHtml(seo.description)
   const robots = escapeHtml(seo.robots ?? 'index, follow')
-  const escapedCanonical = escapeHtml(canonicalUrl)
-  const escapedOgImage = escapeHtml(ogImageUrl)
+  const escapedCanonical = canonicalUrl ? escapeHtml(canonicalUrl) : ''
+  const escapedOgImage = escapeHtml(ogImageUrl || 'https://velanture.com/og-image.png')
   const escapedSiteName = escapeHtml(siteName)
+  const escapedImageAlt = escapeHtml(`${siteName} — Software Development & Digital Solutions`)
 
   const extraMeta = [
     `<meta name="robots" content="${robots}" />`,
@@ -29,15 +32,16 @@ function injectHeadTags(template, { seo, jsonLd, canonicalUrl, ogImageUrl, siteN
     `<meta property="og:description" content="${escapedDesc}" />`,
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escapedSiteName}" />`,
-    `<meta property="og:url" content="${escapedCanonical}" />`,
     `<meta property="og:image" content="${escapedOgImage}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${escapedImageAlt}" />`,
+    ...(canonicalUrl ? [`<meta property="og:url" content="${escapedCanonical}" />`] : []),
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapedTitle}" />`,
     `<meta name="twitter:description" content="${escapedDesc}" />`,
     `<meta name="twitter:image" content="${escapedOgImage}" />`,
-    `<link rel="canonical" href="${escapedCanonical}" />`,
+    ...(canonicalUrl ? [`<link rel="canonical" href="${escapedCanonical}" />`] : []),
     `<script id="brand-jsonld" type="application/ld+json">${JSON.stringify(jsonLd)}</script>`,
   ].join('\n    ')
 
@@ -87,6 +91,31 @@ async function main() {
 
   // Clean up temporary SSR bundle
   await fs.rm(ssrDir, { recursive: true, force: true })
+
+  // Generate deployment.json manifest after final sitemap.xml is on disk
+  let commitSha = (process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || '').trim()
+  if (!commitSha) {
+    try {
+      commitSha = execFileSync('git', ['rev-parse', 'HEAD'], {
+        cwd: rootDir,
+        encoding: 'utf8',
+      }).trim()
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err)
+      throw new Error(`Unable to determine 40-character Git commit SHA for deployment.json: ${detail}`)
+    }
+  }
+  if (!/^[0-9a-f]{40}$/i.test(commitSha)) {
+    throw new Error(`Invalid Git commit SHA for deployment.json: expected 40 hex characters, got "${commitSha}".`)
+  }
+
+  const sitemapXml = await fs.readFile(path.join(distDir, 'sitemap.xml'), 'utf8')
+  const sitemapSha256 = crypto.createHash('sha256').update(sitemapXml).digest('hex')
+  await fs.writeFile(
+    path.join(distDir, 'deployment.json'),
+    `${JSON.stringify({ commit: commitSha.toLowerCase(), sitemapSha256 }, null, 2)}\n`,
+    'utf8',
+  )
 
   console.log(`Prerendered ${routes.length} routes + 404.html into ${distDir}`)
 }

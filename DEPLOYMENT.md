@@ -66,3 +66,21 @@ Update `portfolio-frontend/src/content/site-config.ts` (or set the corresponding
 3. Run `npm --prefix portfolio-frontend run build` locally before pushing:
    - `scripts/validate-content.ts` checks unique IDs/slugs, valid URLs, and required fields.
    - `scripts/prerender.mjs` automatically generates HTML pages and updates `sitemap.xml` for every published service and project slug.
+
+---
+
+## 6. Automatic IndexNow Notifications (Bing / Search Engines)
+
+When changes under `portfolio-frontend/` are pushed to `feature/static-agency-website`, [indexnow.yml](.github/workflows/indexnow.yml) runs `portfolio-frontend/scripts/notify-indexnow.mjs`:
+
+1. **Required GitHub Secret & Optional Variable:**
+   - **Secret (`Settings → Secrets and variables → Actions → Secrets`):** `INDEXNOW_KEY` (must match the key inside `portfolio-frontend/public/d1dad884c0184e8cab983f865eaeece0.txt`).
+   - **Optional Variable (`Actions → Variables`):** `INDEXNOW_KEY_LOCATION` (defaults to `https://velanture.com/d1dad884c0184e8cab983f865eaeece0.txt`).
+2. **Automatic vs. Manual Execution:**
+   - **Automatic:** Triggers on pushes to `feature/static-agency-website` touching `portfolio-frontend/**`. Builds the previous commit's `sitemap.xml` baseline and current commit's `dist/deployment.json` (`commit` via `RENDER_GIT_COMMIT`/`GITHUB_SHA` and `sitemapSha256`), then polls `https://velanture.com/` until the live homepage (`200`), key file (`200`), `sitemap.xml` URL set, and `deployment.json` (`commit` + `sitemapSha256`) all match before submitting only added, modified, or confirmed-deleted (`404`/`410`) canonical URLs.
+   - **Manual (`workflow_dispatch`):** Run **Actions → IndexNow Production Notification → Run workflow** with `submit_all: true` to submit all canonical URLs from the live sitemap, or `submit_all: false` with a valid `base_sha` commit SHA for an incremental run.
+   - Local `npm run build` never triggers IndexNow.
+3. **Diagnosing Failed Submissions:**
+   - **Deployment readiness timeout:** Render Static Site took longer than ~3 minutes to publish, or `velanture.com` is serving a cached/older `sitemap.xml`. Re-run the workflow once Render finishes publishing.
+   - **Key verification failed:** Confirm `INDEXNOW_KEY` matches `https://velanture.com/d1dad884c0184e8cab983f865eaeece0.txt` and returns HTTP `200`.
+   - **HTTP 400 / 403 / 422 from IndexNow:** Verify `keyLocation` is reachable at `https://velanture.com/` and all submitted URLs use `https://velanture.com/`.
