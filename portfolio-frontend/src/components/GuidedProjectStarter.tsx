@@ -79,7 +79,6 @@ export default function GuidedProjectStarter() {
     return (
       <div className={`starter-result-card ${extraClassName}`}>
         <span className="starter-result-tag">RECOMMENDED NEXT STEP</span>
-        <h3>{item.label}</h3>
         <p className="starter-result-body">{item.recommendation}</p>
         <p className="starter-result-note">{item.nextStepNote}</p>
 
@@ -92,6 +91,9 @@ export default function GuidedProjectStarter() {
           </Magnetic>
           <Link className="button secondary" to="/contact">
             Ask a Quick Question
+          </Link>
+          <Link className="button starter-pricing-btn" to="/pricing">
+            See Pricing <ArrowUpRight size={15} />
           </Link>
         </div>
       </div>

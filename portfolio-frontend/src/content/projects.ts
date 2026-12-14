@@ -8,7 +8,7 @@ export const projects: Project[] = [
     id: 'Nova_Petzlife',
     slug: 'pet-ecommerce-shop',
     projectName: 'Nova_Petzlife',
-    category: 'Website Development',
+    category: 'E-Commerce Website',
     shortDescription:
       'Full-stack pet e-commerce storefront with categorized pet care products, cart & checkout flow, and MySQL-backed inventory.',
     detailedDescription:
@@ -35,7 +35,7 @@ export const projects: Project[] = [
     id: 'proj-event-management',
     slug: 'event-management-platform',
     projectName: 'Event Management Platform',
-    category: 'Custom Web App',
+    category: 'Custom WebSite',
     shortDescription:
       'End-to-end event planning and booking website with package showcases, inquiry routing, and schedule coordination.',
     detailedDescription:
@@ -62,7 +62,7 @@ export const projects: Project[] = [
     id: 'proj-cake-shop',
     slug: 'artisan-cake-shop',
     projectName: 'Artisan Cake & Bakery Shop',
-    category: 'E-Commerce',
+    category: 'Website Development',
     shortDescription:
       'Mobile-first bakery & custom cake storefront with flavor/weight selection, occasion galleries, and direct order placement.',
     detailedDescription:

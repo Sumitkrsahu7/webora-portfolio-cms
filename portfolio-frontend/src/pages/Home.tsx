@@ -163,15 +163,15 @@ const WHY_VELANTURE = [
 type HubTabId = 'services' | 'solve' | 'process' | 'starter'
 
 const HUB_TABS: Array<{ id: HubTabId; label: string; icon: LucideIcon }> = [
+  { id: 'starter', label: 'Match & Pricing', icon: Sparkles },
   { id: 'services', label: 'Capabilities', icon: Disc3 },
   { id: 'solve', label: 'Solve Hurdles', icon: Zap },
   { id: 'process', label: '6-Step Process', icon: Compass },
-  { id: 'starter', label: 'Match & Pricing', icon: Sparkles },
 ]
 
 export default function Home() {
   const [activeChallengeId, setActiveChallengeId] = useState<string>(CHALLENGES[0].id)
-  const [hubTab, setHubTab] = useState<HubTabId>('services')
+  const [hubTab, setHubTab] = useState<HubTabId>('starter')
   const [heroPhraseIdx, setHeroPhraseIdx] = useState(0)
   const reduced = useReducedMotion()
   const hubTabRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -358,7 +358,7 @@ export default function Home() {
             </h1>
 
             <p className="agency-hero-copy hero-animated-tagline hero-callout-copy">
-              Software development and digital solutions for growing businesses—fast websites, online stores, and custom web apps without technical clutter.
+              Fast, mobile-first websites and stores built to turn visitors into real inquiries.
             </p>
 
             <div className="agency-hero-actions hero-actions-enter">
@@ -582,10 +582,10 @@ export default function Home() {
           <div id="hub-panel-starter" className="studio-hub-panel" role="tabpanel" aria-labelledby="hub-tab-starter">
             <GuidedProjectStarter />
 
-              <div className="why-architectural-grid">
-                {WHY_VELANTURE.map((item) => {
-                  const Icon = item.icon
-                  return (
+            <div className="why-architectural-grid">
+              {WHY_VELANTURE.map((item) => {
+                const Icon = item.icon
+                return (
                   <SpotlightCard key={item.code} className="why-architectural-cell">
                     <div className="why-cell-head">
                       <span>{item.code}</span>
@@ -613,89 +613,89 @@ export default function Home() {
               </div>
             </div>
           </div>
-                  )
-                }
+        )
+        }
       </section>
 
-              {/* 3. Selected Work & Client Feedback (rendered when published entries exist) */}
-              {(displayWork.length > 0 || homeTestimonials.length > 0) && (
-                <section className="section work-section" id="work">
-                  {displayWork.length > 0 && (
-                    <>
-                      <div className="section-heading">
-                        <div>
-                          <p className="eyebrow">
-                            <Sparkles size={13} aria-hidden="true" /> SELECTED WORK
-                          </p>
-                          <h2>
-                            Crafted for <span>real-world impact.</span>
-                          </h2>
-                        </div>
+      {/* 3. Selected Work & Client Feedback (rendered when published entries exist) */}
+      {(displayWork.length > 0 || homeTestimonials.length > 0) && (
+        <section className="section work-section" id="work">
+          {displayWork.length > 0 && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">
+                    <Sparkles size={13} aria-hidden="true" /> SELECTED WORK
+                  </p>
+                  <h2>
+                    Crafted for <span>real-world impact.</span>
+                  </h2>
+                </div>
 
-                        <Link className="text-link" to="/our-work">
-                          View full portfolio <ArrowUpRight size={15} />
-                        </Link>
-                      </div>
-
-                      {useStackedDeck ? (
-                        <CardStackDeck
-                          items={displayWork}
-                          getKey={(p) => p.id}
-                          renderCard={(project) => renderWorkCard(project)}
-                          ariaLabel="Selected work showcase"
-                        />
-                      ) : (
-                        <div className="editorial-work-grid">
-                          {displayWork.map((project, index) => (
-                            <Reveal key={project.id} delayMs={index * 60}>
-                              {renderWorkCard(project)}
-                            </Reveal>
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {homeTestimonials.length > 0 && (
-                    <div className="home-testimonials-block">
-                      <div className="section-heading">
-                        <div>
-                          <p className="eyebrow">CLIENT FEEDBACK</p>
-                          <h2>
-                            Trusted by teams <span>shipping fast.</span>
-                          </h2>
-                        </div>
-
-                        <div className="home-reviews-actions">
-                          <Link className="button secondary small-btn" to="/our-work">
-                            View All Stories{testimonials.length > 3 ? ` (${testimonials.length})` : ''} <ArrowUpRight size={15} />
-                          </Link>
-                        </div>
-                      </div>
-
-                      {useStackedDeck ? (
-                        <CardStackDeck
-                          items={homeTestimonials}
-                          getKey={(r) => r.id}
-                          renderCard={(review) => renderReviewCard(review)}
-                          ariaLabel="Client feedback"
-                        />
-                      ) : (
-                        <div className="reviews-grid">
-                          {homeTestimonials.map((review) => renderReviewCard(review))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* 4. Compact FAQ + Closing CTA */}
-              <div className="section">
-                <FaqSection limit={3} showAllLink />
+                <Link className="text-link" to="/our-work">
+                  View full portfolio <ArrowUpRight size={15} />
+                </Link>
               </div>
 
-              <CtaBand />
+              {useStackedDeck ? (
+                <CardStackDeck
+                  items={displayWork}
+                  getKey={(p) => p.id}
+                  renderCard={(project) => renderWorkCard(project)}
+                  ariaLabel="Selected work showcase"
+                />
+              ) : (
+                <div className="editorial-work-grid">
+                  {displayWork.map((project, index) => (
+                    <Reveal key={project.id} delayMs={index * 60}>
+                      {renderWorkCard(project)}
+                    </Reveal>
+                  ))}
+                </div>
+              )}
             </>
-            )
+          )}
+
+          {homeTestimonials.length > 0 && (
+            <div className="home-testimonials-block">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">CLIENT FEEDBACK</p>
+                  <h2>
+                    Trusted by teams <span>shipping fast.</span>
+                  </h2>
+                </div>
+
+                <div className="home-reviews-actions">
+                  <Link className="button secondary small-btn" to="/our-work">
+                    View All Stories{testimonials.length > 3 ? ` (${testimonials.length})` : ''} <ArrowUpRight size={15} />
+                  </Link>
+                </div>
+              </div>
+
+              {useStackedDeck ? (
+                <CardStackDeck
+                  items={homeTestimonials}
+                  getKey={(r) => r.id}
+                  renderCard={(review) => renderReviewCard(review)}
+                  ariaLabel="Client feedback"
+                />
+              ) : (
+                <div className="reviews-grid">
+                  {homeTestimonials.map((review) => renderReviewCard(review))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 4. Conversion CTA + Compact FAQ */}
+      <CtaBand />
+
+      <div className="section">
+        <FaqSection limit={3} showAllLink />
+      </div>
+    </>
+  )
 }
