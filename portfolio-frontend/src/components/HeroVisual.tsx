@@ -93,9 +93,42 @@ function Lightweight3DFallback({
 export default function HeroVisual() {
   const [modeId, setModeId] = useState<Hero3DMode>('website')
   const [enable3D, setEnable3D] = useState(false)
+  const [paused, setPaused] = useState(false)
   const reduced = useReducedMotion()
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const resumeTimerRef = useRef<number | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const active = PREVIEW_MODES.find((m) => m.id === modeId) || PREVIEW_MODES[0]
+
+  useEffect(() => {
+    if (reduced || paused) return
+    const timer = window.setInterval(() => {
+      setModeId((prev) => {
+        const idx = PREVIEW_MODES.findIndex((m) => m.id === prev)
+        return PREVIEW_MODES[(idx + 1) % PREVIEW_MODES.length].id
+      })
+    }, 4500)
+    return () => window.clearInterval(timer)
+  }, [reduced, paused])
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        window.clearTimeout(resumeTimerRef.current)
+      }
+    }
+  }, [])
+
+  const selectModeWithPause = (nextId: Hero3DMode) => {
+    setModeId(nextId)
+    setPaused(true)
+    if (resumeTimerRef.current !== null) {
+      window.clearTimeout(resumeTimerRef.current)
+    }
+    resumeTimerRef.current = window.setTimeout(() => {
+      setPaused(false)
+    }, 8000)
+  }
 
   // Defer heavy WebGL Three.js bundle until browser is idle on capable fine-pointer devices
   useEffect(() => {
@@ -121,7 +154,7 @@ export default function HeroVisual() {
 
     if (nextIdx >= 0) {
       e.preventDefault()
-      setModeId(PREVIEW_MODES[nextIdx].id)
+      selectModeWithPause(PREVIEW_MODES[nextIdx].id)
       tabRefs.current[nextIdx]?.focus()
     }
   }
@@ -135,7 +168,20 @@ export default function HeroVisual() {
   )
 
   return (
-    <div className="hero-stage" data-accent={active.accent}>
+    <div
+      ref={stageRef}
+      className="hero-stage"
+      data-accent={active.accent}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={(e) => {
+        if (!stageRef.current?.contains(e.relatedTarget as Node | null)) {
+          setPaused(false)
+        }
+      }}
+    >
       <div className="hero-stage-tabs" role="tablist" aria-label={`Explore what ${BRAND.name} builds`}>
         {PREVIEW_MODES.map((mode, idx) => {
           const Icon = mode.icon
@@ -153,7 +199,7 @@ export default function HeroVisual() {
               aria-controls={`hero-panel-${mode.id}`}
               tabIndex={selected ? 0 : -1}
               className={`hero-stage-tab ${selected ? 'is-active' : ''}`}
-              onClick={() => setModeId(mode.id)}
+              onClick={() => selectModeWithPause(mode.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
             >
               <Icon size={14} aria-hidden="true" />

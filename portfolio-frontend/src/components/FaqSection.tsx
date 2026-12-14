@@ -79,11 +79,15 @@ export default function FaqSection({
                     <ChevronDown size={18} className="faq-chevron" aria-hidden="true" />
                   </button>
                 </h3>
-                {isOpen && (
-                  <div id={`faq-answer-${item.id}`} className="faq-answer">
-                    {item.answer}
+                <div
+                  id={`faq-answer-${item.id}`}
+                  className={`faq-collapse ${isOpen ? 'is-open' : ''}`}
+                  aria-hidden={!isOpen}
+                >
+                  <div className="faq-collapse-inner">
+                    <div className="faq-answer">{item.answer}</div>
                   </div>
-                )}
+                </div>
               </article>
             </Reveal>
           )
