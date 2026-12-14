@@ -1,85 +1,88 @@
 import type { Project } from './types'
 
 /**
- * Sample Velanture projects — replace these sample entries with your real client case studies before final launch.
+ * Velanture client projects & case studies.
  */
 export const projects: Project[] = [
   {
-    id: 'proj-sample-business-site',
-    slug: 'sample-service-business-website',
-    projectName: 'Sample Service Business Website',
+    id: 'Nova_Petzlife',
+    slug: 'pet-ecommerce-shop',
+    projectName: 'Nova_Petzlife',
     category: 'Website Development',
     shortDescription:
-      'Sample responsive multi-page company website built for fast mobile browsing and direct WhatsApp enquiries.',
+      'Full-stack pet e-commerce storefront with categorized pet care products, cart & checkout flow, and MySQL-backed inventory.',
     detailedDescription:
-      'Sample project entry demonstrating how Velanture structures service pages, clear INR pricing expectations, and direct WhatsApp & email lead routing for growing businesses.',
+      'Built Nova_Petzlife as a fast, mobile-first pet e-commerce platform using Next.js, React, and MySQL—featuring structured product categories, search and filtering, and streamlined order management.',
+    coverImage: '/images/project-pet-ecommerce.jpg',
     gallery: [],
-    technologies: ['React', 'TypeScript', 'Vite', 'SEO Prerendering'],
-    projectType: 'Sample Showcase',
-    clientName: 'Sample Client (Replace Later)',
-    roleSummary: 'UI/UX Design, Frontend Engineering & SEO Setup',
+    technologies: ['Next.js', 'React', 'MySQL', 'TypeScript', 'REST APIs'],
+    projectType: 'E-Commerce Website',
+    clientName: 'Nova Petzlife',
+    roleSummary: 'Full-Stack Architecture, E-Commerce UI & MySQL Integration',
     problemStatement:
-      'Visitors struggled to navigate service offerings on mobile phones and had no quick way to start a conversation.',
+      'Pet owners needed a fast, organized online store to browse food, accessories, and care essentials without slow pages or confusing navigation.',
     solutionSummary:
-      'Delivered a mobile-first website with clear service breakdowns, fast static loading, and one-tap WhatsApp & email actions.',
-    outcomeMetrics: 'Sample entry — replace with verified client metrics.',
+      'Engineered a Next.js + React storefront backed by a relational MySQL catalog with quick category filtering, responsive product cards, and direct order workflows.',
+    outcomeMetrics: 'Fast mobile catalog browsing with structured MySQL product & order management.',
     featured: true,
     displayOrder: 1,
     published: true,
-    seoTitle: 'Sample Service Business Website — Velanture',
+    seoTitle: 'Nova_Petzlife Pet E-Commerce Shop — Velanture',
     seoDescription:
-      'Sample responsive multi-page business website case study by Velanture.',
+      'Pet e-commerce website built by Velanture using Next.js, React, and MySQL for fast mobile shopping and inventory management.',
   },
   {
-    id: 'proj-sample-ecommerce',
-    slug: 'sample-online-storefront',
-    projectName: 'Sample Online Storefront',
-    category: 'E-Commerce',
+    id: 'proj-event-management',
+    slug: 'event-management-platform',
+    projectName: 'Event Management Platform',
+    category: 'Custom Web App',
     shortDescription:
-      'Sample product catalog and mobile-first storefront engineered for smooth browsing and direct order enquiries.',
+      'End-to-end event planning and booking website with package showcases, inquiry routing, and schedule coordination.',
     detailedDescription:
-      'Sample e-commerce case study showcasing category filtering, product highlights, and streamlined customer checkout/enquiry flows.',
+      'Designed and engineered an event management web platform enabling clients to explore wedding, corporate, and private event packages, view past setups, and submit structured booking requests.',
+    coverImage: '/images/project-event-management.jpg',
     gallery: [],
-    technologies: ['React', 'TypeScript', 'Tailwind CSS', 'Cloudinary'],
-    projectType: 'Sample Showcase',
-    clientName: 'Sample Retail Brand (Replace Later)',
-    roleSummary: 'Storefront Architecture, Responsive UI & Performance Optimization',
+    technologies: ['React', 'Next.js', 'TypeScript', 'MySQL', 'Tailwind CSS'],
+    projectType: 'Event Management Web App',
+    clientName: 'Event Management Client',
+    roleSummary: 'UI/UX Design, Booking Flow & Full-Stack Engineering',
     problemStatement:
-      'Slow product pages and cluttered mobile navigation caused high drop-off among smartphone shoppers.',
+      'Event inquiries were scattered across phone calls and messages without clear package details, date availability, or budget context.',
     solutionSummary:
-      'Built a clean, fast-loading catalog layout with optimized media delivery and mobile-friendly product discovery.',
-    outcomeMetrics: 'Sample entry — replace with verified store metrics.',
+      'Delivered a structured event showcase with curated service tiers, interactive inquiry forms, and instant WhatsApp & email lead routing.',
+    outcomeMetrics: 'Centralized event inquiries with pre-qualified dates, guest counts, and package tiers.',
     featured: true,
     displayOrder: 2,
     published: true,
-    seoTitle: 'Sample Online Storefront — Velanture',
+    seoTitle: 'Event Management Platform — Velanture',
     seoDescription:
-      'Sample mobile-first e-commerce storefront case study by Velanture.',
+      'Custom event management website and booking platform built by Velanture with React, Next.js, and MySQL.',
   },
   {
-    id: 'proj-sample-web-app',
-    slug: 'sample-operations-dashboard',
-    projectName: 'Sample Operations & Booking Portal',
-    category: 'Custom Web App',
+    id: 'proj-cake-shop',
+    slug: 'artisan-cake-shop',
+    projectName: 'Artisan Cake & Bakery Shop',
+    category: 'E-Commerce',
     shortDescription:
-      'Sample custom web application designed to replace manual spreadsheets with a structured team workflow.',
+      'Mobile-first bakery & custom cake storefront with flavor/weight selection, occasion galleries, and direct order placement.',
     detailedDescription:
-      'Sample custom software showcase illustrating structured data workflows, role-based views, and maintainable full-stack architecture.',
+      'Crafted an online storefront for a custom cake and bakery brand—highlighting signature cakes, custom occasion orders, transparent pricing by weight, and one-tap mobile ordering.',
+    coverImage: '/images/project-cake-shop.jpg',
     gallery: [],
-    technologies: ['TypeScript', 'React', 'REST APIs', 'SQL'],
-    projectType: 'Sample Showcase',
-    clientName: 'Sample Operations Team (Replace Later)',
-    roleSummary: 'Architecture Planning, UI System & Workflow Engineering',
+    technologies: ['React', 'TypeScript', 'Vite', 'REST APIs', 'Cloudinary'],
+    projectType: 'Bakery E-Commerce Storefront',
+    clientName: 'Artisan Cake Shop',
+    roleSummary: 'Storefront Design, Product Filtering & Mobile Ordering UX',
     problemStatement:
-      'Manual spreadsheet tracking led to duplicate entries and delayed client status updates.',
+      'Customers struggled to compare cake flavors, weights, and custom designs over chat before placing an order.',
     solutionSummary:
-      'Created a unified web portal with clear status tracking, searchable records, and fast desktop/tablet usability.',
-    outcomeMetrics: 'Sample entry — replace with verified workflow outcomes.',
+      'Built a visual cake catalog with occasion filters, weight-based pricing clarity, and frictionless WhatsApp & web order checkout.',
+    outcomeMetrics: 'Faster custom cake ordering with clear flavor, weight, and delivery slot selection.',
     featured: true,
     displayOrder: 3,
     published: true,
-    seoTitle: 'Sample Operations & Booking Portal — Velanture',
+    seoTitle: 'Artisan Cake & Bakery Shop — Velanture',
     seoDescription:
-      'Sample custom web application case study by Velanture.',
+      'Mobile-first cake shop and bakery e-commerce website built by Velanture for custom orders and catalog browsing.',
   },
 ]

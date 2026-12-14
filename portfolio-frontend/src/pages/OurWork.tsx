@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, ExternalLink, Layers3, Play, Quote } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, Layers3, Mail, MessageCircle, Play, Quote } from 'lucide-react'
 import { getPublishedProjectsPaged, getPublishedServices, getPublishedTestimonials } from '../content'
 import type { Project, Testimonial } from '../content/types'
 import { WhatsAppContactButton, EmailContactButton } from '../components/ContactActions'
 import { BRAND } from '../config/brand'
 import { Reveal, SpotlightCard, TextReveal } from '../motion'
 import { assetUrl, parseVideoEmbed } from '../utils'
+import { buildEmailUrl, buildWhatsAppUrl } from '../utils/contact'
 
 type WorkFilter = 'ALL' | 'PROJECTS' | 'WRITTEN' | 'VIDEO'
 
@@ -78,6 +79,36 @@ const PROJECTS_PAGE_SIZE = 12
 export default function OurWork() {
   const [page, setPage] = useState(0)
   const [filter, setFilter] = useState<WorkFilter>('ALL')
+  const [fbName, setFbName] = useState('')
+  const [fbRoleCompany, setFbRoleCompany] = useState('')
+  const [fbProject, setFbProject] = useState('')
+  const [fbReview, setFbReview] = useState('')
+  const [fbError, setFbError] = useState('')
+
+  const feedbackMessage = [
+    'Client Review Submission — Velanture',
+    `Name: ${fbName.trim() || '—'}`,
+    `Role / Company: ${fbRoleCompany.trim() || '—'}`,
+    `Project: ${fbProject.trim() || '—'}`,
+    '',
+    'Feedback:',
+    fbReview.trim() || '—',
+  ].join('\n')
+
+  const feedbackEmailHref = buildEmailUrl(
+    `Client Feedback${fbProject.trim() ? `: ${fbProject.trim()}` : ''} — ${BRAND.name}`,
+    feedbackMessage,
+  )
+  const feedbackWhatsAppHref = buildWhatsAppUrl(feedbackMessage)
+
+  const handleFeedbackClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!fbName.trim() || !fbReview.trim()) {
+      e.preventDefault()
+      setFbError('Please enter your name and review before sending.')
+      return
+    }
+    setFbError('')
+  }
 
   const paged = getPublishedProjectsPaged({ page, size: PROJECTS_PAGE_SIZE })
   const projects: Project[] = paged.content
@@ -346,6 +377,102 @@ export default function OurWork() {
           )}
         </div>
       )}
+
+      <div className="work-subsection" id="leave-feedback">
+        <div className="section-subhead">
+          <p className="eyebrow">SHARE YOUR EXPERIENCE</p>
+          <h2>
+            Worked with us? <span>Leave feedback.</span>
+          </h2>
+        </div>
+
+        <div className="contact-card">
+          <div className="contact-form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+            <div className="contact-field">
+              <label htmlFor="fb-name">Your Name *</label>
+              <input
+                id="fb-name"
+                type="text"
+                placeholder="e.g. Rohan Mehta"
+                value={fbName}
+                onChange={(e) => {
+                  setFbName(e.target.value)
+                  if (fbError) setFbError('')
+                }}
+              />
+            </div>
+
+            <div className="contact-field">
+              <label htmlFor="fb-company">Role &amp; Company</label>
+              <input
+                id="fb-company"
+                type="text"
+                placeholder="e.g. Founder, Nova_Petzlife"
+                value={fbRoleCompany}
+                onChange={(e) => setFbRoleCompany(e.target.value)}
+              />
+            </div>
+
+            <div className="contact-field">
+              <label htmlFor="fb-project">Project Name</label>
+              <input
+                id="fb-project"
+                type="text"
+                placeholder="e.g. Pet E-Commerce Shop"
+                value={fbProject}
+                onChange={(e) => setFbProject(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="contact-field" style={{ marginTop: '14px' }}>
+            <label htmlFor="fb-review">Your Review *</label>
+            <textarea
+              id="fb-review"
+              rows={3}
+              placeholder="Share how the website or app helped your business and how our team communicated..."
+              value={fbReview}
+              onChange={(e) => {
+                setFbReview(e.target.value)
+                if (fbError) setFbError('')
+              }}
+            />
+          </div>
+
+          {fbError && (
+            <p role="alert" style={{ margin: '10px 0 0', fontSize: '13.5px', color: 'var(--status-error-text)' }}>
+              {fbError}
+            </p>
+          )}
+
+          <div className="hero-actions" style={{ marginTop: '18px', flexWrap: 'wrap', gap: '12px' }}>
+            <a
+              className="button primary"
+              href={feedbackEmailHref}
+              onClick={handleFeedbackClick}
+            >
+              <Mail size={16} />
+              Send Feedback via Email
+              <ArrowUpRight size={15} />
+            </a>
+            <a
+              className="button secondary whatsapp-btn"
+              href={feedbackWhatsAppHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleFeedbackClick}
+            >
+              <MessageCircle size={16} />
+              Send via WhatsApp
+              <ArrowUpRight size={15} />
+            </a>
+          </div>
+
+          <p className="form-legal-note" style={{ marginTop: '14px' }}>
+            Sent directly to our inbox—no account required, and our team verifies every review before publishing.
+          </p>
+        </div>
+      </div>
 
       <div className="about-cta-row" style={{ marginTop: '48px' }}>
         <Link className="button primary" to="/request-quote">

@@ -1,0 +1,26 @@
+{
+  "name": "Velanture",
+  "short_name": "Velanture",
+  "description": "Software development and digital solutions company building fast websites, online stores, and custom web applications.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0C0E14",
+  "theme_color": "#0C0E14",
+  "icons": [
+    {
+      "src": "/favicon-48x48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
