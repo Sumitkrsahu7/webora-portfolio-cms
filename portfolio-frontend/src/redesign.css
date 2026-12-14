@@ -4,6 +4,29 @@
    micro-indices, architectural hairlines, restrained surfaces, dual themes.
    ========================================================================== */
 
+:root {
+  --page-max-width: 1320px;
+  --page-gutter: 20px;
+  --space-section-y: 28px;
+  --space-grid-gap: 24px;
+  --space-card: 24px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: 32px;
+    --space-section-y: 36px;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --page-gutter: 12px;
+    --space-section-y: 24px;
+    --space-grid-gap: 14px;
+  }
+}
+
 body {
   font-size: 16px;
   line-height: 1.68;
@@ -39,11 +62,25 @@ body {
 /* ==========================================================================
    1. Agency Hero & Interactive Stage
    ========================================================================== */
+.topbar {
+  max-width: var(--page-max-width);
+  padding: 0 var(--page-gutter);
+  box-sizing: border-box;
+}
+
+.section {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--space-section-y) var(--page-gutter);
+  box-sizing: border-box;
+}
+
 .agency-hero {
   position: relative;
-  padding: 36px 20px 44px;
-  max-width: 1240px;
+  padding: 36px var(--page-gutter) 44px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
+  box-sizing: border-box;
   overflow-x: clip;
 }
 
@@ -339,7 +376,7 @@ body {
 }
 
 .trust-band-inner {
-  max-width: 1240px;
+  max-width: calc(var(--page-max-width) - (var(--page-gutter) * 2));
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
@@ -864,8 +901,14 @@ body {
 .starter-shell {
   border: 1px solid var(--border-strong);
   border-radius: 14px;
-  padding: 26px 20px;
+  padding: 20px 14px;
   background: var(--surface);
+}
+
+@media (min-width: 768px) {
+  .starter-shell {
+    padding: 26px 24px;
+  }
 }
 
 .starter-intro .eyebrow {
@@ -940,6 +983,19 @@ body {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.starter-option-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 240ms var(--ease-out-expo), color 180ms ease;
+}
+
+.starter-option-btn.is-mobile-open .starter-option-chevron {
+  transform: rotate(180deg);
+  color: var(--accent-light);
 }
 
 .starter-option-copy strong {
@@ -961,6 +1017,51 @@ body {
   border-radius: 12px;
   border: 1px solid var(--border-strong);
   background: var(--card-bg-alt);
+}
+
+.starter-inline-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 280ms var(--ease-out-expo), opacity 220ms ease;
+}
+
+.starter-inline-accordion.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.starter-inline-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.starter-inline-result {
+  display: flex;
+  padding: 16px 14px;
+  margin-top: 2px;
+  margin-bottom: 4px;
+}
+
+.starter-desktop-reveal,
+.starter-desktop-result {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .starter-option-chevron,
+  .starter-inline-accordion {
+    display: none;
+  }
+
+  .starter-desktop-reveal {
+    display: block;
+  }
+
+  .starter-desktop-result {
+    display: flex;
+    height: 100%;
+  }
 }
 
 .starter-result-tag {
@@ -1006,9 +1107,11 @@ body {
 /* Closing CTA Band */
 .cta-band {
   position: relative;
-  max-width: 1240px;
-  margin: 24px auto 48px;
-  padding: 48px 22px;
+  width: calc(100% - (var(--page-gutter) * 2));
+  max-width: calc(var(--page-max-width) - (var(--page-gutter) * 2));
+  margin: 8px auto 48px;
+  padding: 44px var(--space-card);
+  box-sizing: border-box;
   border-radius: 16px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
@@ -1018,7 +1121,7 @@ body {
 
 .cta-band-glow {
   position: absolute;
-  inset: -40% 20% auto;
+  inset: -40% -10% auto;
   height: 220px;
   background: var(--hero-glow);
   pointer-events: none;
@@ -1066,12 +1169,15 @@ body {
 .agency-footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 36px 20px 148px;
+  padding: 36px 0 148px;
 }
 
-.agency-footer-shell {
-  max-width: 1240px;
+.agency-footer-shell,
+.agency-footer-inner {
+  max-width: var(--page-max-width);
   margin: 0 auto;
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
 }
 
 .agency-footer-top {
@@ -1188,9 +1294,10 @@ body {
 }
 
 .agency-footer-bottom {
-  max-width: 1240px;
+  max-width: var(--page-max-width);
   margin: 28px auto 0;
-  padding-top: 18px;
+  padding: 18px var(--page-gutter) 0;
+  box-sizing: border-box;
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -1237,11 +1344,11 @@ body {
 
 @media (min-width: 768px) {
   .agency-hero {
-    padding: 128px 32px 72px;
+    padding: 128px var(--page-gutter) 72px;
   }
 
   .trust-band {
-    padding: 72px 32px;
+    padding: 72px var(--page-gutter);
   }
 
   .trust-band-inner {
@@ -1280,7 +1387,7 @@ body {
   }
 
   .agency-footer {
-    padding: 52px 32px 36px;
+    padding: 52px 0 36px;
   }
 
   .agency-footer-top {
@@ -1322,7 +1429,7 @@ body {
    8. Editorial Case Study Page (ProjectDetail.tsx) & Cheerful Spacing Polish
    ========================================================================== */
 .case-study-shell {
-  max-width: 1240px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 96px 20px 32px;
 }
@@ -1634,11 +1741,11 @@ body {
 
 .cta-band {
   margin: 16px auto 32px;
-  padding: 40px 20px;
+  padding: 40px var(--space-card);
 }
 
 .agency-footer {
-  padding: 36px 20px 24px;
+  padding: 36px 0 24px;
 }
 
 @media (min-width: 640px) {
@@ -1681,11 +1788,11 @@ body {
   }
 
   .agency-hero {
-    padding: 48px 32px 52px;
+    padding: 48px var(--page-gutter) 52px;
   }
 
   .trust-band {
-    padding: 52px 32px;
+    padding: 52px var(--page-gutter);
   }
 
   .cta-band {
@@ -1751,7 +1858,38 @@ body {
 }
 
 .faq-section {
-  padding: 16px 0 8px;
+  margin-top: 0;
+  padding: 0;
+  gap: 20px;
+}
+
+.faq-section .section-subhead {
+  margin-bottom: 0;
+}
+
+.faq-answer {
+  max-width: 70ch;
+}
+
+.faq-chevron {
+  transition: transform 260ms var(--ease-out-expo), color 180ms ease;
+}
+
+.faq-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 280ms var(--ease-out-expo), opacity 220ms ease;
+}
+
+.faq-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.faq-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 /* ==========================================================================
@@ -1874,7 +2012,7 @@ body {
   }
 
   .home-pricing-strip {
-    margin-top: 24px !important;
+    margin-top: var(--space-grid-gap);
     padding: 20px 16px;
   }
 
@@ -1884,7 +2022,7 @@ body {
   }
 
   .agency-footer {
-    padding: 28px 16px 20px;
+    padding: 28px 0 20px;
   }
 }
 
@@ -2550,7 +2688,20 @@ body {
   }
 }
 
-/* Why VELANTURE Bento + Testimonials spacing */
+/* Why VELANTURE Architectural Grid + Testimonials spacing */
+.why-architectural-grid {
+  margin-top: var(--space-grid-gap);
+}
+
+.why-architectural-grid .why-architectural-cell {
+  height: 100%;
+  border-radius: 0;
+}
+
+.home-pricing-strip {
+  margin-top: var(--space-grid-gap);
+}
+
 .why-bento-card {
   height: 100%;
   border-radius: 14px;
@@ -2621,14 +2772,25 @@ body {
 
 @media (min-width: 768px) {
   .agency-hero {
-    padding: 64px 32px 68px;
+    padding: 48px var(--page-gutter) 44px;
   }
 
   .services-grid,
-  .editorial-work-grid {
-    grid-template-columns: repeat(auto-fit, minmax(260px, 380px));
-    justify-content: center;
-    gap: 22px;
+  .editorial-work-grid,
+  .reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-grid-gap);
+  }
+}
+
+@media (min-width: 1024px) {
+
+  .services-grid,
+  .editorial-work-grid,
+  .reviews-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-grid-gap);
   }
 }
 
@@ -2756,9 +2918,21 @@ body {
   }
 }
 
-@media (max-width: 767px) and (orientation: portrait) {
+@media (max-width: 767px) {
   .studio-hub-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow-x: visible;
     margin-bottom: 18px;
+  }
+
+  .studio-hub-tab {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    gap: 6px;
   }
 }
 
@@ -3155,18 +3329,22 @@ body {
   .agency-hero,
   .section,
   .case-study-shell,
-  .page-shell,
-  .cta-band,
-  .agency-footer {
-    padding-inline: 16px !important;
+  .page-shell {
+    padding-inline: var(--page-gutter);
     width: 100%;
     box-sizing: border-box;
   }
 
   .cta-band {
-    width: calc(100% - 32px);
+    width: calc(100% - (var(--page-gutter) * 2));
     margin-inline: auto;
-    padding: 28px 18px !important;
+    padding: 28px 18px;
+  }
+
+  .agency-footer {
+    padding-inline: 0;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .agency-footer-inner,

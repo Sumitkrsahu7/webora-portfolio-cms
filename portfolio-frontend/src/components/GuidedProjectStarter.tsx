@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Compass, Globe, RefreshCw, ShoppingBag, Sparkles, Workflow } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Compass, Globe, RefreshCw, ShoppingBag, Sparkles, Workflow } from 'lucide-react'
 import { Magnetic, Reveal } from '../motion'
 
 interface StarterOption {
@@ -68,11 +68,35 @@ const STARTER_OPTIONS: StarterOption[] = [
 
 export default function GuidedProjectStarter() {
   const [selectedId, setSelectedId] = useState<string>(STARTER_OPTIONS[0].id)
+  const [mobileOpenId, setMobileOpenId] = useState<string | null>(STARTER_OPTIONS[0].id)
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([])
   const active = STARTER_OPTIONS.find((opt) => opt.id === selectedId) || STARTER_OPTIONS[0]
-  const quoteHref = active.serviceParam
-    ? `/request-quote?service=${encodeURIComponent(active.serviceParam)}`
-    : '/request-quote'
+
+  const renderResultCard = (item: StarterOption, extraClassName: string) => {
+    const itemHref = item.serviceParam
+      ? `/request-quote?service=${encodeURIComponent(item.serviceParam)}`
+      : '/request-quote'
+    return (
+      <div className={`starter-result-card ${extraClassName}`}>
+        <span className="starter-result-tag">RECOMMENDED NEXT STEP</span>
+        <h3>{item.label}</h3>
+        <p className="starter-result-body">{item.recommendation}</p>
+        <p className="starter-result-note">{item.nextStepNote}</p>
+
+        <div className="starter-result-actions">
+          <Magnetic strength={0.14}>
+            <Link className="button primary" to={itemHref}>
+              {item.serviceParam ? `Discuss ${item.serviceParam}` : 'Start a Conversation'}{' '}
+              <ArrowUpRight size={16} />
+            </Link>
+          </Magnetic>
+          <Link className="button secondary" to="/contact">
+            Ask a Quick Question
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <section className="section starter-section" aria-labelledby="starter-heading">
@@ -94,61 +118,66 @@ export default function GuidedProjectStarter() {
             {STARTER_OPTIONS.map((option, idx) => {
               const Icon = option.icon
               const isSelected = option.id === active.id
-              return (
-                <button
-                  key={option.id}
-                  ref={(el) => {
-                    radioRefs.current[idx] = el
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  tabIndex={isSelected ? 0 : -1}
-                  className={`starter-option-btn ${isSelected ? 'is-selected' : ''}`}
-                  onClick={() => setSelectedId(option.id)}
-                  onKeyDown={(e) => {
-                    let next = -1
-                    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                      next = (idx + 1) % STARTER_OPTIONS.length
-                    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                      next = (idx - 1 + STARTER_OPTIONS.length) % STARTER_OPTIONS.length
-                    }
-                    if (next >= 0) {
-                      e.preventDefault()
-                      setSelectedId(STARTER_OPTIONS[next].id)
-                      radioRefs.current[next]?.focus()
-                    }
-                  }}
-                >
-                  <span className="starter-option-icon" aria-hidden="true">
-                    <Icon size={18} />
-                  </span>
-                  <span className="starter-option-copy">
-                    <strong>{option.label}</strong>
-                    <small>{option.shortHint}</small>
-                  </span>
-                </button>
+              const isMobileOpen = mobileOpenId === option.id
+                return (
+                <Fragment key={option.id}>
+                  <button
+                    ref={(el) => {
+                      radioRefs.current[idx] = el
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-expanded={isMobileOpen}
+                    tabIndex={isSelected ? 0 : -1}
+                    className={`starter-option-btn ${isSelected ? 'is-selected' : ''} ${isMobileOpen ? 'is-mobile-open' : ''}`}
+                    onClick={() => {
+                      setSelectedId(option.id)
+                      setMobileOpenId((prev) => (prev === option.id ? null : option.id))
+                    }}
+                    onKeyDown={(e) => {
+                      let next = -1
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                        next = (idx + 1) % STARTER_OPTIONS.length
+                      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                        next = (idx - 1 + STARTER_OPTIONS.length) % STARTER_OPTIONS.length
+                      }
+                      if (next >= 0) {
+                        e.preventDefault()
+                        setSelectedId(STARTER_OPTIONS[next].id)
+                        setMobileOpenId(STARTER_OPTIONS[next].id)
+                        radioRefs.current[next]?.focus()
+                      }
+                    }}
+                  >
+                    <span className="starter-option-icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="starter-option-copy">
+                      <strong>{option.label}</strong>
+                      <small>{option.shortHint}</small>
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className="starter-option-chevron"
+                      aria-hidden="true"
+                    />
+                  </button>
+                  <div
+                    className={`starter-inline-accordion ${isMobileOpen ? 'is-open' : ''}`}
+                    aria-hidden={!isMobileOpen}
+                  >
+                    <div className="starter-inline-accordion-inner">
+                      {renderResultCard(option, 'starter-inline-result')}
+                    </div>
+                  </div>
+                </Fragment>
               )
             })}
           </div>
 
-          <Reveal key={active.id} immediate className="starter-result-card">
-            <span className="starter-result-tag">RECOMMENDED NEXT STEP</span>
-            <h3>{active.label}</h3>
-            <p className="starter-result-body">{active.recommendation}</p>
-            <p className="starter-result-note">{active.nextStepNote}</p>
-
-            <div className="starter-result-actions">
-              <Magnetic strength={0.14}>
-                <Link className="button primary" to={quoteHref}>
-                  {active.serviceParam ? `Discuss ${active.serviceParam}` : 'Start a Conversation'}{' '}
-                  <ArrowUpRight size={16} />
-                </Link>
-              </Magnetic>
-              <Link className="button secondary" to="/contact">
-                Ask a Quick Question
-              </Link>
-            </div>
+          <Reveal key={active.id} immediate className="starter-desktop-reveal">
+            {renderResultCard(active, 'starter-desktop-result')}
           </Reveal>
         </div>
       </div>
