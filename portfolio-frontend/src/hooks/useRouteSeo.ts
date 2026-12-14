@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BRAND } from '../config/brand'
-import { SITE_CONFIG, getProjectBySlug, getServiceBySlug } from '../content'
+import { SITE_CONFIG, getProjectBySlug, getPublishedFaqs, getServiceBySlug } from '../content'
 
 export interface RouteSeoMeta {
   title: string
@@ -13,7 +13,7 @@ const ROUTE_SEO: Array<{ match: (path: string) => boolean; meta: RouteSeoMeta }>
   {
     match: (p) => p === '/',
     meta: {
-      title: `${BRAND.name} — ${BRAND.tagline}`,
+      title: `${BRAND.name} — Website Development, E-Commerce & Custom Web Apps`,
       description: BRAND.description,
     },
   },
@@ -146,15 +146,84 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
   return ROUTE_SEO.find((entry) => entry.match(normalized))?.meta ?? NOT_FOUND_SEO
 }
 
-export function buildJsonLd(origin?: string): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
+export function buildJsonLd(origin?: string, pathname = '/'): Record<string, unknown> {
+  const baseUrl = (SITE_CONFIG.websiteUrl || origin || '').replace(/\/+$/, '')
+  const normalized = pathname === '/' ? '/' : pathname.replace(/\/+$/, '')
+  const ogImageUrl = baseUrl ? `${baseUrl}/og-image.png` : '/og-image.png'
+
+  const orgSchema: Record<string, unknown> = {
     '@type': 'ProfessionalService',
+    '@id': `${baseUrl}/#organization`,
     name: BRAND.name,
     description: BRAND.description,
-    url: SITE_CONFIG.websiteUrl || origin || '',
+    url: baseUrl,
+    image: ogImageUrl,
+    logo: baseUrl ? `${baseUrl}/favicon-48x48.png` : '/favicon-48x48.png',
+    priceRange: '₹4,000+',
     ...(SITE_CONFIG.contactEmail ? { email: SITE_CONFIG.contactEmail } : {}),
+    ...(SITE_CONFIG.whatsappNumber ? { telephone: `+${SITE_CONFIG.whatsappNumber}` } : {}),
     ...(SITE_CONFIG.location ? { areaServed: SITE_CONFIG.location } : {}),
+  }
+
+  const graph: Array<Record<string, unknown>> = [orgSchema]
+
+  if (normalized === '/' || normalized === '/faq') {
+    const faqs = getPublishedFaqs()
+    if (faqs.length > 0) {
+      graph.push({
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
+      })
+    }
+  }
+
+  if (normalized.startsWith('/services/')) {
+    const slug = normalized.slice('/services/'.length)
+    const service = getServiceBySlug(slug)
+    if (service) {
+      graph.push({
+        '@type': 'Service',
+        name: service.title,
+        description: service.shortDescription || service.seoDescription,
+        provider: { '@id': `${baseUrl}/#organization` },
+        url: `${baseUrl}${normalized}`,
+      })
+      graph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Services', item: `${baseUrl}/services` },
+          { '@type': 'ListItem', position: 3, name: service.title, item: `${baseUrl}${normalized}` },
+        ],
+      })
+    }
+  }
+
+  if (normalized.startsWith('/projects/')) {
+    const slug = normalized.slice('/projects/'.length)
+    const project = getProjectBySlug(slug)
+    if (project) {
+      graph.push({
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/` },
+          { '@type': 'ListItem', position: 2, name: 'Our Work', item: `${baseUrl}/our-work` },
+          { '@type': 'ListItem', position: 3, name: project.projectName, item: `${baseUrl}${normalized}` },
+        ],
+      })
+    }
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
   }
 }
 
@@ -177,7 +246,7 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
   upsertMeta('property', 'og:description', meta.description)
   upsertMeta('property', 'og:type', 'website')
   upsertMeta('property', 'og:site_name', BRAND.name)
-  upsertMeta('name', 'twitter:card', 'summary')
+  upsertMeta('name', 'twitter:card', 'summary_large_image')
   upsertMeta('name', 'twitter:title', meta.title)
   upsertMeta('name', 'twitter:description', meta.description)
 
@@ -186,7 +255,12 @@ export function setDocumentSeo(meta: RouteSeoMeta, pathname?: string): void {
     const resolvedPath = rawPath === '/' ? '/' : rawPath.replace(/\/+$/, '')
     const canonicalOrigin = (SITE_CONFIG.websiteUrl || window.location.origin).replace(/\/+$/, '')
     const canonicalUrl = `${canonicalOrigin}${resolvedPath}`
+    const ogImageUrl = `${canonicalOrigin}/og-image.png`
     upsertMeta('property', 'og:url', canonicalUrl)
+    upsertMeta('property', 'og:image', ogImageUrl)
+    upsertMeta('property', 'og:image:width', '1200')
+    upsertMeta('property', 'og:image:height', '630')
+    upsertMeta('name', 'twitter:image', ogImageUrl)
 
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonical) {
@@ -214,7 +288,7 @@ export function useRouteSeo(): void {
       document.head.appendChild(jsonLd)
     }
     jsonLd.textContent = JSON.stringify(
-      buildJsonLd(typeof window !== 'undefined' ? window.location.origin : ''),
+      buildJsonLd(typeof window !== 'undefined' ? window.location.origin : '', pathname),
     )
   }, [pathname])
 }

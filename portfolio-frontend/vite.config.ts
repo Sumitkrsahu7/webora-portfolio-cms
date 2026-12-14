@@ -7,7 +7,6 @@ const STATIC_SITEMAP_PATHS = [
   '/',
   '/services',
   '/our-work',
-  '/reviews',
   '/pricing',
   '/about',
   '/faq',
@@ -15,7 +14,6 @@ const STATIC_SITEMAP_PATHS = [
   '/contact',
   '/experience',
   '/skills',
-  '/resume',
   '/privacy-policy',
   '/terms',
 ]
@@ -38,7 +36,7 @@ function brandHtmlAndSitemapPlugin(mode: string): Plugin {
     .filter((s) => s.published)
     .map((s) => `/services/${s.slug}`)
   const dynamicProjectPaths = projects
-    .filter((p) => p.published)
+    .filter((p) => p.published && !p.id.startsWith('proj-sample-'))
     .map((p) => `/projects/${p.slug}`)
 
   const allPaths = Array.from(

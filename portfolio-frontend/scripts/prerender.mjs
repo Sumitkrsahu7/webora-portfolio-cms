@@ -15,11 +15,12 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
 }
 
-function injectHeadTags(template, { seo, jsonLd, canonicalUrl, siteName }) {
+function injectHeadTags(template, { seo, jsonLd, canonicalUrl, ogImageUrl, siteName }) {
   const escapedTitle = escapeHtml(seo.title)
   const escapedDesc = escapeHtml(seo.description)
   const robots = escapeHtml(seo.robots ?? 'index, follow')
   const escapedCanonical = escapeHtml(canonicalUrl)
+  const escapedOgImage = escapeHtml(ogImageUrl)
   const escapedSiteName = escapeHtml(siteName)
 
   const extraMeta = [
@@ -29,9 +30,13 @@ function injectHeadTags(template, { seo, jsonLd, canonicalUrl, siteName }) {
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${escapedSiteName}" />`,
     `<meta property="og:url" content="${escapedCanonical}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${escapedOgImage}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escapedTitle}" />`,
     `<meta name="twitter:description" content="${escapedDesc}" />`,
+    `<meta name="twitter:image" content="${escapedOgImage}" />`,
     `<link rel="canonical" href="${escapedCanonical}" />`,
     `<script id="brand-jsonld" type="application/ld+json">${JSON.stringify(jsonLd)}</script>`,
   ].join('\n    ')

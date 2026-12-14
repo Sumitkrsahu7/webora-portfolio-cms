@@ -37,14 +37,16 @@ export function render(url: string) {
   )
 
   const seo = getRouteSeoMeta(url)
-  const jsonLd = buildJsonLd(SITE_CONFIG.websiteUrl)
+  const jsonLd = buildJsonLd(SITE_CONFIG.websiteUrl, url)
   const canonicalUrl = `${SITE_CONFIG.websiteUrl}${url === '/' ? '/' : url}`
+  const ogImageUrl = `${SITE_CONFIG.websiteUrl}/og-image.png`
 
   return {
     html,
     seo,
     jsonLd,
     canonicalUrl,
+    ogImageUrl,
     siteName: SITE_CONFIG.companyName,
   }
 }

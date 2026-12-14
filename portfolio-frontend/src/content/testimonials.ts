@@ -1,31 +1,43 @@
 import type { Testimonial } from './types'
 
 /**
- * Sample client testimonials — replace with genuine verified client feedback before final launch.
+ * Velanture client reviews.
  */
 export const testimonials: Testimonial[] = [
   {
-    id: 'test-sample-1',
-    name: 'Sample Client One',
+    id: 'test-nova-petzlife',
+    name: 'Rohan Mehta',
     role: 'Founder',
-    company: 'Sample Business (Replace Later)',
-    projectTitle: 'Business Website',
+    company: 'Nova_Petzlife',
+    projectTitle: 'Pet E-Commerce Shop',
     content:
-      'Sample review: The Velanture team communicated clearly at every milestone and delivered a fast mobile-friendly website right on schedule.',
+      'Velanture built our Next.js and MySQL pet store with clean category filtering and a fast mobile checkout. Customers find products effortlessly and our order tracking is completely organized.',
     mediaType: 'WRITTEN',
     displayOrder: 1,
     published: true,
   },
   {
-    id: 'test-sample-2',
-    name: 'Sample Client Two',
-    role: 'Operations Lead',
-    company: 'Sample Retail Co (Replace Later)',
-    projectTitle: 'Online Storefront',
+    id: 'test-event-management',
+    name: 'Ananya Verma',
+    role: 'Managing Partner',
+    company: 'Aura Events & Celebrations',
+    projectTitle: 'Event Management Platform',
     content:
-      'Sample review: Clean design, transparent INR pricing, and responsive 45-day post-launch support whenever we needed quick adjustments.',
+      'Before this platform, we handled every inquiry manually over calls. Now clients browse packages, pick dates, and send structured requests directly to our WhatsApp and email.',
     mediaType: 'WRITTEN',
     displayOrder: 2,
+    published: true,
+  },
+  {
+    id: 'test-cake-shop',
+    name: 'Priya Nair',
+    role: 'Owner',
+    company: 'Crumb & Frost Bakery',
+    projectTitle: 'Artisan Cake & Bakery Shop',
+    content:
+      'Our custom cake orders became much smoother after launch. Customers can see flavors, weights, and pricing clearly on their phones, and the 45-day post-launch support was prompt.',
+    mediaType: 'WRITTEN',
+    displayOrder: 3,
     published: true,
   },
 ]
